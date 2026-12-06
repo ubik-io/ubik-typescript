@@ -75,11 +75,11 @@ export class Transport {
     const requestId = crypto.randomUUID();
     const { authClient } = this.#options;
 
-    let response = await this.#send(request, requestId);
+    let response = await this.#send(request, requestId, false);
     let text = await read(response, requestId);
     if (response.status === 401 && !isStepUp(text) && authClient.invalidate !== undefined) {
       authClient.invalidate(request.scopes);
-      response = await this.#send(request, requestId);
+      response = await this.#send(request, requestId, true);
       text = await read(response, requestId);
     }
 
@@ -133,22 +133,28 @@ export class Transport {
     return response.body;
   }
 
-  async #send(request: ApiRequest, requestId: string): Promise<HttpClientResponse> {
+  /** retry: the call was already sent once with this request id. */
+  async #send(request: ApiRequest, requestId: string, retry: boolean): Promise<HttpClientResponse> {
     const { host, httpClient, authClient, timeoutMs, userAgent } = this.#options;
+    // The request id support can search for: none until the API got the call.
+    const sentId = retry ? requestId : "";
     let token: unknown;
     try {
       token = await authClient.getAccessToken(request.scopes);
     } catch (error) {
-      if (isUBIKError(error)) {
+      if (error instanceof UBIKError) {
         throw error;
       }
-      // Nothing was sent, so there is no request id to give support.
-      throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, "", {
+      throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, sentId, {
         cause: error,
       });
     }
     if (typeof token !== "string" || token === "") {
-      throw new UBIKError("Getting an access token failed: the AuthClient gave no token", 0, "");
+      throw new UBIKError(
+        "Getting an access token failed: the AuthClient gave no token",
+        0,
+        sentId,
+      );
     }
     const headers: Record<string, string> = {
       Accept: "application/json",
@@ -224,22 +230,6 @@ function toError(status: number, body: string, requestId: string): UBIKError {
     default:
       return new UBIKError(message, status, requestId);
   }
-}
-
-/**
- * A UBIKError, also one from the package's other build (ES module or
- * CommonJS), which instanceof doesn't recognise.
- */
-function isUBIKError(error: unknown): error is UBIKError {
-  if (error instanceof UBIKError) {
-    return true;
-  }
-  const fields = error as { statusCode?: unknown; requestId?: unknown } | null;
-  return (
-    error instanceof Error &&
-    typeof fields?.statusCode === "number" &&
-    typeof fields.requestId === "string"
-  );
 }
 
 function describe(error: unknown): string {

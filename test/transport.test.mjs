@@ -261,7 +261,7 @@ test("an AuthClient's error becomes a UBIKError keeping it as cause, and nothing
 
 test("an AuthClient giving no token is an error, and nothing is sent", async (t) => {
   for (const token of [undefined, "", 42]) {
-    await t.test(String(token), async () => {
+    await t.test(JSON.stringify(token) ?? "undefined", async () => {
       const http = new FakeHttpClient();
       const auth = { getAccessToken: async () => token };
       await assert.rejects(
@@ -277,15 +277,46 @@ test("an AuthClient giving no token is an error, and nothing is sent", async (t)
   }
 });
 
-test("a UBIKError from the package's CommonJS build passes as it is too", async () => {
+test("an error that only looks like a UBIKError is wrapped, so instanceof always works", async (t) => {
   const { ConnectionError: CjsConnectionError } = createRequire(import.meta.url)("ubik");
-  const failure = new CjsConnectionError("offline", "r-1");
-  assert.equal(failure instanceof UBIKError, false, "the two builds have their own classes");
-  const auth = { getAccessToken: () => Promise.reject(failure) };
-  await assert.rejects(
-    newTransport(new FakeHttpClient(), auth).request({ method: "GET", path: "/a", scopes: SCOPES }),
-    (error) => error === failure,
-  );
+  class OtherSdkError extends Error {
+    statusCode = 403;
+    requestId = "req_other";
+  }
+  for (const failure of [
+    new CjsConnectionError("offline", "r-1"),
+    new OtherSdkError("vault refused"),
+  ]) {
+    await t.test(failure.constructor.name, async () => {
+      const auth = { getAccessToken: () => Promise.reject(failure) };
+      const error = await newTransport(new FakeHttpClient(), auth)
+        .request({ method: "GET", path: "/a", scopes: SCOPES })
+        .catch((e) => e);
+      assert.ok(error instanceof UBIKError);
+      assert.equal(error.statusCode, 0);
+      assert.equal(error.cause, failure);
+    });
+  }
+});
+
+test("a token failure on the retry keeps the request id of the call already sent", async () => {
+  const http = new FakeHttpClient(response(401, "expired"));
+  let calls = 0;
+  const auth = {
+    getAccessToken: async () => {
+      calls++;
+      if (calls === 2) {
+        throw new Error("signed out");
+      }
+      return "token-1";
+    },
+    invalidate() {},
+  };
+  const error = await newTransport(http, auth)
+    .request({ method: "GET", path: "/a", scopes: SCOPES })
+    .catch((e) => e);
+  assert.equal(error.message, "Getting an access token failed: signed out");
+  assert.equal(error.requestId, http.requests[0].headers["UBIK-Req-Id"]);
 });
 
 test("an AuthClient's UBIKError comes back as it is", async () => {

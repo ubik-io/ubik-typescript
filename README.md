@@ -74,14 +74,15 @@ came.
 
 Every failed call rejects with a `UBIKError`, which has the HTTP `statusCode`, the server's message,
 and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK support to find the call.
+With `credentials`, a refusal from the token endpoint carries that endpoint's status and request id.
 
-| Error                   | When                                                                                                                  |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `PermissionDeniedError` | HTTP 403                                                                                                              |
-| `NotFoundError`         | HTTP 404                                                                                                              |
-| `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent                                            |
-| `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                                                                |
-| `UBIKError`             | Any other status; or no access token could be had (`statusCode` 0, nothing sent, the `AuthClient`'s error in `cause`) |
+| Error                   | When                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `PermissionDeniedError` | HTTP 403                                                                                                     |
+| `NotFoundError`         | HTTP 404                                                                                                     |
+| `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent                                   |
+| `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                                                       |
+| `UBIKError`             | Any other status. `statusCode` 0: no access token could be had from your `AuthClient` (its error in `cause`) |
 
 ## Lists
 
