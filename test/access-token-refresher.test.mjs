@@ -114,7 +114,11 @@ test("calls for the same scopes at the same time share one token request", async
 });
 
 test("other scope sets don't wait for a pending request", async () => {
-  const http = new FakeHttpClient(() => new Promise(() => {}), token("t-c"));
+  // Answers by scope, not by arrival: signing takes a varying time, so the
+  // two token requests can arrive in either order.
+  const answer = (request) =>
+    new URLSearchParams(request.body).get("scope") === "a" ? new Promise(() => {}) : token("t-c");
+  const http = new FakeHttpClient(answer, answer);
   const refresher = newRefresher(http);
   refresher.getAccessToken(["a"]);
   assert.equal(await refresher.getAccessToken(["c"]), "t-c");

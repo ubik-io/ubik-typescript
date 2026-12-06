@@ -19,11 +19,16 @@
  * its subclasses.
  */
 export class UBIKError extends Error {
-  /** The HTTP status, or 0 when no answer came (network failure, timeout). */
+  /**
+   * The HTTP status, or 0 when the API gave no answer: no access token could
+   * be had (the AuthClient's error is the cause), or no answer came
+   * (ConnectionError: network failure, timeout).
+   */
   readonly statusCode: number;
   /**
    * The UBIK-Req-Id this library sent with the request, so UBIK support can
-   * find it in the logs. Empty for a file download.
+   * find it in the logs. Empty when nothing was sent to the API (no access
+   * token) and for a file download.
    */
   readonly requestId: string;
 

@@ -1,5 +1,6 @@
 // How an API call is sent, retried after a 401, and turned into an error.
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import {
   ConnectionError,
@@ -254,8 +255,37 @@ test("an AuthClient's error becomes a UBIKError keeping it as cause, and nothing
   assert.equal(error.statusCode, 0);
   assert.equal(error.message, "Getting an access token failed: signed out");
   assert.equal(error.cause, failure);
-  assert.match(error.requestId, UUID_PATTERN);
+  assert.equal(error.requestId, "", "nothing was sent, so no request id");
   assert.equal(http.requests.length, 0);
+});
+
+test("an AuthClient giving no token is an error, and nothing is sent", async (t) => {
+  for (const token of [undefined, "", 42]) {
+    await t.test(String(token), async () => {
+      const http = new FakeHttpClient();
+      const auth = { getAccessToken: async () => token };
+      await assert.rejects(
+        newTransport(http, auth).request({ method: "GET", path: "/a", scopes: SCOPES }),
+        {
+          name: "UBIKError",
+          statusCode: 0,
+          message: "Getting an access token failed: the AuthClient gave no token",
+        },
+      );
+      assert.equal(http.requests.length, 0);
+    });
+  }
+});
+
+test("a UBIKError from the package's CommonJS build passes as it is too", async () => {
+  const { ConnectionError: CjsConnectionError } = createRequire(import.meta.url)("ubik");
+  const failure = new CjsConnectionError("offline", "r-1");
+  assert.equal(failure instanceof UBIKError, false, "the two builds have their own classes");
+  const auth = { getAccessToken: () => Promise.reject(failure) };
+  await assert.rejects(
+    newTransport(new FakeHttpClient(), auth).request({ method: "GET", path: "/a", scopes: SCOPES }),
+    (error) => error === failure,
+  );
 });
 
 test("an AuthClient's UBIKError comes back as it is", async () => {

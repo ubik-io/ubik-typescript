@@ -135,16 +135,20 @@ export class Transport {
 
   async #send(request: ApiRequest, requestId: string): Promise<HttpClientResponse> {
     const { host, httpClient, authClient, timeoutMs, userAgent } = this.#options;
-    let token: string;
+    let token: unknown;
     try {
       token = await authClient.getAccessToken(request.scopes);
     } catch (error) {
-      if (error instanceof UBIKError) {
+      if (isUBIKError(error)) {
         throw error;
       }
-      throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, requestId, {
+      // Nothing was sent, so there is no request id to give support.
+      throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, "", {
         cause: error,
       });
+    }
+    if (typeof token !== "string" || token === "") {
+      throw new UBIKError("Getting an access token failed: the AuthClient gave no token", 0, "");
     }
     const headers: Record<string, string> = {
       Accept: "application/json",
@@ -220,6 +224,22 @@ function toError(status: number, body: string, requestId: string): UBIKError {
     default:
       return new UBIKError(message, status, requestId);
   }
+}
+
+/**
+ * A UBIKError, also one from the package's other build (ES module or
+ * CommonJS), which instanceof doesn't recognise.
+ */
+function isUBIKError(error: unknown): error is UBIKError {
+  if (error instanceof UBIKError) {
+    return true;
+  }
+  const fields = error as { statusCode?: unknown; requestId?: unknown } | null;
+  return (
+    error instanceof Error &&
+    typeof fields?.statusCode === "number" &&
+    typeof fields.requestId === "string"
+  );
 }
 
 function describe(error: unknown): string {
