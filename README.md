@@ -3,12 +3,120 @@
 TypeScript library for the UBIK API, for Node and browsers.
 
 > **Not released yet.** This library is being built. Its API can still change until version 1.0.
+> The API calls themselves (CDRs, webhooks...) come in the next versions; this one has the client,
+> sign-in, errors and lists they use.
 
 ## Requirements
 
-- Node 22 or later, or a current browser.
+- Node 22.3 or later, or a current browser.
 - No runtime dependency: the library uses the `fetch` and Web Crypto built into Node and browsers.
+- In a browser, the page must be served over HTTPS (or from localhost): Web Crypto is only there in
+  secure pages.
 - Works from TypeScript and JavaScript, with `import` or `require`.
+
+## Create a client
+
+A client works in one organization. Create it once and share it: it keeps its access tokens.
+
+```ts
+import { ApiKeyCredentials, UBIK } from "ubik";
+
+const ubik = new UBIK({
+  orgId: "your-org-id",
+  credentials: ApiKeyCredentials.fromFile("/path/to/ubik-api-key.json"),
+});
+```
+
+The key file is the API key created in the UBIK web app. In Node, without `credentials`, the client
+reads the key file named by the `UBIK_API_KEY_FILE` environment variable:
+
+```ts
+const ubik = new UBIK({ orgId: "your-org-id" });
+```
+
+`ApiKeyCredentials.fromJSON(json)` reads the key file's content instead of a path. Keep the key on a
+server: in a browser, anyone using the page can read it.
+
+### Options
+
+| Option        | Default                               |                                                                      |
+| ------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| `orgId`       | required                              | The organization the client works in.                                |
+| `credentials` | Node: the file in `UBIK_API_KEY_FILE` | The API key.                                                         |
+| `authClient`  |                                       | Your own token code, instead of `credentials`.                       |
+| `httpClient`  | `UBIK.createFetchHttpClient()`        | Sends the requests.                                                  |
+| `host`        | `https://ubik.io`                     | The UBIK API's address.                                              |
+| `timeoutMs`   | `60000`                               | Timeout of each API call. File uploads and downloads get 10 minutes. |
+
+### Your own token code
+
+An app that already gets access tokens passes an `AuthClient`. Each call asks it for the scopes it
+needs; the app never passes a token itself.
+
+```ts
+const ubik = new UBIK({
+  orgId: "your-org-id",
+  authClient: {
+    getAccessToken: (scopes) => myTokens.get(scopes),
+    // Optional: after a 401, the client forgets the token and tries once more with a new one.
+    invalidate: (scopes) => myTokens.forget(scopes),
+  },
+});
+```
+
+### Your own HTTP client
+
+An `HttpClient` has one method, `makeRequest({method, url, headers, body, timeoutMs})`, which resolves
+with `{status, headers, body}`, `body` being a `ReadableStream`. It rejects only when no answer
+came.
+
+## Errors
+
+Every failed call rejects with a `UBIKError`, which has the HTTP `statusCode`, the server's message,
+and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK support to find the call.
+
+| Error                   | When the API call gets                                                     |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `PermissionDeniedError` | HTTP 403                                                                   |
+| `NotFoundError`         | HTTP 404                                                                   |
+| `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
+| `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                     |
+| `UBIKError`             | Any other status                                                           |
+
+Getting the access token can fail before the call is sent:
+
+- With `credentials`, a failure at the token endpoint is a `UBIKError` with that request's status
+  and id (a `ConnectionError` when no answer came).
+- With your own `AuthClient`, a `UBIKError` it throws comes back as it is. Anything else it throws,
+  or no token at all, is a `UBIKError` with `statusCode` 0; what it threw is the `cause`. Its
+  `requestId` is empty, except after a 401 retry, where it is the id of the call already sent.
+
+## Lists
+
+A list call returns its first page, which can also be walked with `for await` to get every item
+(webhooks are an example: they come in a later version):
+
+```ts
+const page = await ubik.webhooks().list({
+  list_query: {
+    filter: {
+      operation_list: [{ field_name: "url", operator: "=", values: ["https://example.com/hook"] }],
+    },
+    limit: { nb_per_page: 50, page: 1 },
+  },
+});
+page.data;
+page.total;
+page.hasNextPage();
+await page.getNextPage();
+
+for await (const webhook of ubik.webhooks().list()) {
+  // every webhook, page after page
+}
+```
+
+Request and response fields keep the API's names (`field_name`, `nb_per_page`), as in the API
+documentation.
 
 ## Build
 

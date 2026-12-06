@@ -14,5 +14,25 @@
  * limitations under the License.
  */
 
-/** This library's version, as in package.json. */
-export const VERSION = "0.0.0";
+export { ApiKeyCredentials } from "./api-key-credentials.js";
+export type { AuthClient } from "./auth-client.js";
+export {
+  ConnectionError,
+  NotFoundError,
+  PermissionDeniedError,
+  StepUpRequiredError,
+  UBIKError,
+} from "./errors.js";
+export type { HttpClient, HttpClientRequest, HttpClientResponse } from "./http-client.js";
+export type {
+  Filter,
+  Limit,
+  ListQuery,
+  Operation,
+  Operator,
+  Page,
+  PagePromise,
+  Sort,
+} from "./list.js";
+export { UBIK, type UBIKOptions } from "./ubik.js";
+export { VERSION } from "./version.js";

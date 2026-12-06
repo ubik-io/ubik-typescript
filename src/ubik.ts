@@ -1,0 +1,146 @@
+/*
+ * Copyright 2026 UBIK inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { ApiKeyCredentials } from "./api-key-credentials.js";
+import type { AuthClient } from "./auth-client.js";
+import { FetchHttpClient, type HttpClient } from "./http-client.js";
+import { AccessTokenRefresher } from "./internal/access-token-refresher.js";
+import { nodeProcess } from "./internal/runtime.js";
+import { Transport } from "./internal/transport.js";
+import { VERSION } from "./version.js";
+
+/** The environment variable naming the API key file, read in Node when no credentials are given. */
+const API_KEY_FILE_ENV = "UBIK_API_KEY_FILE";
+
+export interface UBIKOptions {
+  /** Required. The organization the client works in. */
+  orgId: string;
+  /**
+   * The API key the client signs in with. Default, in Node: the key file
+   * named by the UBIK_API_KEY_FILE environment variable. Not with authClient.
+   */
+  credentials?: ApiKeyCredentials;
+  /** The app's own token code, instead of credentials. */
+  authClient?: AuthClient;
+  /** Sends the requests. Default: UBIK.createFetchHttpClient(). */
+  httpClient?: HttpClient;
+  /** The UBIK API's address. Default: https://ubik.io. */
+  host?: string;
+  /** Timeout of each API call, in milliseconds. Default: 60 000. File uploads and downloads get 10 minutes. */
+  timeoutMs?: number;
+}
+
+const transports = new WeakMap<UBIK, Transport>();
+
+/**
+ * A UBIK API client for one organization. Create it once and share it: it
+ * keeps its access tokens.
+ */
+export class UBIK {
+  /** The UBIK API's address. */
+  static readonly DEFAULT_HOST = "https://ubik.io";
+  /** The default timeout of each API call, in milliseconds: the UBIK servers' own. */
+  static readonly DEFAULT_TIMEOUT_MS = 60_000;
+
+  /** The organization the client works in. */
+  readonly orgId: string;
+  /** The UBIK API's address, without a trailing slash. */
+  readonly host: string;
+
+  /**
+   * @throws Error when an option is missing or wrong
+   */
+  constructor(options: UBIKOptions) {
+    if (typeof options?.orgId !== "string" || options.orgId === "") {
+      throw new Error("orgId is required");
+    }
+    if (options.credentials !== undefined && options.authClient !== undefined) {
+      throw new Error("Set credentials or authClient, not both");
+    }
+    const timeoutMs = options.timeoutMs ?? UBIK.DEFAULT_TIMEOUT_MS;
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+      throw new Error("timeoutMs must be a positive number");
+    }
+    this.orgId = options.orgId;
+    this.host = parseHost(options.host ?? UBIK.DEFAULT_HOST);
+
+    const process = nodeProcess();
+    const userAgent =
+      process === undefined
+        ? undefined
+        : `ubik-typescript/${VERSION} (Node ${process.versions.node})`;
+    const httpClient = options.httpClient ?? UBIK.createFetchHttpClient();
+    const authClient =
+      options.authClient ??
+      new AccessTokenRefresher(
+        options.credentials ?? defaultCredentials(),
+        this.host,
+        httpClient,
+        userAgent,
+      );
+    transports.set(
+      this,
+      new Transport({
+        host: this.host,
+        orgId: this.orgId,
+        httpClient,
+        authClient,
+        timeoutMs,
+        userAgent,
+      }),
+    );
+  }
+
+  /**
+   * The default HttpClient, built on fetch.
+   *
+   * @param fetchFn another fetch function; default: the global fetch
+   */
+  static createFetchHttpClient(fetchFn?: typeof fetch): HttpClient {
+    return new FetchHttpClient(fetchFn);
+  }
+}
+
+/** The client's transport, for the modules. Not part of the public API. */
+export function transportOf(ubik: UBIK): Transport {
+  const transport = transports.get(ubik);
+  if (transport === undefined) {
+    throw new Error("Not a UBIK client");
+  }
+  return transport;
+}
+
+function parseHost(host: string): string {
+  const trimmed = host.replace(/\/+$/, "");
+  if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
+    throw new Error("host must start with https://");
+  }
+  return trimmed;
+}
+
+function defaultCredentials(): ApiKeyCredentials {
+  const process = nodeProcess();
+  if (process === undefined) {
+    throw new Error("Set credentials or authClient");
+  }
+  const path = process.env[API_KEY_FILE_ENV];
+  if (path === undefined || path === "") {
+    throw new Error(
+      `Set credentials or authClient, or the ${API_KEY_FILE_ENV} environment variable`,
+    );
+  }
+  return ApiKeyCredentials.fromFile(path);
+}
