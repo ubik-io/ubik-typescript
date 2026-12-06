@@ -88,8 +88,8 @@ Getting the access token can fail before the call is sent:
 - With `credentials`, a failure at the token endpoint is a `UBIKError` with that request's status
   and id (a `ConnectionError` when no answer came).
 - With your own `AuthClient`, a `UBIKError` it throws comes back as it is. Anything else it throws,
-  or no token at all, is a `UBIKError` with `statusCode` 0 and an empty `requestId`; what it threw
-  is the `cause`.
+  or no token at all, is a `UBIKError` with `statusCode` 0; what it threw is the `cause`. Its
+  `requestId` is empty, except after a 401 retry, where it is the id of the call already sent.
 
 ## Lists
 

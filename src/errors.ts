@@ -29,8 +29,9 @@ export class UBIKError extends Error {
   /**
    * The UBIK-Req-Id this library sent, so UBIK support can find the request
    * in the logs: the API call's, or the token request's when the token
-   * endpoint failed. Empty when the call failed before it was sent (no
-   * access token), and for a file download.
+   * endpoint failed. Empty when the AuthClient gave no token before the
+   * call was sent, and for a file download; after a 401 retry, the id of the
+   * call already sent.
    */
   readonly requestId: string;
 
