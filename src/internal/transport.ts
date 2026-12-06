@@ -122,6 +122,7 @@ export class Transport {
       });
     }
     if (response.status !== 200) {
+      // Frees the connection: the error page isn't read.
       await response.body.cancel().catch(() => {});
       throw new UBIKError(
         `Downloading the file failed: HTTP ${response.status}`,
@@ -134,7 +135,17 @@ export class Transport {
 
   async #send(request: ApiRequest, requestId: string): Promise<HttpClientResponse> {
     const { host, httpClient, authClient, timeoutMs, userAgent } = this.#options;
-    const token = await authClient.getAccessToken(request.scopes);
+    let token: string;
+    try {
+      token = await authClient.getAccessToken(request.scopes);
+    } catch (error) {
+      if (error instanceof UBIKError) {
+        throw error;
+      }
+      throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, requestId, {
+        cause: error,
+      });
+    }
     const headers: Record<string, string> = {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,

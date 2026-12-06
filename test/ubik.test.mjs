@@ -177,3 +177,63 @@ test("an app's authClient gets the call's scopes and gives the token", async () 
 test("transportOf refuses anything but a client", () => {
   assert.throws(() => transportOf({}), { message: "Not a UBIK client" });
 });
+
+/** Runs fn with globalThis.process replaced, as in a browser or a bundler. */
+function withProcess(value, fn) {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "process");
+  Object.defineProperty(globalThis, "process", { value, configurable: true, writable: true });
+  try {
+    return fn();
+  } finally {
+    Object.defineProperty(globalThis, "process", saved);
+  }
+}
+
+test("in a browser, or with a bundler's process stand-in, no User-Agent and no key file", async (t) => {
+  for (const [name, value] of [
+    ["no process", undefined],
+    ["a process with no versions", { env: {} }],
+    ["a process with no Node version", { env: {}, versions: {} }],
+  ]) {
+    await t.test(name, async () => {
+      const http = new FakeHttpClient(jsonResponse(200, {}));
+      const ubik = withProcess(value, () => {
+        assert.throws(() => new UBIK({ orgId: "org-1" }), {
+          message: "Set credentials or authClient",
+        });
+        assert.throws(() => ApiKeyCredentials.fromFile("/x.json"), {
+          message: "ApiKeyCredentials.fromFile works in Node only; use fromJSON",
+        });
+        return new UBIK({ orgId: "org-1", authClient: new FakeAuthClient(), httpClient: http });
+      });
+      await transportOf(ubik).request({ method: "GET", path: "/x", scopes: ["a"] });
+      assert.equal("User-Agent" in http.requests[0].headers, false);
+    });
+  }
+});
+
+test("a key Web Crypto refuses makes the call fail with a UBIKError, before anything is sent", async () => {
+  const zero = [0x02, 0x01, 0x00];
+  const algorithm = [
+    0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
+  ];
+  const rsaKey = [0x30, 27, ...Array(9).fill(zero).flat()];
+  const key = [0x30, 3 + 15 + 2 + 29, ...zero, ...algorithm, 0x04, 29, ...rsaKey];
+  const privateKey = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(key).toString("base64")}\n-----END PRIVATE KEY-----`;
+  const http = new FakeHttpClient();
+  const ubik = new UBIK({
+    orgId: "org-1",
+    credentials: ApiKeyCredentials.fromJSON({ ...file, private_key: privateKey }),
+    httpClient: http,
+  });
+  const error = await transportOf(ubik)
+    .request({ method: "GET", path: "/x", scopes: ["a"] })
+    .catch((e) => e);
+  assert.equal(error.name, "UBIKError");
+  assert.equal(error.statusCode, 0);
+  assert.equal(
+    error.message,
+    "Getting an access token failed: The key file's private_key isn't a valid RSA key",
+  );
+  assert.equal(http.requests.length, 0);
+});

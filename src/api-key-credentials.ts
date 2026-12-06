@@ -20,9 +20,13 @@ import { nodeProcess } from "./internal/runtime.js";
 /** Lifetime of each assertion this library signs, in seconds. */
 const ASSERTION_LIFETIME_SECONDS = 60;
 
-// The rsaEncryption algorithm id (1.2.840.113549.1.1.1) as it appears in a
-// PKCS #8 key.
-const RSA_ENCRYPTION_OID = [0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+// The rsaEncryption algorithm id: 1.2.840.113549.1.1.1.
+const RSA_ENCRYPTION_OID = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+
+const DER_INTEGER = 0x02;
+const DER_OCTET_STRING = 0x04;
+const DER_OID = 0x06;
+const DER_SEQUENCE = 0x30;
 
 interface PrivateKey {
   pkcs8: Uint8Array;
@@ -115,7 +119,7 @@ export async function signAssertion(
       ["sign"],
     )
     .catch((error: unknown) => {
-      throw new Error("The key file's private_key isn't an RSA key", { cause: error });
+      throw new Error("The key file's private_key isn't a valid RSA key", { cause: error });
     });
   const cryptoKey = await privateKey.cryptoKey;
 
@@ -132,11 +136,16 @@ export async function signAssertion(
   const signingInput = `${base64UrlEncode(encoder.encode(JSON.stringify(header)))}.${base64UrlEncode(
     encoder.encode(JSON.stringify(claims)),
   )}`;
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    cryptoKey,
-    encoder.encode(signingInput),
-  );
+  let signature: ArrayBuffer;
+  try {
+    signature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      cryptoKey,
+      encoder.encode(signingInput),
+    );
+  } catch (error) {
+    throw new Error("The key file's private_key isn't a valid RSA key", { cause: error });
+  }
   return `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
 }
 
@@ -165,19 +174,103 @@ function parsePrivateKey(pem: string): Uint8Array {
   } catch {
     throw new Error("The key file's private_key isn't a PKCS #8 PEM key");
   }
-  if (!containsRsaAlgorithm(der)) {
-    throw new Error("The key file's private_key isn't an RSA key");
-  }
+  checkRsaPrivateKey(der);
   return der;
 }
 
-// The algorithm id sits in the key's first bytes, before the key itself.
-function containsRsaAlgorithm(der: Uint8Array): boolean {
-  const head = der.subarray(0, 32);
-  for (let i = 0; i + RSA_ENCRYPTION_OID.length <= head.length; i++) {
-    if (RSA_ENCRYPTION_OID.every((byte, j) => head[i + j] === byte)) {
-      return true;
+/**
+ * Checks the key's structure, so a damaged key fails at load rather than at
+ * the first call: a PKCS #8 PrivateKeyInfo holding an RSAPrivateKey.
+ */
+function checkRsaPrivateKey(der: Uint8Array): void {
+  const invalid = (): Error => new Error("The key file's private_key isn't a valid RSA key");
+  let info: DerElement[];
+  let algorithm: DerElement[];
+  try {
+    info = readSequence(der, invalid);
+    if (info[0]?.tag !== DER_INTEGER || info[1]?.tag !== DER_SEQUENCE) {
+      throw invalid();
+    }
+    algorithm = readElements(info[1].content, invalid);
+  } catch {
+    throw invalid();
+  }
+  const oid = algorithm[0];
+  if (
+    oid?.tag !== DER_OID ||
+    oid.content.length !== RSA_ENCRYPTION_OID.length ||
+    !RSA_ENCRYPTION_OID.every((byte, i) => oid.content[i] === byte)
+  ) {
+    throw new Error("The key file's private_key isn't an RSA key");
+  }
+  const key = info[2];
+  if (key?.tag !== DER_OCTET_STRING) {
+    throw invalid();
+  }
+  // version, modulus, public and private exponents, the two primes, and
+  // three values derived from them: nine integers.
+  const fields = readSequence(key.content, invalid);
+  if (fields.length < 9 || !fields.slice(0, 9).every((field) => field.tag === DER_INTEGER)) {
+    throw invalid();
+  }
+}
+
+interface DerElement {
+  tag: number;
+  content: Uint8Array;
+}
+
+/** The elements of a DER SEQUENCE that fills the whole buffer. */
+function readSequence(bytes: Uint8Array, invalid: () => Error): DerElement[] {
+  const [sequence, end] = readElement(bytes, 0, invalid);
+  if (sequence.tag !== DER_SEQUENCE || end !== bytes.length) {
+    throw invalid();
+  }
+  return readElements(sequence.content, invalid);
+}
+
+/** The DER elements that fill these bytes. */
+function readElements(bytes: Uint8Array, invalid: () => Error): DerElement[] {
+  const elements: DerElement[] = [];
+  let offset = 0;
+  while (offset < bytes.length) {
+    const [element, next] = readElement(bytes, offset, invalid);
+    elements.push(element);
+    offset = next;
+  }
+  return elements;
+}
+
+/** One DER element at offset, and the offset after it. */
+function readElement(
+  bytes: Uint8Array,
+  offset: number,
+  invalid: () => Error,
+): [DerElement, number] {
+  const tag = bytes[offset];
+  let lengthByte = bytes[offset + 1];
+  if (tag === undefined || lengthByte === undefined) {
+    throw invalid();
+  }
+  let position = offset + 2;
+  let length = lengthByte;
+  if (lengthByte & 0x80) {
+    const count = lengthByte & 0x7f;
+    if (count === 0 || count > 4) {
+      throw invalid();
+    }
+    length = 0;
+    for (let i = 0; i < count; i++) {
+      lengthByte = bytes[position++];
+      if (lengthByte === undefined) {
+        throw invalid();
+      }
+      length = length * 256 + lengthByte;
     }
   }
-  return false;
+  const end = position + length;
+  if (end > bytes.length) {
+    throw invalid();
+  }
+  return [{ tag, content: bytes.subarray(position, end) }, end];
 }

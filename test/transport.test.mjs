@@ -242,15 +242,29 @@ test("a body that breaks off is a ConnectionError", async () => {
   });
 });
 
-test("an AuthClient's error comes back as it is, and nothing is sent", async () => {
+test("an AuthClient's error becomes a UBIKError keeping it as cause, and nothing is sent", async () => {
   const http = new FakeHttpClient();
   const failure = new Error("signed out");
   const auth = { getAccessToken: () => Promise.reject(failure) };
+  const error = await newTransport(http, auth)
+    .request({ method: "GET", path: "/a", scopes: SCOPES })
+    .catch((e) => e);
+  assert.ok(error instanceof UBIKError);
+  assert.equal(error.name, "UBIKError");
+  assert.equal(error.statusCode, 0);
+  assert.equal(error.message, "Getting an access token failed: signed out");
+  assert.equal(error.cause, failure);
+  assert.match(error.requestId, UUID_PATTERN);
+  assert.equal(http.requests.length, 0);
+});
+
+test("an AuthClient's UBIKError comes back as it is", async () => {
+  const failure = new ConnectionError("Getting an access token failed: offline", "r-1");
+  const auth = { getAccessToken: () => Promise.reject(failure) };
   await assert.rejects(
-    newTransport(http, auth).request({ method: "GET", path: "/a", scopes: SCOPES }),
+    newTransport(new FakeHttpClient(), auth).request({ method: "GET", path: "/a", scopes: SCOPES }),
     (error) => error === failure,
   );
-  assert.equal(http.requests.length, 0);
 });
 
 test("a download sends no token and no request id, with the 10-minute timeout", async () => {
@@ -272,6 +286,18 @@ test("a failed download is a UBIKError with its status", async () => {
     statusCode: 403,
     message: "Downloading the file failed: HTTP 403",
   });
+});
+
+test("a failed download frees its connection", async () => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const http = new FakeHttpClient({ status: 500, headers: {}, body });
+  await assert.rejects(newTransport(http).download("https://storage.example.test/f"));
+  assert.equal(cancelled, true);
 });
 
 test("a download with no answer is a ConnectionError", async () => {

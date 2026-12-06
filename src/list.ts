@@ -42,7 +42,7 @@ export interface Limit {
 }
 
 /**
- * What a list call returns: the API's list_query. Every part is optional:
+ * What a list call takes: the API's list_query. Every part is optional:
  * no filter, the list's own order, 100 items per page, page 1.
  */
 export interface ListQuery<F extends string = string> {

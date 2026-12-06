@@ -10,6 +10,8 @@ TypeScript library for the UBIK API, for Node and browsers.
 
 - Node 22.3 or later, or a current browser.
 - No runtime dependency: the library uses the `fetch` and Web Crypto built into Node and browsers.
+- In a browser, the page must be served over HTTPS (or from localhost): Web Crypto is only there in
+  secure pages.
 - Works from TypeScript and JavaScript, with `import` or `require`.
 
 ## Create a client
@@ -37,14 +39,14 @@ server: in a browser, anyone using the page can read it.
 
 ### Options
 
-| Option | Default | |
-|---|---|---|
-| `orgId` | required | The organization the client works in. |
-| `credentials` | Node: the file in `UBIK_API_KEY_FILE` | The API key. |
-| `authClient` | | Your own token code, instead of `credentials`. |
-| `httpClient` | `UBIK.createFetchHttpClient()` | Sends the requests. |
-| `host` | `https://ubik.io` | The UBIK API's address. |
-| `timeoutMs` | `60000` | Timeout of each API call. File uploads and downloads get 10 minutes. |
+| Option        | Default                               |                                                                      |
+| ------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| `orgId`       | required                              | The organization the client works in.                                |
+| `credentials` | Node: the file in `UBIK_API_KEY_FILE` | The API key.                                                         |
+| `authClient`  |                                       | Your own token code, instead of `credentials`.                       |
+| `httpClient`  | `UBIK.createFetchHttpClient()`        | Sends the requests.                                                  |
+| `host`        | `https://ubik.io`                     | The UBIK API's address.                                              |
+| `timeoutMs`   | `60000`                               | Timeout of each API call. File uploads and downloads get 10 minutes. |
 
 ### Your own token code
 
@@ -74,13 +76,13 @@ Every failed call rejects with a `UBIKError`, which has the HTTP `statusCode` (0
 came), the server's message, and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK
 support to find the call.
 
-| Error | When |
-|---|---|
-| `PermissionDeniedError` | HTTP 403 |
-| `NotFoundError` | HTTP 404 |
-| `StepUpRequiredError` | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
-| `ConnectionError` | No answer: network failure or timeout |
-| `UBIKError` | Any other status |
+| Error                   | When                                                                       |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `PermissionDeniedError` | HTTP 403                                                                   |
+| `NotFoundError`         | HTTP 404                                                                   |
+| `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
+| `ConnectionError`       | No answer: network failure or timeout                                      |
+| `UBIKError`             | Any other status                                                           |
 
 ## Lists
 
@@ -90,11 +92,16 @@ A list call returns its first page, which can also be walked with `for await` to
 ```ts
 const page = await ubik.webhooks().list({
   list_query: {
-    filter: { operation_list: [{ field_name: "url", operator: "=", values: ["https://example.com/hook"] }] },
+    filter: {
+      operation_list: [{ field_name: "url", operator: "=", values: ["https://example.com/hook"] }],
+    },
     limit: { nb_per_page: 50, page: 1 },
   },
 });
-page.data; page.total; page.hasNextPage(); await page.getNextPage();
+page.data;
+page.total;
+page.hasNextPage();
+await page.getNextPage();
 
 for await (const webhook of ubik.webhooks().list()) {
   // every webhook, page after page

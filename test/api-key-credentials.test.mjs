@@ -95,15 +95,53 @@ test("the assertion is an RS256 JWT the public key verifies, with Java's claims"
   assert.doesNotMatch(jwt, /[+/=]/, "base64url without padding");
 });
 
-test("a key that only looks like RSA fails when signing, with a clear message", async () => {
-  // The RSA algorithm id followed by garbage: passes the load check, fails WebCrypto.
-  const der = Buffer.from([
-    0x30, 0x10, 0x02, 0x01, 0x00, 0x30, 0x0b, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01,
-    0x01, 0x01, 0x00,
-  ]);
-  const pem = `-----BEGIN PRIVATE KEY-----\n${der.toString("base64")}\n-----END PRIVATE KEY-----`;
-  const credentials = ApiKeyCredentials.fromJSON({ ...file, private_key: pem });
+/** A PKCS #8 PEM key holding these DER bytes. */
+function pem(der) {
+  return `-----BEGIN PRIVATE KEY-----\n${Buffer.from(der).toString("base64")}\n-----END PRIVATE KEY-----`;
+}
+
+/** A DER element. */
+function der(tag, ...contents) {
+  const content = Buffer.concat(contents.map((c) => Buffer.from(c)));
+  if (content.length > 127) {
+    throw new Error("short lengths only in these tests");
+  }
+  return Buffer.concat([Buffer.from([tag, content.length]), content]);
+}
+
+const RSA_ALGORITHM = der(
+  0x30,
+  der(0x06, [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01]),
+  der(0x05),
+);
+
+test("a damaged key fails at load, not at the first call", async (t) => {
+  const real = Buffer.from(
+    file.private_key.replace(/-----[A-Z ]+-----/g, "").replace(/\s/g, ""),
+    "base64",
+  );
+  const cases = [
+    ["cut short", real.subarray(0, real.length - 40)],
+    ["a byte too many", Buffer.concat([real, Buffer.from([0])])],
+    ["only the algorithm id", der(0x30, der(0x02, [0]), RSA_ALGORITHM, der(0x05))],
+    ["an empty RSA key", der(0x30, der(0x02, [0]), RSA_ALGORITHM, der(0x04, der(0x30)))],
+    ["a long length that overflows", Buffer.from([0x30, 0x84, 0xff, 0xff, 0xff, 0xff])],
+  ];
+  for (const [name, bytes] of cases) {
+    await t.test(name, () => {
+      assert.throws(() => ApiKeyCredentials.fromJSON({ ...file, private_key: pem(bytes) }), {
+        message: "The key file's private_key isn't a valid RSA key",
+      });
+    });
+  }
+});
+
+test("a well-formed key that Web Crypto refuses fails when signing, with a clear message", async () => {
+  const zero = der(0x02, [0]);
+  const rsaKey = der(0x30, zero, zero, zero, zero, zero, zero, zero, zero, zero);
+  const bytes = der(0x30, zero, RSA_ALGORITHM, der(0x04, rsaKey));
+  const credentials = ApiKeyCredentials.fromJSON({ ...file, private_key: pem(bytes) });
   await assert.rejects(signAssertion(credentials, "https://a.test", 0, "j"), {
-    message: "The key file's private_key isn't an RSA key",
+    message: "The key file's private_key isn't a valid RSA key",
   });
 });
