@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ApiKeyCredentials } from "ubik";
 import { signAssertion } from "../dist/esm/api-key-credentials.js";
-import { decodeJwt, newKeyFile } from "./helpers.mjs";
+import { decodeJwt, keyWebCryptoRefuses, newKeyFile } from "./helpers.mjs";
 
 const { file, publicKey } = newKeyFile("sa-1", "key-1");
 
@@ -162,26 +162,10 @@ test("each structure check refuses its own damage", async (t) => {
 });
 
 test("a key Web Crypto can't import fails when signing, with a clear message", async () => {
-  // A real key with its PKCS #8 version (the first field, at byte 6) changed
-  // from 0 to 255: the structure holds, Web Crypto refuses it.
-  const real = Buffer.from(
-    file.private_key.replace(/-----[A-Z ]+-----/g, "").replace(/\s/g, ""),
-    "base64",
-  );
-  assert.deepEqual([...real.subarray(4, 7)], [0x02, 0x01, 0x00]);
-  const changed = Buffer.from(real);
-  changed[6] = 0xff;
-  const credentials = ApiKeyCredentials.fromJSON({ ...file, private_key: pem(changed) });
-  await assert.rejects(signAssertion(credentials, "https://a.test", 0, "j"), {
-    message: "The key file's private_key isn't a valid RSA key",
+  const credentials = ApiKeyCredentials.fromJSON({
+    ...file,
+    private_key: keyWebCryptoRefuses(file),
   });
-});
-
-test("a well-formed key that Web Crypto refuses fails when signing, with a clear message", async () => {
-  const zero = der(0x02, [0]);
-  const rsaKey = der(0x30, zero, zero, zero, zero, zero, zero, zero, zero, zero);
-  const bytes = der(0x30, zero, RSA_ALGORITHM, der(0x04, rsaKey));
-  const credentials = ApiKeyCredentials.fromJSON({ ...file, private_key: pem(bytes) });
   await assert.rejects(signAssertion(credentials, "https://a.test", 0, "j"), {
     message: "The key file's private_key isn't a valid RSA key",
   });

@@ -6,7 +6,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ApiKeyCredentials, UBIK, VERSION } from "ubik";
 import { transportOf } from "../dist/esm/ubik.js";
-import { FakeAuthClient, FakeHttpClient, jsonResponse, newKeyFile } from "./helpers.mjs";
+import {
+  FakeAuthClient,
+  FakeHttpClient,
+  jsonResponse,
+  keyWebCryptoRefuses,
+  newKeyFile,
+} from "./helpers.mjs";
 
 const { file } = newKeyFile("sa-1", "key-1");
 const credentials = ApiKeyCredentials.fromJSON(file);
@@ -213,13 +219,7 @@ test("in a browser, or with a bundler's process stand-in, no User-Agent and no k
 });
 
 test("a key Web Crypto refuses makes the call fail with a UBIKError, before anything is sent", async () => {
-  const zero = [0x02, 0x01, 0x00];
-  const algorithm = [
-    0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
-  ];
-  const rsaKey = [0x30, 27, ...Array(9).fill(zero).flat()];
-  const key = [0x30, 3 + 15 + 2 + 29, ...zero, ...algorithm, 0x04, 29, ...rsaKey];
-  const privateKey = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(key).toString("base64")}\n-----END PRIVATE KEY-----`;
+  const privateKey = keyWebCryptoRefuses(file);
   const http = new FakeHttpClient();
   const ubik = new UBIK({
     orgId: "org-1",

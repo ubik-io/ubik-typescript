@@ -73,3 +73,20 @@ export function decodeJwt(jwt) {
 }
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/**
+ * The key file's private key with its PKCS #8 version (the first field, at
+ * byte 6) changed from 0 to 255: the structure holds, Web Crypto refuses to
+ * import it.
+ */
+export function keyWebCryptoRefuses(file) {
+  const der = Buffer.from(
+    file.private_key.replace(/-----[A-Z ]+-----/g, "").replace(/\s/g, ""),
+    "base64",
+  );
+  if (der[4] !== 0x02 || der[5] !== 0x01 || der[6] !== 0x00) {
+    throw new Error("unexpected key layout");
+  }
+  der[6] = 0xff;
+  return `-----BEGIN PRIVATE KEY-----\n${der.toString("base64")}\n-----END PRIVATE KEY-----`;
+}
