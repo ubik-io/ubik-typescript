@@ -1,0 +1,49 @@
+{
+  "name": "ubik",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript library for the UBIK API.",
+  "license": "Apache-2.0",
+  "author": "UBIK inc.",
+  "homepage": "https://ubik.io/en/developers/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ubik-io/ubik-typescript.git"
+  },
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist/esm",
+    "dist/cjs",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/clean.js && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/write-cjs-package.js",
+    "lint": "biome check .",
+    "test": "npm run build && node --test \"test/**/*.test.mjs\"",
+    "check": "npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}
