@@ -10,7 +10,6 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "declaration": true,
-    "sourceMap": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": "src",

@@ -38,7 +38,7 @@
   "scripts": {
     "build": "node scripts/clean.js && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/write-cjs-package.js",
     "lint": "biome check .",
-    "test": "npm run build && node --test test/",
+    "test": "npm run build && node --test \"test/**/*.test.mjs\"",
     "check": "npm run lint && npm test"
   },
   "devDependencies": {
