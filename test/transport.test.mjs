@@ -270,6 +270,7 @@ test("an AuthClient giving no token is an error, and nothing is sent", async (t)
           name: "UBIKError",
           statusCode: 0,
           message: "Getting an access token failed: the AuthClient gave no token",
+          requestId: "",
         },
       );
       assert.equal(http.requests.length, 0);
@@ -297,6 +298,17 @@ test("an error that only looks like a UBIKError is wrapped, so instanceof always
       assert.equal(error.cause, failure);
     });
   }
+});
+
+test("no token on the retry keeps the request id of the call already sent", async () => {
+  const http = new FakeHttpClient(response(401, "expired"));
+  const tokens = ["token-1", undefined];
+  const auth = { getAccessToken: async () => tokens.shift(), invalidate() {} };
+  const error = await newTransport(http, auth)
+    .request({ method: "GET", path: "/a", scopes: SCOPES })
+    .catch((e) => e);
+  assert.equal(error.message, "Getting an access token failed: the AuthClient gave no token");
+  assert.equal(error.requestId, http.requests[0].headers["UBIK-Req-Id"]);
 });
 
 test("a token failure on the retry keeps the request id of the call already sent", async () => {

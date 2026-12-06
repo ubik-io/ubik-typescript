@@ -74,15 +74,22 @@ came.
 
 Every failed call rejects with a `UBIKError`, which has the HTTP `statusCode`, the server's message,
 and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK support to find the call.
-With `credentials`, a refusal from the token endpoint carries that endpoint's status and request id.
 
-| Error                   | When                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `PermissionDeniedError` | HTTP 403                                                                                                     |
-| `NotFoundError`         | HTTP 404                                                                                                     |
-| `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent                                   |
-| `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                                                       |
-| `UBIKError`             | Any other status. `statusCode` 0: no access token could be had from your `AuthClient` (its error in `cause`) |
+| Error                   | When the API call gets                                                     |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `PermissionDeniedError` | HTTP 403                                                                   |
+| `NotFoundError`         | HTTP 404                                                                   |
+| `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
+| `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                     |
+| `UBIKError`             | Any other status                                                           |
+
+Getting the access token can fail before the call is sent:
+
+- With `credentials`, a failure at the token endpoint is a `UBIKError` with that request's status
+  and id (a `ConnectionError` when no answer came).
+- With your own `AuthClient`, a `UBIKError` it throws comes back as it is. Anything else it throws,
+  or no token at all, is a `UBIKError` with `statusCode` 0 and an empty `requestId`; what it threw
+  is the `cause`.
 
 ## Lists
 
