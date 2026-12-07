@@ -1,0 +1,128 @@
+// scripts/generate-types.js on invented OpenAPI files: what it writes, and
+// every schema shape it can't type exactly stops it instead of a looser type.
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { stringify } from "yaml";
+import { generate } from "../scripts/generate-types.js";
+
+const dir = mkdtempSync(join(tmpdir(), "ubik-generate-"));
+let count = 0;
+
+/** Runs the generator on these schemas; returns the types file's text. */
+function run(schemas, options = {}) {
+  const openapi = join(dir, `${++count}.yaml`);
+  writeFileSync(openapi, stringify({ openapi: "3.0.3", components: { schemas } }));
+  const outputs = generate({ openapi, types: "types.ts", skip: [], enums: {}, ...options });
+  return outputs[0].text;
+}
+
+const item = (properties, extra = {}) => ({ type: "object", properties, ...extra });
+
+test("required, optional, nullable, arrays, refs and open objects", () => {
+  const text = run({
+    Item: item(
+      {
+        id: { type: "string", description: "Its id." },
+        count: { type: "integer" },
+        tags: { type: "array", items: { type: "string" } },
+        other: { allOf: [{ $ref: "#/components/schemas/Other" }], nullable: true },
+        facts: { type: "object", additionalProperties: true },
+      },
+      { required: ["id", "tags"] },
+    ),
+    Other: item({ name: { type: "string" } }, { additionalProperties: true }),
+  });
+  assert.match(text, / {2}\/\*\*\n {3}\* Its id\.\n {3}\*\/\n {2}id: string;/);
+  assert.match(text, /count\?: number;/);
+  assert.match(text, /tags: string\[\];/);
+  assert.match(text, /other\?: Other \| null;/);
+  assert.match(text, /facts\?: \{ \[key: string\]: unknown \};/);
+  assert.match(text, /export interface Other \{[\s\S]*\[key: string\]: unknown;\n\}/);
+});
+
+test("a response enum is open, a request enum closed", () => {
+  const text = run(
+    {
+      Item: item({ state: { type: "string", enum: ["A", "B"] } }),
+      Request: item({ field: { type: "string", enum: ["x", "y"] } }),
+    },
+    {
+      skip: ["Request"],
+      enums: { "Item.state": { name: "State" }, "Request.field": { name: "Field", request: true } },
+    },
+  );
+  assert.match(text, /export type State = "A" \| "B" \| \(string & \{\}\);/);
+  assert.match(text, /export type Field = "x" \| "y";/);
+  assert.match(text, /state\?: State;/);
+  assert.doesNotMatch(text, /interface Request/);
+});
+
+const stops = [
+  [
+    "an enum without a name",
+    { Item: item({ s: { type: "string", enum: ["A"] } }) },
+    {},
+    /enum without a name/,
+  ],
+  ["a named enum schema", { Kind: { type: "string", enum: ["A"] } }, {}, /named enum schema/],
+  [
+    "an anyOf outside the snapshot field",
+    { Item: item({ s: { anyOf: [{ type: "string" }, { type: "integer" }] } }) },
+    {},
+    /anyOf\/oneOf/,
+  ],
+  [
+    "an anyOf in items",
+    { Item: item({ s: { type: "array", items: { oneOf: [{ type: "string" }] } } }) },
+    {},
+    /anyOf\/oneOf/,
+  ],
+  [
+    "additionalProperties as a schema",
+    { Item: item({ m: { type: "object", additionalProperties: { type: "string" } } }) },
+    {},
+    /additionalProperties/,
+  ],
+  ["a const", { Item: item({ k: { type: "string", const: "X" } }) }, {}, /const/],
+  [
+    "a null enum value",
+    { Item: item({ s: { type: "string", enum: ["A", null] } }) },
+    { enums: { "Item.s": { name: "S" } } },
+    /string enum values/,
+  ],
+  ["a type list", { Item: item({ s: { type: ["string", "null"] } }) }, {}, /unknown type/],
+  [
+    "an unnamed enum deep in a skipped request schema",
+    { Request: item({ sort: item({ field_name: { type: "string", enum: ["a"] } }) }) },
+    { skip: ["Request"] },
+    /Request\.sort\.field_name: enum without a name/,
+  ],
+  [
+    "core values that aren't src/list.ts's",
+    { Request: item({ op: { type: "string", enum: ["=", "LIKE"] } }) },
+    { skip: ["Request"], enums: { "Request.op": { core: "Operator" } } },
+    /aren't src\/list\.ts's Operator/,
+  ],
+  [
+    "a MODULES enum that isn't in the file",
+    { Item: item({ s: { type: "string" } }) },
+    { enums: { "Item.s": { name: "S" } } },
+    /isn't an enum/,
+  ],
+];
+
+for (const [name, schemas, options, error] of stops) {
+  test(`stops on ${name}`, () => {
+    assert.throws(() => run(schemas, options), error);
+  });
+}
+
+test("core values in another order than src/list.ts's are accepted", () => {
+  run(
+    { Request: item({ op: { type: "string", enum: ["<=", "<", ">=", ">", "!=", "="] } }) },
+    { skip: ["Request"], enums: { "Request.op": { core: "Operator" } } },
+  );
+});

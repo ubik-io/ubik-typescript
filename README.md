@@ -148,7 +148,8 @@ import { pipeline } from "node:stream/promises";
 
 const recording = cdr.recording_session_list.find((r) => r.state === "PROCESSED");
 if (recording !== undefined) {
-  const link = await ubik.recordings().getMixdownFileLink(cdr.id, recording.mixdown_file_id); // valid 5 minutes
+  // A link, valid 5 minutes:
+  const link = await ubik.recordings().getMixdownFileLink(cdr.id, recording.mixdown_file_id);
   const file = await ubik.recordings().downloadMixdownFile(cdr.id, recording.mixdown_file_id);
   await pipeline(Readable.fromWeb(file), createWriteStream("call.mp3"));
 }

@@ -4,7 +4,7 @@
 // fails when a generated file isn't what the OpenAPI file gives (CI runs it).
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "yaml";
 
 const root = new URL("..", import.meta.url);
@@ -34,8 +34,8 @@ const LICENSE = `/*
  *   them inline). Names are the Java library's; CDRFieldName (Java has none)
  *   is the file's Operation.field_name for this list. A response enum is
  *   open: new values can come. A request enum is closed: the API refuses
- *   other values. `core` lists an enum's values already typed in src/list.ts:
- *   checked, not written.
+ *   other values. `core` names a type of src/list.ts that already has the
+ *   enum's values: checked against it, not written.
  * Any schema shape this script can't type exactly stops it.
  * - snapshots: which snapshot shape each resource type has. The OpenAPI file
  *   says it only in prose (TimelineResource.snapshot's description).
@@ -48,7 +48,7 @@ const MODULES = [
     skip: ["ListCDRRequest", "ListQuery", "Operation", "ListCDRResponse"],
     enums: {
       "Operation.field_name": { name: "CDRFieldName", request: true },
-      "Operation.operator": { core: ["=", "!=", ">", ">=", "<", "<="] },
+      "Operation.operator": { core: "Operator" },
       "CDRItem.direction": { name: "Direction" },
       "CDRDetail.direction": { name: "Direction" },
       "CDRItem.answered_by": { name: "AnsweredBy" },
@@ -106,6 +106,9 @@ function generate(module) {
   const used = new Set();
 
   const typeOf = (schema, where) => {
+    if (schema.const !== undefined) {
+      fail(`${where}: const isn't handled`);
+    }
     let type;
     if (schema.$ref !== undefined) {
       type = refName(schema.$ref);
@@ -123,13 +126,17 @@ function generate(module) {
     } else if (schema.enum !== undefined) {
       const entry = module.enums[where] ?? fail(`${where}: enum without a name in MODULES`);
       used.add(where);
-      if (entry.core !== undefined) {
-        if (entry.core.join("|") !== schema.enum.map(String).join("|")) {
-          fail(`${where}: the file's values ${schema.enum.join(", ")} aren't src/list.ts's`);
-        }
-        return "string";
+      if (!schema.enum.every((value) => typeof value === "string")) {
+        fail(`${where}: only string enum values are handled`);
       }
-      const values = schema.enum.map(String);
+      const values = schema.enum;
+      if (entry.core !== undefined) {
+        const core = coreValues(entry.core);
+        if (core.slice().sort().join("|") !== values.slice().sort().join("|")) {
+          fail(`${where}: the file's ${values.join(" ")} aren't src/list.ts's ${entry.core}`);
+        }
+        return entry.core;
+      }
       const known = enums.get(entry.name);
       if (known !== undefined && known.values.join("|") !== values.join("|")) {
         fail(`${where}: ${entry.name} has other values elsewhere`);
@@ -186,11 +193,8 @@ function generate(module) {
   const declarations = [];
   for (const [name, schema] of Object.entries(schemas)) {
     if (module.skip.includes(name)) {
-      for (const [field, property] of Object.entries(schema.properties ?? {})) {
-        if (property.enum !== undefined) {
-          typeOf(property, `${name}.${field}`);
-        }
-      }
+      // Not written (typed by hand), but every enum in it, at any depth, is checked.
+      typeOf(schema, name);
       continue;
     }
     if (schema.type === "string") {
@@ -284,27 +288,45 @@ function format(path, text) {
   });
 }
 
-const check = process.argv.includes("--check");
-let stale = 0;
-for (const module of MODULES) {
-  for (const { path, text } of generate(module)) {
-    const formatted = format(path, text);
-    const file = new URL(path, root);
-    if (check) {
-      let current = "";
-      try {
-        current = readFileSync(file, "utf8");
-      } catch {}
-      if (current !== formatted) {
-        console.error(`${path} isn't what ${module.openapi} gives: run npm run generate`);
-        stale++;
+/** The values of `export type <name> = "a" | "b";` in src/list.ts. */
+function coreValues(name) {
+  const source = readFileSync(new URL("src/list.ts", root), "utf8");
+  const match = new RegExp(`export type ${name} = ([^;]+);`).exec(source);
+  if (match === null) {
+    fail(`no type ${name} in src/list.ts`);
+  }
+  return match[1].split("|").map((part) => JSON.parse(part.trim()));
+}
+
+export { generate, MODULES };
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main();
+}
+
+function main() {
+  const check = process.argv.includes("--check");
+  let stale = 0;
+  for (const module of MODULES) {
+    for (const { path, text } of generate(module)) {
+      const formatted = format(path, text);
+      const file = new URL(path, root);
+      if (check) {
+        let current = "";
+        try {
+          current = readFileSync(file, "utf8");
+        } catch {}
+        if (current !== formatted) {
+          console.error(`${path} isn't what ${module.openapi} gives: run npm run generate`);
+          stale++;
+        }
+      } else {
+        writeFileSync(file, formatted);
+        console.log(`wrote ${path}`);
       }
-    } else {
-      writeFileSync(file, formatted);
-      console.log(`wrote ${path}`);
     }
   }
-}
-if (stale > 0) {
-  process.exit(1);
+  if (stale > 0) {
+    process.exit(1);
+  }
 }

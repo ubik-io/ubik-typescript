@@ -215,3 +215,11 @@ test("a helper gives undefined for a missing or non-object snapshot, and for an 
     assert.equal(helper({ type: "SOMETHING_NEW", id: "r", snapshot: {} }), undefined);
   }
 });
+
+test("ListCDRQuery.sort is typed from the file's prose: the prose is still the same", () => {
+  // Written by hand in src/cdr/cdrs.ts: Sort<"start_timestamp_milli">.
+  const sort = openapi.components.schemas.ListQuery.properties.sort;
+  assert.equal(sort.properties.field_name.description, "Empty, or start_timestamp_milli.");
+  assert.equal(sort.properties.field_name.enum, undefined);
+  assert.deepEqual(Object.keys(sort.properties).sort(), ["field_name", "is_ascending"]);
+});
