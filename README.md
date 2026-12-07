@@ -5,6 +5,10 @@ TypeScript library for the UBIK API, for Node and browsers.
 > **Not released yet.** This library is being built. Its API can still change until version 1.0.
 > It covers the call history (CDRs and recordings); more of the API comes in the next versions.
 
+## Install
+
+The package is `@ubik-io/ubik` on npm.
+
 ## Requirements
 
 - Node 22.3 or later, or a current browser.
@@ -18,7 +22,7 @@ TypeScript library for the UBIK API, for Node and browsers.
 A client works in one organization. Create it once and share it: it keeps its access tokens.
 
 ```ts
-import { ApiKeyCredentials, UBIK } from "ubik";
+import { ApiKeyCredentials, UBIK } from "@ubik-io/ubik";
 
 const ubik = new UBIK({
   orgId: "your-org-id",

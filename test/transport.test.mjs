@@ -8,7 +8,7 @@ import {
   PermissionDeniedError,
   StepUpRequiredError,
   UBIKError,
-} from "ubik";
+} from "@ubik-io/ubik";
 import { Transport } from "../dist/esm/internal/transport.js";
 import {
   FakeAuthClient,
@@ -279,7 +279,7 @@ test("an AuthClient giving no token is an error, and nothing is sent", async (t)
 });
 
 test("an error that only looks like a UBIKError is wrapped, so instanceof always works", async (t) => {
-  const { ConnectionError: CjsConnectionError } = createRequire(import.meta.url)("ubik");
+  const { ConnectionError: CjsConnectionError } = createRequire(import.meta.url)("@ubik-io/ubik");
   class OtherSdkError extends Error {
     statusCode = 403;
     requestId = "req_other";

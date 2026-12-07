@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ApiKeyCredentials, UBIK, VERSION } from "ubik";
+import { ApiKeyCredentials, UBIK, VERSION } from "@ubik-io/ubik";
 import { transportOf } from "../dist/esm/ubik.js";
 import {
   FakeAuthClient,

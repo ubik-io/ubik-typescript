@@ -7,7 +7,7 @@ import {
   RecordingUnavailableError,
   UBIK,
   UBIKError,
-} from "ubik";
+} from "@ubik-io/ubik";
 import { FakeAuthClient, FakeHttpClient, jsonResponse, response } from "./helpers.mjs";
 
 const ORG = "org-1";

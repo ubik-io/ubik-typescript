@@ -9,12 +9,12 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 const require = createRequire(import.meta.url);
 
 test("import loads the ES module build", async () => {
-  const ubik = await import("ubik");
+  const ubik = await import("@ubik-io/ubik");
   assert.equal(ubik.VERSION, pkg.version);
 });
 
 test("require loads the CommonJS build", () => {
-  const ubik = require("ubik");
+  const ubik = require("@ubik-io/ubik");
   assert.equal(ubik.VERSION, pkg.version);
 });
 

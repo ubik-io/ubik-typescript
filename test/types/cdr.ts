@@ -7,7 +7,7 @@ import {
   phoneSnapshot,
   type TimelineResource,
   type UBIK,
-} from "ubik";
+} from "@ubik-io/ubik";
 
 export async function app(ubik: UBIK): Promise<string> {
   const cdr: CDRDetail = await ubik.cdrs().get("id");

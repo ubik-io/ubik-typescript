@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ApiKeyCredentials } from "ubik";
+import { ApiKeyCredentials } from "@ubik-io/ubik";
 import { signAssertion } from "../dist/esm/api-key-credentials.js";
 import { decodeJwt, keyWebCryptoRefuses, newKeyFile } from "./helpers.mjs";
 
