@@ -3,7 +3,8 @@
 TypeScript library for the UBIK API, for Node and browsers.
 
 > **Not released yet.** This library is being built. Its API can still change until version 1.0.
-> It covers the call history (CDRs and recordings); more of the API comes in the next versions.
+> It covers the call history (CDRs and recordings) and webhooks; more of the API comes in the next
+> versions.
 
 ## Install
 
@@ -167,6 +168,31 @@ A value of a known list (`direction`, `state`...) can be one this library doesn'
 as the API sent it. A step's resource keeps how it was during the call in `snapshot`; read it typed
 with `phoneSnapshot(resource)`, `phoneNumberSnapshot(resource)`, `extensionSnapshot(resource)` or
 `ivrSnapshot(resource)`, which give `undefined` for a resource of another type.
+
+## Webhooks
+
+A webhook sends each event to your server, signed with the webhook's secret. Check the signature
+before acting on the event:
+
+```ts
+import { cdrAddEvent, WebhookVerificationError, WebhookVerifier } from "@ubik-io/ubik";
+
+const verifier = WebhookVerifier.fromSecret(process.env.UBIK_WEBHOOK_SECRET); // whsec_...
+
+// With fetch (Next.js, Deno, Bun...): the body as text, unparsed.
+// With Express: verifier.verify(req.body, req.headers), the route using
+// express.raw({ type: "application/json" }) so req.body is the raw bytes.
+const event = await verifier.verify(await request.text(), request.headers);
+
+const cdrAdd = cdrAddEvent(event); // undefined for another event type
+if (cdrAdd !== undefined) {
+  const cdr = await ubik.cdrs().get(cdrAdd.data.id);
+}
+```
+
+The body must be exactly as received: a body parsed then written again doesn't match its signature.
+A request that isn't from UBIK, or is more than 5 minutes old, is a `WebhookVerificationError`:
+answer it with a 4xx. The same event can come more than once; its `id` is the same each time.
 
 ## Build
 

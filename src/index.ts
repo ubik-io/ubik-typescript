@@ -46,3 +46,7 @@ export type {
 } from "./list.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
 export { VERSION } from "./version.js";
+export { cdrAddEvent, type WebhookEvent } from "./webhook/events.js";
+export type * from "./webhook/types.js";
+export { WebhookVerificationError } from "./webhook/webhook-verification-error.js";
+export { type WebhookHeaders, WebhookVerifier } from "./webhook/webhook-verifier.js";
