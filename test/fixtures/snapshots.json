@@ -1,0 +1,30 @@
+{
+  "EXTENSION": {
+    "id": "6c1b1f7e-0d2a-4d7b-9a51-3f2e8c4b7a10",
+    "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+    "creation_timestamp_milli": 1790000000000,
+    "number": 100,
+    "description": "Reception",
+    "business_hours": {
+      "monday": [{ "start_hours": 9, "start_minutes": 0, "end_hours": 17, "end_minutes": 0 }],
+      "sunday": null
+    }
+  },
+  "PHONE_NUMBER": {
+    "id": "2a9e4c1d-5b7f-4e3a-8d6c-1f0b9e2a7c54",
+    "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+    "creation_timestamp_milli": 1790000000000,
+    "phone_number_e164": "+15145550100",
+    "status": "ACTIVE",
+    "emergency_address": { "line1": "1 Example Street", "city": "Montreal", "country_code": "CA" },
+    "incoming_calls_open": { "destination": "100", "destination_type": "EXTENSION" }
+  },
+  "IVR": {
+    "id": "9f3d7b2e-1c4a-4b6e-a8d0-5e7c3b1f9a26",
+    "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+    "creation_timestamp_milli": 1790000000000,
+    "description": "Main menu",
+    "language": "en",
+    "audio_file_id": ""
+  }
+}

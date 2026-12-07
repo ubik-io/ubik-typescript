@@ -3,8 +3,7 @@
 TypeScript library for the UBIK API, for Node and browsers.
 
 > **Not released yet.** This library is being built. Its API can still change until version 1.0.
-> The API calls themselves (CDRs, webhooks...) come in the next versions; this one has the client,
-> sign-in, errors and lists they use.
+> It covers the call history (CDRs and recordings); more of the API comes in the next versions.
 
 ## Requirements
 
@@ -93,14 +92,13 @@ Getting the access token can fail before the call is sent:
 
 ## Lists
 
-A list call returns its first page, which can also be walked with `for await` to get every item
-(webhooks are an example: they come in a later version):
+A list call returns its first page, which can also be walked with `for await` to get every item:
 
 ```ts
-const page = await ubik.webhooks().list({
+const page = await ubik.cdrs().list({
   list_query: {
     filter: {
-      operation_list: [{ field_name: "url", operator: "=", values: ["https://example.com/hook"] }],
+      operation_list: [{ field_name: "direction", operator: "=", values: ["INBOUND_PSTN"] }],
     },
     limit: { nb_per_page: 50, page: 1 },
   },
@@ -110,13 +108,57 @@ page.total;
 page.hasNextPage();
 await page.getNextPage();
 
-for await (const webhook of ubik.webhooks().list()) {
-  // every webhook, page after page
+for await (const cdr of ubik.cdrs().list()) {
+  // every CDR, page after page
 }
 ```
 
 Request and response fields keep the API's names (`field_name`, `nb_per_page`), as in the API
 documentation.
+
+## Call history
+
+The API key needs the right "Call history: Read".
+
+```ts
+const cdr = await ubik.cdrs().get(cdrId); // one call, with its steps and recordings
+
+const page = await ubik.cdrs().list({
+  resource_type: "EXTENSION", // optional: only the calls that touched an extension
+  list_query: {
+    filter: {
+      operation_list: [
+        { field_name: "start_timestamp_milli", operator: ">=", values: ["1790000000000"] },
+      ],
+    },
+  },
+});
+```
+
+Without a sort, the newest calls come first. Without a lower bound on `start_timestamp_milli`, the
+API gives the 31 days before the upper bound (or now); a window is at most 93 days, and a page at
+most 100 calls.
+
+A recording has a mixdown (every party in one MP3 file) and one file per channel:
+
+```ts
+import { createWriteStream } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
+const recording = cdr.recording_session_list[0];
+const link = await ubik.recordings().getMixdownFileLink(cdr.id, recording.mixdown_file_id); // valid 5 minutes
+const file = await ubik.recordings().downloadMixdownFile(cdr.id, recording.mixdown_file_id);
+await pipeline(Readable.fromWeb(file), createWriteStream("call.mp3"));
+```
+
+A file that isn't ready yet is a `RecordingNotReadyError` (try again later); a recording that has no
+file and never will is a `RecordingUnavailableError`. Both have the recording's `state`.
+
+A value of a known list (`direction`, `state`...) can be one this library doesn't know yet: it comes
+as the API sent it. A step's resource keeps how it was during the call in `snapshot`; read it typed
+with `phoneSnapshot(resource)`, `phoneNumberSnapshot(resource)`, `extensionSnapshot(resource)` or
+`ivrSnapshot(resource)`, which give `undefined` for a resource of another type.
 
 ## Build
 
@@ -125,7 +167,8 @@ npm ci
 npm run check
 ```
 
-`npm run check` lints, builds and runs the tests.
+`npm run check` lints, checks the generated API types, builds and runs the tests. The API types are
+generated from the OpenAPI files in `test/openapi`: after a change there, run `npm run generate`.
 
 ## Documentation
 

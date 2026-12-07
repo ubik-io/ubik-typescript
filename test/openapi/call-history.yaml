@@ -1,0 +1,2967 @@
+openapi: 3.0.3
+info:
+  title: UBIK API CDR
+  x-title-fr: CDR de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/cdr/list:
+    post:
+      operationId: ListCDRs
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: List CDRs
+      x-summary-fr: Lister les CDR
+      description: |
+        List your organization's CDRs over a period, newest first, one page
+        at a time. Use it to find the calls that ended while your webhook was
+        inactive.
+      x-description-fr: |
+        Listez les CDR de votre organisation sur une période, du plus
+        récent au plus ancien, une page à la fois. Utilisez-la pour retrouver
+        les appels terminés pendant que votre webhook était désactivé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListCDRRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              resource_type: EXTENSION
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: start_timestamp_milli
+                  is_ascending: false
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: One page of CDRs, and how many CDRs match in all.
+          x-description-fr: Une page de CDR, et le nombre total de CDR correspondants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCDRResponse'
+              example:
+                data:
+                  - id: 3f6c1a9e-8b2d-4e7f-9a1c-5d3b2e8f4a6c
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    direction: OUTBOUND_PSTN
+                    disposition: LAST_LEG_HUNGUP
+                    src: '+15145550100'
+                    dst: '+14385550199'
+                    start_timestamp_milli: 1790806478564
+                    end_timestamp_milli: 1790806478777
+                    duration_milli: 213
+                    answered: true
+                    answer_timestamp_milli: 1790806478747
+                    billable_duration_milli: 30
+                    created_timestamp_milli: 1790806480000
+                    from:
+                      resource_type: PHONE
+                      resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                      label_snapshot: Reception
+                      deleted: false
+                      phone:
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        description: Reception
+                        user:
+                          id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                          fullname: Julie Gagnon
+                          picture_url: ''
+                    to:
+                      resource_type: NUMBER
+                      resource_id: '+14385550199'
+                      label_snapshot: '+14385550199'
+                      deleted: false
+                    recording_session_count: 2
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON.
+            - org_id is empty.
+            - resource_type is PROVIDER.
+            - list_query has no limit.
+            - nb_per_page isn't between 1 and 100.
+            - page is less than 1.
+            - A filter uses a field that isn't allowed.
+            - A filter uses an operator that isn't allowed.
+            - A start_timestamp_milli value isn't a number.
+            - The period is longer than 93 days.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- resource_type vaut PROVIDER.\n- list_query n'a pas de limit.\n- nb_per_page n'est pas entre 1 et 100.\n- page est inférieur à 1.\n- Un filtre utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Une valeur de start_timestamp_milli n'est pas un nombre.\n- La période dépasse 93 jours.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/cdr/{id}:
+    get:
+      operationId: GetCDR
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: Get a CDR
+      x-summary-fr: Lire un CDR
+      description: |
+        Read one CDR: who called whom, how the call went step by step, and
+        its recordings with the ids of their files.
+      x-description-fr: "Lisez un CDR\_: qui a appelé qui, le déroulement de l'appel étape par\nétape, et ses enregistrements avec les id de leurs fichiers.\n"
+      parameters:
+        - $ref: '#/components/parameters/CDRID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The CDR. Keep the ETag header and send it back in If-None-Match:
+            you get a 304 with no body while the CDR hasn't changed.
+          x-description-fr: "Le CDR. Gardez l'en-tête ETag et renvoyez-le dans If-None-Match\_:\nvous recevez un 304 sans corps tant que le CDR n'a pas changé.\n"
+          headers:
+            ETag:
+              description: The version of this answer.
+              x-description-fr: La version de cette réponse.
+              schema:
+                type: string
+            Cache-Control:
+              description: The answer may be kept, but must be checked again with If-None-Match.
+              x-description-fr: La réponse peut être gardée, mais doit être revérifiée avec If-None-Match.
+              schema:
+                type: string
+                enum:
+                  - private, no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CDRDetail'
+              example:
+                id: 3f6c1a9e-8b2d-4e7f-9a1c-5d3b2e8f4a6c
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                direction: OUTBOUND_PSTN
+                disposition: LAST_LEG_HUNGUP
+                src: '+15145550100'
+                dst: '+14385550199'
+                start_timestamp_milli: 1790806478564
+                end_timestamp_milli: 1790806478777
+                duration_milli: 213
+                answered: true
+                answer_timestamp_milli: 1790806478747
+                billable_duration_milli: 30
+                created_timestamp_milli: 1790806480000
+                from:
+                  resource_type: PHONE
+                  resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                  label_snapshot: Reception
+                  deleted: false
+                  phone:
+                    id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                    description: Reception
+                    user:
+                      id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      fullname: Julie Gagnon
+                      picture_url: ''
+                to:
+                  resource_type: NUMBER
+                  resource_id: '+14385550199'
+                  label_snapshot: '+14385550199'
+                  deleted: false
+                recording_session_count: 2
+                timeline:
+                  - id: 459d8eb3-3834-5bfd-bc95-af58fa30e083
+                    type: INIT
+                    start_timestamp_milli: 1790806478566
+                    end_timestamp_milli: 1790806478781
+                  - id: 51eb957e-a8b8-5e6d-955d-320d8da8fb45
+                    parent_id: 459d8eb3-3834-5bfd-bc95-af58fa30e083
+                    type: FROM_SIP_PHONE
+                    start_timestamp_milli: 1790806478569
+                    end_timestamp_milli: 1790806478781
+                    outcome: ANSWERED
+                    resource:
+                      type: PHONE
+                      id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                      label: Reception
+                      snapshot:
+                        address:
+                          city: Montréal
+                          country_code: CA
+                          line1: 123 rue Principale
+                          line2: Bureau 200
+                          postal_code: H2X 1Y4
+                          zone_code: QC
+                        announcement_settings:
+                          audio_file_id: 27453ee4-fcf9-5394-9027-4604dd6a119f
+                          skip_if_announcement_played: true
+                        call_recording_settings:
+                          incoming_calls_enabled: true
+                          outgoing_calls_enabled: true
+                        creation_timestamp_milli: 1790806478573
+                        description: Reception
+                        external_caller_id:
+                          anonymous: false
+                          name: Julie Gagnon
+                          number: '+15145550100'
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        internal_caller_id:
+                          anonymous: false
+                          name: Julie Gagnon
+                          number: '109'
+                        music_on_hold_id: default
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        type: SIP
+                        user:
+                          call_recording_enabled: true
+                          creation_timestamp_milli: 0
+                          fullname: Julie Gagnon
+                          id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                          language: en
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    attributes:
+                      caller_id:
+                        external:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '+15145550100'
+                        internal:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '109'
+                      dialed: '+14385550199'
+                      registration:
+                        phone_id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        public_ip_address: 203.0.113.1
+                        public_port: 5072
+                        user_agent: ''
+                  - id: 0b95a294-5fa2-55ec-bc65-bf48e3933d79
+                    parent_id: 51eb957e-a8b8-5e6d-955d-320d8da8fb45
+                    type: ROUTE_PSTN
+                    start_timestamp_milli: 1790806478574
+                    end_timestamp_milli: 1790806478775
+                    outcome: ANSWERED
+                    attributes:
+                      caller_id:
+                        external:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '+15145550100'
+                        internal:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '109'
+                      destination: '+14385550199'
+                      ring_time_seconds: 60
+                  - id: 8a09af63-fd20-5bf9-befa-81ea3f2da2be
+                    parent_id: 0b95a294-5fa2-55ec-bc65-bf48e3933d79
+                    type: ROUTE_PSTN_PROVIDER
+                    start_timestamp_milli: 1790806478574
+                    end_timestamp_milli: 1790806478775
+                    outcome: ANSWERED
+                    attributes:
+                      caller_id:
+                        external:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '+15145550100'
+                        internal:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '109'
+                      destination: '+14385550199'
+                      ring_time_seconds: 60
+                  - id: da27d3ac-3db6-554c-8de1-fce7e9e46d81
+                    parent_id: 8a09af63-fd20-5bf9-befa-81ea3f2da2be
+                    type: TO_SIP_PSTN
+                    start_timestamp_milli: 1790806478574
+                    end_timestamp_milli: 1790806478775
+                    outcome: ANSWERED
+                    attributes:
+                      caller_id:
+                        external:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '+15145550100'
+                        internal:
+                          asserted_id: '+15145550100'
+                          name: Julie Gagnon
+                          number: '109'
+                      destination: '+14385550199'
+                  - id: af33a1bc-cbea-59eb-bd3d-6307f76cc71b
+                    parent_id: da27d3ac-3db6-554c-8de1-fce7e9e46d81
+                    type: SIP_LEG_CALLEE
+                    start_timestamp_milli: 1790806478580
+                    end_timestamp_milli: 1790806478777
+                    outcome: TERMINATED
+                    attributes:
+                      answered_at_milli: 1790806478764
+                      callee_response: ANSWERED
+                      final_state: TERMINATED
+                      music_on_hold_id: default
+                      remote_caller_id:
+                        external:
+                          name: '+14385550199'
+                          number: '+14385550199'
+                        internal:
+                          name: '+14385550199'
+                          number: '+14385550199'
+                  - id: c6e69a96-b5b6-5060-9b06-e2fc3b202d66
+                    parent_id: 51eb957e-a8b8-5e6d-955d-320d8da8fb45
+                    type: SIP_LEG_CALLER
+                    start_timestamp_milli: 1790806478747
+                    end_timestamp_milli: 1790806478789
+                    outcome: TERMINATED
+                    attributes:
+                      answered_at_milli: 1790806478759
+                      final_state: TERMINATED
+                      music_on_hold_id: default
+                  - id: announcement-0
+                    type: ANNOUNCEMENT
+                    start_timestamp_milli: 1790806478747
+                    resource:
+                      type: PHONE
+                      id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                      label: Reception
+                      snapshot:
+                        address:
+                          city: Montréal
+                          country_code: CA
+                          line1: 123 rue Principale
+                          line2: Bureau 200
+                          postal_code: H2X 1Y4
+                          zone_code: QC
+                        announcement_settings:
+                          audio_file_id: 27453ee4-fcf9-5394-9027-4604dd6a119f
+                          skip_if_announcement_played: true
+                        call_recording_settings:
+                          incoming_calls_enabled: true
+                          outgoing_calls_enabled: true
+                        creation_timestamp_milli: 1790806478573
+                        description: Reception
+                        external_caller_id:
+                          anonymous: false
+                          name: Julie Gagnon
+                          number: '+15145550100'
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        internal_caller_id:
+                          anonymous: false
+                          name: Julie Gagnon
+                          number: '109'
+                        music_on_hold_id: default
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        type: SIP
+                        user:
+                          call_recording_enabled: true
+                          creation_timestamp_milli: 0
+                          fullname: Julie Gagnon
+                          id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                          language: en
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    attributes:
+                      audio_file_id: 75f18c97-6e31-5c3a-bbbd-4adcce828061
+                  - id: recording-start-f0e02be9-ea12-528c-a1a6-8beb4b084a50
+                    type: RECORDING_START
+                    start_timestamp_milli: 1790806478747
+                    members:
+                      - type: PHONE
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        label: Reception
+                        snapshot:
+                          address:
+                            city: Montréal
+                            country_code: CA
+                            line1: 123 rue Principale
+                            line2: Bureau 200
+                            postal_code: H2X 1Y4
+                            zone_code: QC
+                          announcement_settings:
+                            audio_file_id: 27453ee4-fcf9-5394-9027-4604dd6a119f
+                            skip_if_announcement_played: true
+                          call_recording_settings:
+                            incoming_calls_enabled: true
+                            outgoing_calls_enabled: true
+                          creation_timestamp_milli: 1790806478573
+                          description: Reception
+                          external_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '+15145550100'
+                          id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                          internal_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '109'
+                          music_on_hold_id: default
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                          type: SIP
+                          user:
+                            call_recording_enabled: true
+                            creation_timestamp_milli: 0
+                            fullname: Julie Gagnon
+                            id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                            language: en
+                            org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    attributes:
+                      reason: AUTOMATIC
+                      recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
+                  - id: recording-stop-f0e02be9-ea12-528c-a1a6-8beb4b084a50
+                    type: RECORDING_STOP
+                    start_timestamp_milli: 1790806478760
+                    members:
+                      - type: PHONE
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        label: Reception
+                        snapshot:
+                          address:
+                            city: Montréal
+                            country_code: CA
+                            line1: 123 rue Principale
+                            line2: Bureau 200
+                            postal_code: H2X 1Y4
+                            zone_code: QC
+                          announcement_settings:
+                            audio_file_id: 27453ee4-fcf9-5394-9027-4604dd6a119f
+                            skip_if_announcement_played: true
+                          call_recording_settings:
+                            incoming_calls_enabled: true
+                            outgoing_calls_enabled: true
+                          creation_timestamp_milli: 1790806478573
+                          description: Reception
+                          external_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '+15145550100'
+                          id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                          internal_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '109'
+                          music_on_hold_id: default
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                          type: SIP
+                          user:
+                            call_recording_enabled: true
+                            creation_timestamp_milli: 0
+                            fullname: Julie Gagnon
+                            id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                            language: en
+                            org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    attributes:
+                      reason: ON_DEMAND
+                      recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
+                  - id: recording-start-03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
+                    type: RECORDING_START
+                    start_timestamp_milli: 1790806478765
+                    members:
+                      - type: PHONE
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        label: Reception
+                        snapshot:
+                          address:
+                            city: Montréal
+                            country_code: CA
+                            line1: 123 rue Principale
+                            line2: Bureau 200
+                            postal_code: H2X 1Y4
+                            zone_code: QC
+                          announcement_settings:
+                            audio_file_id: 27453ee4-fcf9-5394-9027-4604dd6a119f
+                            skip_if_announcement_played: true
+                          call_recording_settings:
+                            incoming_calls_enabled: true
+                            outgoing_calls_enabled: true
+                          creation_timestamp_milli: 1790806478573
+                          description: Reception
+                          external_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '+15145550100'
+                          id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                          internal_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '109'
+                          music_on_hold_id: default
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                          type: SIP
+                          user:
+                            call_recording_enabled: true
+                            creation_timestamp_milli: 0
+                            fullname: Julie Gagnon
+                            id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                            language: en
+                            org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    attributes:
+                      reason: ON_DEMAND
+                      recording_session_id: 03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
+                  - id: recording-stop-03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
+                    type: RECORDING_STOP
+                    start_timestamp_milli: 1790806478777
+                    members:
+                      - type: PHONE
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        label: Reception
+                        snapshot:
+                          address:
+                            city: Montréal
+                            country_code: CA
+                            line1: 123 rue Principale
+                            line2: Bureau 200
+                            postal_code: H2X 1Y4
+                            zone_code: QC
+                          announcement_settings:
+                            audio_file_id: 27453ee4-fcf9-5394-9027-4604dd6a119f
+                            skip_if_announcement_played: true
+                          call_recording_settings:
+                            incoming_calls_enabled: true
+                            outgoing_calls_enabled: true
+                          creation_timestamp_milli: 1790806478573
+                          description: Reception
+                          external_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '+15145550100'
+                          id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                          internal_caller_id:
+                            anonymous: false
+                            name: Julie Gagnon
+                            number: '109'
+                          music_on_hold_id: default
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                          type: SIP
+                          user:
+                            call_recording_enabled: true
+                            creation_timestamp_milli: 0
+                            fullname: Julie Gagnon
+                            id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                            language: en
+                            org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    attributes:
+                      reason: CALL_END
+                      recording_session_id: 03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
+                hangup_by: CALLER
+                links: []
+                resources:
+                  - resource_type: PHONE
+                    resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                    label_snapshot: Reception
+                    deleted: false
+                    roles:
+                      - FROM_SIP_PHONE
+                    phone:
+                      id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                      description: Reception
+                      user:
+                        id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                  - resource_type: USER
+                    resource_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                    label_snapshot: Julie Gagnon
+                    deleted: false
+                    roles:
+                      - FROM_SIP_PHONE
+                    user:
+                      id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      fullname: Julie Gagnon
+                      picture_url: ''
+                  - resource_type: NUMBER
+                    resource_id: '+15145550100'
+                    label_snapshot: '+15145550100'
+                    deleted: false
+                    roles:
+                      - CALLER
+                      - CALLER_ID
+                  - resource_type: NUMBER
+                    resource_id: '+14385550199'
+                    label_snapshot: '+14385550199'
+                    deleted: false
+                    roles:
+                      - CALLED
+                quality:
+                  available: true
+                  expires_at_milli: 1792102478564
+                recording_session_list:
+                  - recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
+                    start_timestamp_milli: 1790806478747
+                    stop_timestamp_milli: 1790806478760
+                    start_reason: AUTOMATIC
+                    stop_reason: ON_DEMAND
+                    phone_list:
+                      - phone_id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        user_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                    state: PROCESSED
+                    mixdown_duration_milli: 13
+                    mixdown_file_id: 9b4e7c2a-1f6d-4a8b-b3e5-7c9d2f1a6e84
+                    channel_list:
+                      - channel_id: d66e3e00-3baa-52a0-bf92-258d38852a4a
+                        file_id: 4c8a2e6f-3d1b-4f9a-a7c5-2e8d6b4f1a93
+                        type: voice
+                        side: CALLEE
+                        via: TO_SIP_PSTN
+                        resource: null
+                        caller_id:
+                          internal: null
+                          external:
+                            name: '+14385550199'
+                            number: '+14385550199'
+                            anonymous: false
+                        phone: null
+                        user: null
+                        extension: null
+                      - channel_id: 7035dd80-b22f-5614-a34f-85af081e2bf4
+                        file_id: 7f2d9b5a-6e4c-4a1d-9c3b-8a5e2f7d4b16
+                        type: voice
+                        side: CALLER
+                        via: FROM_SIP_PHONE
+                        resource:
+                          type: PHONE
+                          id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                          label: Reception
+                          snapshot:
+                            address:
+                              city: Montréal
+                              country_code: CA
+                              line1: 123 rue Principale
+                              line2: Bureau 200
+                              postal_code: H2X 1Y4
+                              zone_code: QC
+                            announcement_settings:
+                              audio_file_id: 27453ee4-fcf9-5394-9027-4604dd6a119f
+                              skip_if_announcement_played: true
+                            call_recording_settings:
+                              incoming_calls_enabled: true
+                              outgoing_calls_enabled: true
+                            creation_timestamp_milli: 1790806478573
+                            description: Reception
+                            external_caller_id:
+                              anonymous: false
+                              name: Julie Gagnon
+                              number: '+15145550100'
+                            id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                            internal_caller_id:
+                              anonymous: false
+                              name: Julie Gagnon
+                              number: '109'
+                            music_on_hold_id: default
+                            org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                            type: SIP
+                            user:
+                              call_recording_enabled: true
+                              creation_timestamp_milli: 0
+                              fullname: Julie Gagnon
+                              id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                              language: en
+                              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        caller_id:
+                          internal:
+                            name: Julie Gagnon
+                            number: '109'
+                            anonymous: false
+                          external:
+                            name: Julie Gagnon
+                            number: '+15145550100'
+                            anonymous: false
+                        phone:
+                          id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                          description: Reception
+                        user:
+                          id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                          fullname: Julie Gagnon
+                          auth_user_email: julie.gagnon@example.com
+                        extension: null
+                      - channel_id: moh-1
+                        file_id: e1a7c5d3-6b9f-4e2a-8d4c-3f7b1e9a5c26
+                        type: moh
+                        side: ''
+                        via: ''
+                        resource: null
+                        caller_id:
+                          internal: null
+                          external: null
+                        phone: null
+                        user: null
+                        extension: null
+                  - recording_session_id: 03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
+                    start_timestamp_milli: 1790806478765
+                    stop_timestamp_milli: 1790806478777
+                    start_reason: ON_DEMAND
+                    stop_reason: CALL_END
+                    phone_list:
+                      - phone_id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        user_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                    state: RECORDING_COMPLETE
+                    mixdown_duration_milli: 0
+                    mixdown_file_id: ''
+                    channel_list: []
+        '304':
+          description: Not modified since the ETag you sent. No body.
+          x-description-fr: Pas modifié depuis l'ETag envoyé. Aucun corps.
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: |
+            Not found:
+            - The CDR doesn't exist in this organization.
+            Body: plain text.
+          x-description-fr: "Introuvable\_:\n- Le CDR n'existe pas dans cette organisation.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: cdr not found
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/cdr/{id}/recording/dl/mixdown/{file_id}:
+    get:
+      operationId: GetRecordingMixdownDownload
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: Mixdown file link
+      x-summary-fr: Lien du fichier mixé
+      description: |
+        Get a link to download a recording's mixdown: every party of the call
+        in one MP3 file. The link is short-lived: ask for a new one each time.
+      x-description-fr: "Obtenez un lien pour télécharger le fichier mixé d'un enregistrement\_:\ntoutes les personnes de l'appel dans un seul fichier MP3. Le lien est\nde courte durée\_: demandez-en un nouveau chaque fois.\n"
+      parameters:
+        - $ref: '#/components/parameters/CDRID'
+        - name: file_id
+          in: path
+          required: true
+          description: The recording's mixdown_file_id, from Get a CDR.
+          x-description-fr: Le mixdown_file_id de l'enregistrement, tiré de Lire un CDR.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: The link.
+          x-description-fr: Le lien.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordingDownload'
+              example:
+                download_url: >-
+                  https://storage.googleapis.com/example-bucket/9b4e7c2a-1f6d-4a8b-b3e5-7c9d2f1a6e84?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Expires=300&X-Goog-Signature=example
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/NotProcessed'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/cdr/{id}/recording/dl/channel/{file_id}:
+    get:
+      operationId: GetRecordingChannelDownload
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: Channel file link
+      x-summary-fr: Lien d'un fichier de canal
+      description: |
+        Get a link to download one channel's file of a recording. The link is
+        short-lived: ask for a new one each time.
+      x-description-fr: "Obtenez un lien pour télécharger le fichier d'un canal d'un\nenregistrement. Le lien est de courte durée\_: demandez-en un nouveau\nchaque fois.\n"
+      parameters:
+        - $ref: '#/components/parameters/CDRID'
+        - name: file_id
+          in: path
+          required: true
+          description: A file_id from the recording's channel_list, from Get a CDR.
+          x-description-fr: Un file_id de la channel_list de l'enregistrement, tiré de Lire un CDR.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: The link.
+          x-description-fr: Le lien.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordingDownload'
+              example:
+                download_url: >-
+                  https://storage.googleapis.com/example-bucket/4c8a2e6f-3d1b-4f9a-a7c5-2e8d6b4f1a93?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Expires=300&X-Goog-Signature=example
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/NotProcessed'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            cdr:{org_id}:r: Read the organization's CDRs.
+            cdr:{org_id}:rw: Same as cdr:{org_id}:r here.
+            admin:{org_id}:r: The organization's administrator. Never an API key.
+            admin:{org_id}:rw: The organization's administrator. Never an API key.
+          x-scopes-fr:
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            cdr:{org_id}:r: Lire les CDR de l'organisation.
+            cdr:{org_id}:rw: Comme cdr:{org_id}:r ici.
+            admin:{org_id}:r: L'administrateur de l'organisation. Jamais une clé d'API.
+            admin:{org_id}:rw: L'administrateur de l'organisation. Jamais une clé d'API.
+  parameters:
+    CDRID:
+      name: id
+      in: path
+      required: true
+      description: The CDR's id.
+      x-description-fr: L'id du CDR.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+    Forbidden:
+      description: |
+        Refused:
+        - The token lacks a scope this request needs.
+        Body: plain text, naming the missing scope.
+      x-description-fr: "Refusé\_:\n- Il manque au jeton une portée dont cette requête a besoin.\nCorps\_: texte brut, qui nomme la portée manquante.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+    FileNotFound:
+      description: |
+        Not found:
+        - The CDR doesn't exist in this organization.
+        - file_id isn't a file of this kind for this CDR.
+        Body: plain text.
+      x-description-fr: "Introuvable\_:\n- Le CDR n'existe pas dans cette organisation.\n- file_id n'est pas un fichier de ce type pour ce CDR.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            cdr_not_found:
+              value: cdr not found
+            file_not_found:
+              value: file not found
+    NotProcessed:
+      description: |
+        The recording has no file to give. What to do, by state:
+        - RECORDING_COMPLETE: try again later.
+        - IN_PROGRESS: try again later.
+        - FAILED_TOO_MANY_RETRIES: don't retry.
+        - EXPIRED: don't retry.
+        Body: plain text, "recording is" then the state.
+      x-description-fr: "L'enregistrement n'a pas de fichier à donner. Que faire, selon l'état\_:\n- RECORDING_COMPLETE\_: réessayez plus tard.\n- IN_PROGRESS\_: réessayez plus tard.\n- FAILED_TOO_MANY_RETRIES\_: ne réessayez pas.\n- EXPIRED\_: ne réessayez pas.\nCorps\_: texte brut, « recording is » suivi de l'état.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            recording_complete:
+              value: recording is RECORDING_COMPLETE
+            in_progress:
+              value: recording is IN_PROGRESS
+            failed_too_many_retries:
+              value: recording is FAILED_TOO_MANY_RETRIES
+            expired:
+              value: recording is EXPIRED
+    ServerError:
+      description: |
+        Server error.
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur.\n- Réessayez plus tard.\nCorps\_: vide.\n"
+  schemas:
+    ListCDRRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        resource_type:
+          type: string
+          description: |
+            Which CDRs.
+            - Absent: every CDR of the organization in the time window.
+            - Present: only the CDRs that touched a resource of this type.
+            - EXTENSION: an extension.
+            - PHONE: a phone.
+            - USER: a user.
+            - IVR: an automated attendant.
+            - PHONE_NUMBER: one of your organization's phone numbers.
+            - NUMBER: an outside number.
+          x-description-fr: "Quels CDR.\n- Absent\_: tous les CDR de l'organisation dans la période.\n- Présent\_: seulement les CDR qui ont touché une ressource de ce type.\n- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- USER\_: un utilisateur.\n- IVR\_: un standard automatique.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/ListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    ListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          type: object
+          additionalProperties: false
+          description: |
+            The filters. Without a lower bound on start_timestamp_milli: the 31
+            days before the upper bound, or before now when there is none.
+          x-description-fr: "Les filtres. Sans borne inférieure sur start_timestamp_milli\_: les 31\njours avant la borne supérieure, ou avant maintenant s'il n'y en a pas.\n"
+          properties:
+            operation_list:
+              type: array
+              description: |
+                All must match; the values of one operation are alternatives.
+              x-description-fr: |
+                Toutes doivent correspondre ; les valeurs d'une même opération sont des choix.
+              items:
+                $ref: '#/components/schemas/Operation'
+        sort:
+          type: object
+          additionalProperties: false
+          description: The order. CDRs are always sorted by the call's start time.
+          x-description-fr: L'ordre. Les CDR sont toujours triés par l'heure de début de l'appel.
+          properties:
+            field_name:
+              type: string
+              description: Empty, or start_timestamp_milli.
+              x-description-fr: Vide, ou start_timestamp_milli.
+            is_ascending:
+              type: boolean
+              description: Oldest first when true; newest first otherwise.
+              x-description-fr: Les plus anciens d'abord si vrai ; les plus récents d'abord sinon.
+        limit:
+          type: object
+          additionalProperties: false
+          required:
+            - nb_per_page
+            - page
+          description: The page.
+          x-description-fr: La page.
+          properties:
+            nb_per_page:
+              type: integer
+              minimum: 1
+              maximum: 100
+              description: CDRs per page.
+              x-description-fr: CDR par page.
+            page:
+              type: integer
+              minimum: 1
+              description: The page number; 1 is the first.
+              x-description-fr: Le numéro de la page ; 1 est la première.
+    Operation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: One filter.
+      x-description-fr: Un filtre.
+      properties:
+        field_name:
+          type: string
+          enum:
+            - resource_id
+            - start_timestamp_milli
+            - direction
+          description: >
+            - resource_id: one resource of resource_type (for NUMBER, the number). Only with
+            resource_type.
+
+            - start_timestamp_milli: the call's start, in Unix milliseconds. The period may span at
+            most 93 days.
+
+            - direction: the call's direction.
+          x-description-fr: "- resource_id\_: une ressource de resource_type (pour NUMBER, le numéro). Seulement avec resource_type.\n- start_timestamp_milli\_: le début de l'appel, en millisecondes Unix. La période peut couvrir au plus 93 jours.\n- direction\_: le sens de l'appel.\n"
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          description: The values, as strings.
+          x-description-fr: Les valeurs, en chaînes.
+          items:
+            type: string
+    ListCDRResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The CDRs of this page.
+          x-description-fr: Les CDR de cette page.
+          items:
+            $ref: '#/components/schemas/CDRItem'
+        total:
+          type: integer
+          minimum: 0
+          description: How many CDRs match, all pages together.
+          x-description-fr: Le nombre de CDR correspondants, toutes pages confondues.
+    CDRItem:
+      type: object
+      additionalProperties: false
+      description: One CDR, without the call's steps.
+      x-description-fr: Un CDR, sans les étapes de l'appel.
+      required:
+        - id
+        - org_id
+        - direction
+        - disposition
+        - src
+        - dst
+        - start_timestamp_milli
+        - end_timestamp_milli
+        - duration_milli
+        - answered
+        - answer_timestamp_milli
+        - billable_duration_milli
+        - created_timestamp_milli
+        - recording_session_count
+      properties:
+        id:
+          type: string
+          description: The CDR's id.
+          x-description-fr: L'id du CDR.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        direction:
+          type: string
+          enum:
+            - INBOUND_PSTN
+            - OUTBOUND_PSTN
+            - INTERNAL
+            - EMERGENCY
+            - UNKNOWN
+          description: |
+            - INBOUND_PSTN: from an outside number.
+            - OUTBOUND_PSTN: to an outside number.
+            - INTERNAL: between two of your organization's phones.
+            - EMERGENCY: to an emergency number.
+            - UNKNOWN: couldn't be determined.
+          x-description-fr: "- INBOUND_PSTN\_: d'un numéro externe.\n- OUTBOUND_PSTN\_: vers un numéro externe.\n- INTERNAL\_: entre deux téléphones de votre organisation.\n- EMERGENCY\_: vers un numéro d'urgence.\n- UNKNOWN\_: indéterminé.\n"
+        disposition:
+          allOf:
+            - $ref: '#/components/schemas/Disposition'
+          description: >
+            How the call ended. Other values can appear.
+
+            - LAST_LEG_HUNGUP: ended normally; the last party hung up.
+
+            - SOURCE_LEG_HUNGUP_BEFORE_SETUP_FINISHED: the caller hung up before the call was
+            answered.
+
+            - NO_ANSWER: nobody answered.
+
+            - CALLEE_BUSY: the person called was busy.
+
+            - DECLINE: the person called declined.
+
+            - NOT_FOUND: the destination doesn't exist.
+
+            - SERVICE_UNAVAILABLE: the destination was unavailable.
+
+            - TRANSFER: the call was transferred.
+
+            - BLIND_TRANSFER_FAILED: a transfer failed.
+
+            - MEDIA_TIMEOUT: no audio for too long.
+
+            - SETUP_ERROR: the call couldn't be set up.
+
+            - SUSPENDED_ORG: the organization is suspended.
+
+            - INACTIVE_ORG: the organization is inactive.
+          x-description-fr: "Comment l'appel s'est terminé. D'autres valeurs peuvent apparaître.\n- LAST_LEG_HUNGUP\_: fin normale ; la dernière personne a raccroché.\n- SOURCE_LEG_HUNGUP_BEFORE_SETUP_FINISHED\_: l'appelant a raccroché avant la réponse.\n- NO_ANSWER\_: personne n'a répondu.\n- CALLEE_BUSY\_: l'appelé était occupé.\n- DECLINE\_: l'appelé a refusé.\n- NOT_FOUND\_: la destination n'existe pas.\n- SERVICE_UNAVAILABLE\_: la destination n'était pas disponible.\n- TRANSFER\_: l'appel a été transféré.\n- BLIND_TRANSFER_FAILED\_: un transfert a échoué.\n- MEDIA_TIMEOUT\_: aucun son pendant trop longtemps.\n- SETUP_ERROR\_: l'appel n'a pas pu s'établir.\n- SUSPENDED_ORG\_: l'organisation est suspendue.\n- INACTIVE_ORG\_: l'organisation est inactive.\n"
+        src:
+          type: string
+          description: The calling number or extension.
+          x-description-fr: Le numéro ou le poste appelant.
+        dst:
+          type: string
+          description: The called number or extension.
+          x-description-fr: Le numéro ou le poste appelé.
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the call started, in Unix milliseconds.
+          x-description-fr: Le début de l'appel, en millisecondes Unix.
+        end_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the call ended, in Unix milliseconds.
+          x-description-fr: La fin de l'appel, en millisecondes Unix.
+        duration_milli:
+          type: integer
+          format: int64
+          description: The call's duration, in milliseconds.
+          x-description-fr: La durée de l'appel, en millisecondes.
+        answered:
+          type: boolean
+          description: True when the call was answered.
+          x-description-fr: Vrai si l'appel a été répondu.
+        answer_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the call was answered, in Unix milliseconds; 0 when not answered.
+          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel n'a pas été répondu.
+        billable_duration_milli:
+          type: integer
+          format: int64
+          description: The billed duration, in milliseconds.
+          x-description-fr: La durée facturée, en millisecondes.
+        answered_by:
+          type: string
+          enum:
+            - VOICEMAIL
+            - FORWARD
+            - IVR
+          description: |
+            What answered when no person did; absent when a person answered.
+            - VOICEMAIL: the voicemail.
+            - FORWARD: a forward to an outside number (forwarded_to).
+            - IVR: an automated attendant.
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; absent si une personne a répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
+        forwarded_to:
+          type: string
+          description: The outside number a FORWARD sent the call to.
+          x-description-fr: Le numéro externe vers lequel un FORWARD a renvoyé l'appel.
+        created_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the CDR was created, in Unix milliseconds.
+          x-description-fr: La création du CDR, en millisecondes Unix.
+        from:
+          allOf:
+            - $ref: '#/components/schemas/ResourceRef'
+          description: Who the call was from, as it is now; absent when the call has none.
+          x-description-fr: De qui venait l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+        to:
+          allOf:
+            - $ref: '#/components/schemas/ResourceRef'
+          description: Who the call was for, as it is now; absent when the call has none.
+          x-description-fr: Pour qui était l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+        recording_session_count:
+          type: integer
+          minimum: 0
+          description: |
+            How many recordings the call has, in any state: as many as the CDR's
+            recording_session_list. 0 when the call has none.
+          x-description-fr: "Le nombre d'enregistrements de l'appel, quel que soit leur état\_: autant\nque dans le recording_session_list du CDR. 0 si l'appel n'en a pas.\n"
+    CDRDetail:
+      type: object
+      additionalProperties: false
+      description: One CDR, with the call's steps, the resources the call involved and its recordings.
+      x-description-fr: Un CDR, avec les étapes de l'appel, les ressources touchées et ses enregistrements.
+      required:
+        - id
+        - org_id
+        - direction
+        - disposition
+        - src
+        - dst
+        - start_timestamp_milli
+        - end_timestamp_milli
+        - duration_milli
+        - answered
+        - answer_timestamp_milli
+        - billable_duration_milli
+        - created_timestamp_milli
+        - recording_session_count
+        - timeline
+        - links
+        - resources
+        - recording_session_list
+      properties:
+        id:
+          type: string
+          description: The CDR's id.
+          x-description-fr: L'id du CDR.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        direction:
+          type: string
+          enum:
+            - INBOUND_PSTN
+            - OUTBOUND_PSTN
+            - INTERNAL
+            - EMERGENCY
+            - UNKNOWN
+          description: |
+            - INBOUND_PSTN: from an outside number.
+            - OUTBOUND_PSTN: to an outside number.
+            - INTERNAL: between two of your organization's phones.
+            - EMERGENCY: to an emergency number.
+            - UNKNOWN: couldn't be determined.
+          x-description-fr: "- INBOUND_PSTN\_: d'un numéro externe.\n- OUTBOUND_PSTN\_: vers un numéro externe.\n- INTERNAL\_: entre deux téléphones de votre organisation.\n- EMERGENCY\_: vers un numéro d'urgence.\n- UNKNOWN\_: indéterminé.\n"
+        disposition:
+          allOf:
+            - $ref: '#/components/schemas/Disposition'
+          description: >
+            How the call ended. Other values can appear.
+
+            - LAST_LEG_HUNGUP: ended normally; the last party hung up.
+
+            - SOURCE_LEG_HUNGUP_BEFORE_SETUP_FINISHED: the caller hung up before the call was
+            answered.
+
+            - NO_ANSWER: nobody answered.
+
+            - CALLEE_BUSY: the person called was busy.
+
+            - DECLINE: the person called declined.
+
+            - NOT_FOUND: the destination doesn't exist.
+
+            - SERVICE_UNAVAILABLE: the destination was unavailable.
+
+            - TRANSFER: the call was transferred.
+
+            - BLIND_TRANSFER_FAILED: a transfer failed.
+
+            - MEDIA_TIMEOUT: no audio for too long.
+
+            - SETUP_ERROR: the call couldn't be set up.
+
+            - SUSPENDED_ORG: the organization is suspended.
+
+            - INACTIVE_ORG: the organization is inactive.
+          x-description-fr: "Comment l'appel s'est terminé. D'autres valeurs peuvent apparaître.\n- LAST_LEG_HUNGUP\_: fin normale ; la dernière personne a raccroché.\n- SOURCE_LEG_HUNGUP_BEFORE_SETUP_FINISHED\_: l'appelant a raccroché avant la réponse.\n- NO_ANSWER\_: personne n'a répondu.\n- CALLEE_BUSY\_: l'appelé était occupé.\n- DECLINE\_: l'appelé a refusé.\n- NOT_FOUND\_: la destination n'existe pas.\n- SERVICE_UNAVAILABLE\_: la destination n'était pas disponible.\n- TRANSFER\_: l'appel a été transféré.\n- BLIND_TRANSFER_FAILED\_: un transfert a échoué.\n- MEDIA_TIMEOUT\_: aucun son pendant trop longtemps.\n- SETUP_ERROR\_: l'appel n'a pas pu s'établir.\n- SUSPENDED_ORG\_: l'organisation est suspendue.\n- INACTIVE_ORG\_: l'organisation est inactive.\n"
+        src:
+          type: string
+          description: The calling number or extension.
+          x-description-fr: Le numéro ou le poste appelant.
+        dst:
+          type: string
+          description: The called number or extension.
+          x-description-fr: Le numéro ou le poste appelé.
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the call started, in Unix milliseconds.
+          x-description-fr: Le début de l'appel, en millisecondes Unix.
+        end_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the call ended, in Unix milliseconds.
+          x-description-fr: La fin de l'appel, en millisecondes Unix.
+        duration_milli:
+          type: integer
+          format: int64
+          description: The call's duration, in milliseconds.
+          x-description-fr: La durée de l'appel, en millisecondes.
+        answered:
+          type: boolean
+          description: True when the call was answered.
+          x-description-fr: Vrai si l'appel a été répondu.
+        answer_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the call was answered, in Unix milliseconds; 0 when not answered.
+          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel n'a pas été répondu.
+        billable_duration_milli:
+          type: integer
+          format: int64
+          description: The billed duration, in milliseconds.
+          x-description-fr: La durée facturée, en millisecondes.
+        answered_by:
+          type: string
+          enum:
+            - VOICEMAIL
+            - FORWARD
+            - IVR
+          description: |
+            What answered when no person did; absent when a person answered.
+            - VOICEMAIL: the voicemail.
+            - FORWARD: a forward to an outside number (forwarded_to).
+            - IVR: an automated attendant.
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; absent si une personne a répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
+        forwarded_to:
+          type: string
+          description: The outside number a FORWARD sent the call to.
+          x-description-fr: Le numéro externe vers lequel un FORWARD a renvoyé l'appel.
+        created_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the CDR was created, in Unix milliseconds.
+          x-description-fr: La création du CDR, en millisecondes Unix.
+        from:
+          allOf:
+            - $ref: '#/components/schemas/ResourceRef'
+          description: Who the call was from, as it is now; absent when the call has none.
+          x-description-fr: De qui venait l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+        to:
+          allOf:
+            - $ref: '#/components/schemas/ResourceRef'
+          description: Who the call was for, as it is now; absent when the call has none.
+          x-description-fr: Pour qui était l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+        recording_session_count:
+          type: integer
+          minimum: 0
+          description: |
+            How many recordings the call has, in any state: as many as the CDR's
+            recording_session_list. 0 when the call has none.
+          x-description-fr: "Le nombre d'enregistrements de l'appel, quel que soit leur état\_: autant\nque dans le recording_session_list du CDR. 0 si l'appel n'en a pas.\n"
+        timeline:
+          type: array
+          description: The call's steps, in a flat list; parent_id nests them.
+          x-description-fr: Les étapes de l'appel, en liste à plat ; parent_id les imbrique.
+          items:
+            $ref: '#/components/schemas/TimelineEntry'
+        hangup_by:
+          type: string
+          enum:
+            - CALLER
+            - CALLEE
+            - SYSTEM
+          description: |
+            Who ended the call.
+            - CALLER: the caller.
+            - CALLEE: the person called.
+            - SYSTEM: UBIK.
+          x-description-fr: "Qui a terminé l'appel.\n- CALLER\_: l'appelant.\n- CALLEE\_: l'appelé.\n- SYSTEM\_: UBIK.\n"
+        disposition_details:
+          type: string
+          description: More detail on how the call ended, when there is some.
+          x-description-fr: Plus de détails sur la fin de l'appel, s'il y en a.
+        links:
+          type: array
+          description: CDRs linked to this one by an attended transfer.
+          x-description-fr: Les CDR liés à celui-ci par un transfert supervisé.
+          items:
+            $ref: '#/components/schemas/LinkItem'
+        resources:
+          type: array
+          description: Everything the call involved, as it is now.
+          x-description-fr: Tout ce que l'appel a touché, tel que c'est maintenant.
+          items:
+            $ref: '#/components/schemas/ResourceRef'
+        quality:
+          allOf:
+            - $ref: '#/components/schemas/QualityInfo'
+          description: Whether the call has audio quality data.
+          x-description-fr: Si l'appel a des données de qualité audio.
+        recording_session_list:
+          type: array
+          description: The CDR's recordings.
+          x-description-fr: Les enregistrements du CDR.
+          items:
+            $ref: '#/components/schemas/RecordingItem'
+    Disposition:
+      type: string
+      description: |
+        How the call ended. Other values can appear.
+        - LAST_LEG_HUNGUP: ended normally; the last party hung up.
+        - SOURCE_LEG_HUNGUP_BEFORE_SETUP_FINISHED: the caller hung up before the call was answered.
+        - NO_ANSWER: nobody answered.
+        - CALLEE_BUSY: the person called was busy.
+        - DECLINE: the person called declined.
+        - NOT_FOUND: the destination doesn't exist.
+        - SERVICE_UNAVAILABLE: the destination was unavailable.
+        - TRANSFER: the call was transferred.
+        - BLIND_TRANSFER_FAILED: a transfer failed.
+        - MEDIA_TIMEOUT: no audio for too long.
+        - SETUP_ERROR: the call couldn't be set up.
+        - SUSPENDED_ORG: the organization is suspended.
+        - INACTIVE_ORG: the organization is inactive.
+      x-description-fr: "Comment l'appel s'est terminé. D'autres valeurs peuvent apparaître.\n- LAST_LEG_HUNGUP\_: fin normale ; la dernière personne a raccroché.\n- SOURCE_LEG_HUNGUP_BEFORE_SETUP_FINISHED\_: l'appelant a raccroché avant la réponse.\n- NO_ANSWER\_: personne n'a répondu.\n- CALLEE_BUSY\_: l'appelé était occupé.\n- DECLINE\_: l'appelé a refusé.\n- NOT_FOUND\_: la destination n'existe pas.\n- SERVICE_UNAVAILABLE\_: la destination n'était pas disponible.\n- TRANSFER\_: l'appel a été transféré.\n- BLIND_TRANSFER_FAILED\_: un transfert a échoué.\n- MEDIA_TIMEOUT\_: aucun son pendant trop longtemps.\n- SETUP_ERROR\_: l'appel n'a pas pu s'établir.\n- SUSPENDED_ORG\_: l'organisation est suspendue.\n- INACTIVE_ORG\_: l'organisation est inactive.\n"
+    TimelineEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - type
+        - start_timestamp_milli
+      description: One step of the call.
+      x-description-fr: Une étape de l'appel.
+      properties:
+        id:
+          type: string
+          description: The step's id.
+          x-description-fr: L'id de l'étape.
+        parent_id:
+          type: string
+          description: The step this one is part of; absent for the first step.
+          x-description-fr: L'étape dont celle-ci fait partie ; absent pour la première étape.
+        type:
+          type: string
+          description: |
+            What the step is. Other values can appear.
+            - INIT: the call starts.
+            - FROM_SIP_PHONE: from one of your phones.
+            - FROM_SIP_PSTN: from an outside number.
+            - ROUTE_EXTENSION: routed to an extension.
+            - ROUTE_PSTN: routed to an outside number.
+            - RING_GROUP: a group of phones rings.
+            - RING_PHONE: one phone rings.
+            - TO_SIP_PSTN: sent to an outside number.
+            - IVR: an automated attendant.
+            - VOICEMAIL: the voicemail.
+            - ANNOUNCEMENT: an announcement is played.
+            - RECORDING_START: a recording starts.
+            - RECORDING_STOP: a recording stops.
+          x-description-fr: "Ce qu'est l'étape. D'autres valeurs peuvent apparaître.\n- INIT\_: l'appel commence.\n- FROM_SIP_PHONE\_: d'un de vos téléphones.\n- FROM_SIP_PSTN\_: d'un numéro externe.\n- ROUTE_EXTENSION\_: dirigé vers un poste.\n- ROUTE_PSTN\_: dirigé vers un numéro externe.\n- RING_GROUP\_: un groupe de téléphones sonne.\n- RING_PHONE\_: un téléphone sonne.\n- TO_SIP_PSTN\_: envoyé vers un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: la boîte vocale.\n- ANNOUNCEMENT\_: une annonce est jouée.\n- RECORDING_START\_: un enregistrement commence.\n- RECORDING_STOP\_: un enregistrement s'arrête.\n"
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the step started, in Unix milliseconds.
+          x-description-fr: Le début de l'étape, en millisecondes Unix.
+        end_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the step ended, in Unix milliseconds.
+          x-description-fr: La fin de l'étape, en millisecondes Unix.
+        outcome:
+          type: string
+          description: |
+            How the step ended. Other values can appear.
+            - ANSWERED: the step answered the call.
+          x-description-fr: "Comment l'étape s'est terminée. D'autres valeurs peuvent apparaître.\n- ANSWERED\_: l'étape a répondu à l'appel.\n"
+        resource:
+          $ref: '#/components/schemas/TimelineResource'
+        members:
+          type: array
+          description: A ring group's phones, all of them, whether they rang or not.
+          x-description-fr: Les téléphones d'un groupe d'appel, tous, qu'ils aient sonné ou non.
+          items:
+            $ref: '#/components/schemas/TimelineResource'
+        attributes:
+          type: object
+          additionalProperties: true
+          description: |
+            Facts about the step, such as the caller ID shown or the keys
+            pressed. They depend on the step type; new ones can appear.
+          x-description-fr: |
+            Des faits sur l'étape, comme l'afficheur présenté ou les touches
+            entrées. Ils dépendent du type d'étape ; d'autres peuvent apparaître.
+    TimelineResource:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - id
+      description: The resource a step acted on, as it was during the call.
+      x-description-fr: La ressource sur laquelle une étape a agi, telle qu'elle était pendant l'appel.
+      properties:
+        type:
+          type: string
+          description: The resource type, such as PHONE, EXTENSION, IVR or PHONE_NUMBER.
+          x-description-fr: Le type de ressource, comme PHONE, EXTENSION, IVR ou PHONE_NUMBER.
+        id:
+          type: string
+          description: The resource's id.
+          x-description-fr: L'id de la ressource.
+        label:
+          type: string
+          description: Its name during the call.
+          x-description-fr: Son nom pendant l'appel.
+        snapshot:
+          description: >
+            The resource as it was during the call, kept even after the resource is deleted or
+            changed. Its fields depend on type; new fields can appear.
+
+            - PHONE: the phone, with its emergency address.
+
+            - PHONE_NUMBER: the phone number, with its emergency address.
+
+            - EXTENSION: the extension.
+
+            - IVR: the automated attendant.
+          x-description-fr: "La ressource telle qu'elle était pendant l'appel, conservée même après sa suppression ou sa modification. Ses champs dépendent de type ; d'autres peuvent s'ajouter.\n- PHONE\_: le téléphone, avec son adresse d'urgence.\n- PHONE_NUMBER\_: le numéro de téléphone, avec son adresse d'urgence.\n- EXTENSION\_: le poste.\n- IVR\_: le standard automatique.\n"
+          anyOf:
+            - $ref: '#/components/schemas/PhoneSnapshot'
+            - $ref: '#/components/schemas/PhoneNumberSnapshot'
+            - $ref: '#/components/schemas/ExtensionSnapshot'
+            - $ref: '#/components/schemas/IVRSnapshot'
+    LinkItem:
+      type: object
+      additionalProperties: false
+      required:
+        - linked_cdr_id
+        - kind
+        - relation
+      description: A CDR linked to this one.
+      x-description-fr: Un CDR lié à celui-ci.
+      properties:
+        linked_cdr_id:
+          type: string
+          description: The linked CDR's id.
+          x-description-fr: L'id du CDR lié.
+        kind:
+          type: string
+          enum:
+            - ATTENDED_TRANSFER
+          description: |
+            - ATTENDED_TRANSFER: an attended transfer joined the two calls.
+          x-description-fr: "- ATTENDED_TRANSFER\_: un transfert supervisé a réuni les deux appels.\n"
+        relation:
+          type: string
+          enum:
+            - CONSULT
+            - MERGED
+          description: |
+            - CONSULT: the linked CDR is the consultation call's, which was joined to this call.
+            - MERGED: this CDR is the consultation call's; the linked CDR is the call it joined.
+          x-description-fr: "- CONSULT\_: le CDR lié est celui de l'appel de consultation réuni à cet appel.\n- MERGED\_: ce CDR est celui de l'appel de consultation ; le CDR lié est celui de l'appel qu'il a rejoint.\n"
+    ResourceRef:
+      type: object
+      additionalProperties: false
+      required:
+        - resource_type
+        - resource_id
+        - label_snapshot
+        - deleted
+      description: A resource the call involved, as it is now.
+      x-description-fr: Une ressource touchée par l'appel, telle qu'elle est maintenant.
+      properties:
+        resource_type:
+          type: string
+          enum:
+            - EXTENSION
+            - PHONE
+            - USER
+            - IVR
+            - PHONE_NUMBER
+            - NUMBER
+          description: |
+            - EXTENSION: an extension.
+            - PHONE: a phone.
+            - USER: a user.
+            - IVR: an automated attendant.
+            - PHONE_NUMBER: one of your organization's phone numbers.
+            - NUMBER: an outside number.
+          x-description-fr: "- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- USER\_: un utilisateur.\n- IVR\_: un standard automatique.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
+        resource_id:
+          type: string
+          description: The resource's id; for a NUMBER, the number itself.
+          x-description-fr: L'id de la ressource ; pour un NUMBER, le numéro lui-même.
+        label_snapshot:
+          type: string
+          description: Its name during the call.
+          x-description-fr: Son nom pendant l'appel.
+        deleted:
+          type: boolean
+          description: True when the resource no longer exists.
+          x-description-fr: Vrai si la ressource n'existe plus.
+        roles:
+          type: array
+          description: |
+            What it was in the call. Other values can appear.
+            - CALLER: it placed the call.
+            - CALLED: it was called.
+            - CALLER_ID: the number shown to the person called.
+            - A step type (see timeline): it took part in that step.
+          x-description-fr: "Son rôle dans l'appel. D'autres valeurs peuvent apparaître.\n- CALLER\_: elle a fait l'appel.\n- CALLED\_: elle a été appelée.\n- CALLER_ID\_: le numéro affiché à la personne appelée.\n- Un type d'étape (voir timeline)\_: elle a pris part à cette étape.\n"
+          items:
+            type: string
+        extension:
+          $ref: '#/components/schemas/ExtensionView'
+        phone:
+          $ref: '#/components/schemas/PhoneView'
+        user:
+          $ref: '#/components/schemas/UserView'
+        ivr:
+          $ref: '#/components/schemas/IVRView'
+        phone_number:
+          $ref: '#/components/schemas/PhoneNumberView'
+    ExtensionView:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - number
+        - description
+      description: The extension, when resource_type is EXTENSION.
+      x-description-fr: Le poste, quand resource_type vaut EXTENSION.
+      properties:
+        id:
+          type: string
+          description: The extension's id.
+          x-description-fr: L'id du poste.
+        number:
+          type: integer
+          description: The extension number.
+          x-description-fr: Le numéro de poste.
+        description:
+          type: string
+          description: Its name.
+          x-description-fr: Son nom.
+    PhoneView:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - description
+        - user
+      description: The phone, when resource_type is PHONE.
+      x-description-fr: Le téléphone, quand resource_type vaut PHONE.
+      properties:
+        id:
+          type: string
+          description: The phone's id.
+          x-description-fr: L'id du téléphone.
+        description:
+          type: string
+          description: Its name.
+          x-description-fr: Son nom.
+        user:
+          allOf:
+            - $ref: '#/components/schemas/UserView'
+          nullable: true
+          description: The phone's user; null when it has none.
+          x-description-fr: L'utilisateur du téléphone ; null s'il n'en a pas.
+    UserView:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - fullname
+        - picture_url
+      description: A user.
+      x-description-fr: Un utilisateur.
+      properties:
+        id:
+          type: string
+          description: The user's id.
+          x-description-fr: L'id de l'utilisateur.
+        fullname:
+          type: string
+          description: Their full name.
+          x-description-fr: Son nom complet.
+        picture_url:
+          type: string
+          description: Their picture's URL; empty when there is none.
+          x-description-fr: L'URL de sa photo ; vide s'il n'y en a pas.
+    IVRView:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - description
+      description: The automated attendant, when resource_type is IVR.
+      x-description-fr: Le standard automatique, quand resource_type vaut IVR.
+      properties:
+        id:
+          type: string
+          description: Its id.
+          x-description-fr: Son id.
+        description:
+          type: string
+          description: Its name.
+          x-description-fr: Son nom.
+    PhoneNumberView:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - phone_number_e164
+      description: The phone number, when resource_type is PHONE_NUMBER.
+      x-description-fr: Le numéro de téléphone, quand resource_type vaut PHONE_NUMBER.
+      properties:
+        id:
+          type: string
+          description: Its id.
+          x-description-fr: Son id.
+        phone_number_e164:
+          type: string
+          description: The number, in E.164 format (+15145550100).
+          x-description-fr: Le numéro, au format E.164 (+15145550100).
+    QualityInfo:
+      type: object
+      additionalProperties: false
+      required:
+        - available
+        - expires_at_milli
+      description: Whether the call has audio quality data, shown in UBIK.
+      x-description-fr: Si l'appel a des données de qualité audio, affichées dans UBIK.
+      properties:
+        available:
+          type: boolean
+          description: True when there is quality data.
+          x-description-fr: Vrai s'il y a des données de qualité.
+        expires_at_milli:
+          type: integer
+          format: int64
+          description: When the quality data is deleted, in Unix milliseconds.
+          x-description-fr: La suppression des données de qualité, en millisecondes Unix.
+    RecordingItem:
+      type: object
+      additionalProperties: false
+      description: One recording of the call.
+      x-description-fr: Un enregistrement de l'appel.
+      required:
+        - recording_session_id
+        - start_timestamp_milli
+        - stop_timestamp_milli
+        - start_reason
+        - stop_reason
+        - phone_list
+        - state
+        - mixdown_duration_milli
+        - mixdown_file_id
+        - channel_list
+      properties:
+        recording_session_id:
+          type: string
+          description: The recording's id.
+          x-description-fr: L'id de l'enregistrement.
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the recording started, in Unix milliseconds.
+          x-description-fr: Le début de l'enregistrement, en millisecondes Unix.
+        stop_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the recording stopped, in Unix milliseconds.
+          x-description-fr: La fin de l'enregistrement, en millisecondes Unix.
+        start_reason:
+          type: string
+          description: |
+            Why it started. Other values can appear.
+            - AUTOMATIC: the phone records its calls automatically.
+            - ON_DEMAND: someone pressed *70.
+          x-description-fr: "Pourquoi il a commencé. D'autres valeurs peuvent apparaître.\n- AUTOMATIC\_: le téléphone enregistre ses appels automatiquement.\n- ON_DEMAND\_: quelqu'un a composé *70.\n"
+        stop_reason:
+          type: string
+          description: |
+            Why it stopped. Other values can appear.
+            - ON_DEMAND: someone pressed *71.
+            - CALL_END: the call ended.
+          x-description-fr: "Pourquoi il s'est arrêté. D'autres valeurs peuvent apparaître.\n- ON_DEMAND\_: quelqu'un a composé *71.\n- CALL_END\_: l'appel s'est terminé.\n"
+        phone_list:
+          type: array
+          description: The recorded phones and their users.
+          x-description-fr: Les téléphones enregistrés et leurs utilisateurs.
+          items:
+            $ref: '#/components/schemas/RecordingPhone'
+        state:
+          type: string
+          enum:
+            - IN_PROGRESS
+            - RECORDING_COMPLETE
+            - PROCESSED
+            - FAILED_TOO_MANY_RETRIES
+            - EXPIRED
+          description: |
+            - PROCESSED: the files are ready to download.
+            - IN_PROGRESS: still recording; read the CDR again later.
+            - RECORDING_COMPLETE: the files are being prepared; read the CDR again in a few minutes.
+            - FAILED_TOO_MANY_RETRIES: no file will be made.
+            - EXPIRED: the files were deleted.
+          x-description-fr: "- PROCESSED\_: les fichiers sont prêts à télécharger.\n- IN_PROGRESS\_: l'enregistrement est en cours ; relisez le CDR plus tard.\n- RECORDING_COMPLETE\_: les fichiers sont en préparation ; relisez le CDR dans quelques minutes.\n- FAILED_TOO_MANY_RETRIES\_: aucun fichier ne sera produit.\n- EXPIRED\_: les fichiers ont été supprimés.\n"
+        mixdown_duration_milli:
+          type: integer
+          format: int64
+          description: The mixdown's duration, in milliseconds.
+          x-description-fr: La durée du fichier mixé, en millisecondes.
+        mixdown_file_id:
+          type: string
+          description: The mixdown's file id when PROCESSED; empty before.
+          x-description-fr: L'id du fichier mixé quand PROCESSED ; vide avant.
+        channel_list:
+          type: array
+          description: One channel file per party, then the music on hold; empty until PROCESSED.
+          x-description-fr: Un fichier de canal par personne, puis la musique d'attente ; vide jusqu'à PROCESSED.
+          items:
+            $ref: '#/components/schemas/RecordingChannel'
+    RecordingPhone:
+      type: object
+      additionalProperties: false
+      required:
+        - phone_id
+        - user_id
+      description: A recorded phone.
+      x-description-fr: Un téléphone enregistré.
+      properties:
+        phone_id:
+          type: string
+          description: The phone's id.
+          x-description-fr: L'id du téléphone.
+        user_id:
+          type: string
+          description: Its user's id.
+          x-description-fr: L'id de son utilisateur.
+    RecordingChannel:
+      type: object
+      additionalProperties: false
+      required:
+        - channel_id
+        - file_id
+        - type
+        - side
+        - via
+        - resource
+        - caller_id
+        - phone
+        - user
+        - extension
+      description: |
+        One file of a recording, and who is on it. Every field is always
+        sent: "" when a text is empty, null when an object is absent.
+      x-description-fr: "Un fichier d'un enregistrement, et qui s'y trouve. Chaque champ est\ntoujours envoyé\_: \"\" quand un texte est vide, null quand un objet est\nabsent.\n"
+      properties:
+        channel_id:
+          type: string
+          description: The channel's id.
+          x-description-fr: L'id du canal.
+        file_id:
+          type: string
+          description: The file's id, for Channel file link.
+          x-description-fr: L'id du fichier, pour Lien d'un fichier de canal.
+        type:
+          type: string
+          description: |
+            What the file holds. Other values can appear.
+            - voice: one party.
+            - moh: the music on hold.
+          x-description-fr: "Ce que contient le fichier. D'autres valeurs peuvent apparaître.\n- voice\_: une personne.\n- moh\_: la musique d'attente.\n"
+        side:
+          type: string
+          enum:
+            - CALLER
+            - CALLEE
+            - ''
+          description: |
+            For a channel of type voice:
+            - CALLER: the caller's side.
+            - CALLEE: the called side.
+            "" for any other channel.
+          x-description-fr: "Pour un canal de type voice\_:\n- CALLER\_: le côté de l'appelant.\n- CALLEE\_: le côté de l'appelé.\n\"\" pour tout autre canal.\n"
+        via:
+          type: string
+          description: >-
+            For a channel of type voice, the step type the party came through (see timeline); "" for
+            any other channel.
+          x-description-fr: >-
+            Pour un canal de type voice, le type d'étape par lequel la personne est passée (voir
+            timeline) ; "" pour tout autre canal.
+        resource:
+          allOf:
+            - $ref: '#/components/schemas/TimelineResource'
+          nullable: true
+          description: |
+            What the channel's step acted on, as in the timeline:
+            - FROM_SIP_PHONE: the phone that called, type PHONE.
+            - RING_PHONE: the phone that rang, type PHONE.
+            - FROM_SIP_PSTN: your phone number that was called, type PHONE_NUMBER.
+            - Any other channel: null.
+          x-description-fr: "Ce sur quoi l'étape du canal a agi, comme dans la timeline\_:\n- FROM_SIP_PHONE\_: le téléphone qui a appelé, de type PHONE.\n- RING_PHONE\_: le téléphone qui a sonné, de type PHONE.\n- FROM_SIP_PSTN\_: votre numéro de téléphone qui a été appelé, de type PHONE_NUMBER.\n- Tout autre canal\_: null.\n"
+        caller_id:
+          allOf:
+            - $ref: '#/components/schemas/SessionCallerID'
+          description: The caller ID of the party on this channel.
+          x-description-fr: L'identité de l'appelant de la personne sur ce canal.
+        phone:
+          allOf:
+            - $ref: '#/components/schemas/RecordingChannelPhone'
+          nullable: true
+          description: The org's phone on this channel; null for an outside party or a channel without a party.
+          x-description-fr: >-
+            Le téléphone de l'organisation sur ce canal ; null pour une personne de l'extérieur ou
+            un canal sans personne.
+        user:
+          allOf:
+            - $ref: '#/components/schemas/RecordingChannelUser'
+          nullable: true
+          description: >-
+            The user that phone had during the call; null when it had none, or when there is no
+            phone.
+          x-description-fr: >-
+            L'utilisateur qu'avait ce téléphone pendant l'appel ; null s'il n'en avait pas, ou s'il
+            n'y a pas de téléphone.
+        extension:
+          allOf:
+            - $ref: '#/components/schemas/ExtensionView'
+          nullable: true
+          description: >
+            The extension the call reached that phone through: the closest one above its step in the
+            timeline.
+
+            - FROM_SIP_PHONE: always null; a calling phone reaches no extension.
+
+            - No extension above the step: null.
+
+            - No phone on the channel: null.
+          x-description-fr: "Le poste par lequel l'appel a joint ce téléphone\_: le plus proche au-dessus de son étape dans la timeline.\n- FROM_SIP_PHONE\_: toujours null ; un téléphone qui appelle ne joint aucun poste.\n- Aucun poste au-dessus de l'étape\_: null.\n- Aucun téléphone sur le canal\_: null.\n"
+    SessionCallerID:
+      type: object
+      additionalProperties: false
+      required:
+        - internal
+        - external
+      description: |
+        The caller ID of the party on a channel, as presented on the call:
+        - FROM_SIP_PHONE or RING_PHONE: the phone's own caller ID, internal and external.
+        - FROM_SIP_PSTN: what the outside caller presented, external only.
+        - TO_SIP_PSTN: the number dialed and the name the other end gave, external only.
+        - A channel without a party: both null.
+      x-description-fr: "L'identité de l'appelant de la personne sur un canal, telle que présentée pendant l'appel\_:\n- FROM_SIP_PHONE ou RING_PHONE\_: la propre identité du téléphone, interne et externe.\n- FROM_SIP_PSTN\_: ce que l'appelant de l'extérieur a présenté, externe seulement.\n- TO_SIP_PSTN\_: le numéro composé et le nom donné par l'autre bout, externe seulement.\n- Un canal sans personne\_: les deux à null.\n"
+      properties:
+        internal:
+          allOf:
+            - $ref: '#/components/schemas/CallerID'
+          nullable: true
+          description: What the org's users see; null for a party outside the org.
+          x-description-fr: >-
+            Ce que voient les utilisateurs de l'organisation ; null pour une personne hors de
+            l'organisation.
+        external:
+          allOf:
+            - $ref: '#/components/schemas/CallerID'
+          nullable: true
+          description: |
+            What people outside your organization see:
+            - One of your phones: always an object, with "" when unknown.
+            - An outside party that presented nothing: null.
+          x-description-fr: "Ce que voient les gens hors de votre organisation\_:\n- Un de vos téléphones\_: toujours un objet, avec \"\" si inconnu.\n- Une personne de l'extérieur qui n'a rien présenté\_: null.\n"
+    CallerID:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - number
+        - anonymous
+      description: One side of a caller ID.
+      x-description-fr: Un côté d'une identité d'appelant.
+      properties:
+        name:
+          type: string
+          description: The name; "" when there is none.
+          x-description-fr: Le nom ; "" s'il n'y en a pas.
+        number:
+          type: string
+          description: The number; "" when there is none.
+          x-description-fr: Le numéro ; "" s'il n'y en a pas.
+        anonymous:
+          type: boolean
+          description: |
+            True when this caller ID was hidden:
+            - name is then "Anonymous".
+            - number is then "anonymous", except on TO_SIP_PSTN, where it stays the number dialed.
+          x-description-fr: "Vrai quand cette identité d'appelant était masquée\_:\n- name vaut alors « Anonymous ».\n- number vaut alors « anonymous », sauf sur TO_SIP_PSTN, où il reste le numéro composé.\n"
+    RecordingChannelPhone:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - description
+      description: One of the org's phones, as it is now (as it was during the call once deleted).
+      x-description-fr: >-
+        Un téléphone de l'organisation, tel qu'il est maintenant (tel qu'il était pendant l'appel
+        une fois supprimé).
+      properties:
+        id:
+          type: string
+          description: The phone's id.
+          x-description-fr: L'id du téléphone.
+        description:
+          type: string
+          description: Its name.
+          x-description-fr: Son nom.
+    RecordingChannelUser:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - fullname
+        - auth_user_email
+      description: A user of the org, as they are now (as they were during the call once deleted).
+      x-description-fr: >-
+        Un utilisateur de l'organisation, tel qu'il est maintenant (tel qu'il était pendant l'appel
+        une fois supprimé).
+      properties:
+        id:
+          type: string
+          description: The user's id.
+          x-description-fr: L'id de l'utilisateur.
+        fullname:
+          type: string
+          description: Their full name.
+          x-description-fr: Son nom complet.
+        auth_user_email:
+          type: string
+          description: The email they sign in with; "" when unknown.
+          x-description-fr: Le courriel avec lequel il se connecte ; "" si inconnu.
+    RecordingDownload:
+      type: object
+      additionalProperties: false
+      required:
+        - download_url
+      properties:
+        download_url:
+          type: string
+          minLength: 1
+          description: A temporary link to the file, valid 5 minutes.
+          x-description-fr: Un lien temporaire vers le fichier, valide 5 minutes.
+    PhoneSnapshot:
+      title: Phone snapshot
+      x-title-fr: Instantané d'un téléphone
+      type: object
+      additionalProperties: true
+      description: Snapshot of a PHONE. Other fields can appear.
+      x-description-fr: Instantané d'un PHONE. D'autres champs peuvent apparaître.
+      properties:
+        id:
+          type: string
+          description: Its id.
+          x-description-fr: Son id.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        creation_timestamp_milli:
+          type: integer
+          description: When it was created, in Unix milliseconds.
+          x-description-fr: Sa création, en millisecondes Unix.
+          format: int64
+        description:
+          type: string
+          description: Its name.
+          x-description-fr: Son nom.
+        type:
+          type: string
+          description: '- SIP: a SIP phone.'
+          x-description-fr: "- SIP\_: un téléphone SIP."
+        address:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotAddress'
+          description: >-
+            The phone's emergency address during the call: the address sent with a 911 call from
+            this phone. Kept for audits.
+          x-description-fr: "L'adresse d'urgence du téléphone pendant l'appel\_: l'adresse envoyée avec un appel au 911 fait de ce téléphone. Conservée pour les vérifications."
+        internal_caller_id:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotCallerID'
+          description: The caller ID your users saw.
+          x-description-fr: L'identité que voyaient vos utilisateurs.
+        external_caller_id:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotCallerID'
+          description: The caller ID people outside saw.
+          x-description-fr: L'identité que voyaient les gens de l'extérieur.
+        music_on_hold_id:
+          type: string
+          description: Its music on hold; "default" for the default one.
+          x-description-fr: Sa musique d'attente ; "default" pour celle par défaut.
+        call_recording_settings:
+          type: object
+          additionalProperties: true
+          description: >-
+            The phone's automatic recording switches. A call is recorded only when the switch for
+            its direction is on and the phone's user has the call recording add-on.
+          x-description-fr: >-
+            Les interrupteurs d'enregistrement automatique du téléphone. Un appel n'est enregistré
+            que si l'interrupteur de son sens est activé et que l'utilisateur du téléphone a le
+            module complémentaire Enregistrement des appels.
+          properties:
+            incoming_calls_enabled:
+              type: boolean
+              description: True when its incoming calls are recorded.
+              x-description-fr: Vrai si ses appels entrants sont enregistrés.
+            outgoing_calls_enabled:
+              type: boolean
+              description: True when its outgoing calls are recorded.
+              x-description-fr: Vrai si ses appels sortants sont enregistrés.
+        announcement_settings:
+          type: object
+          additionalProperties: true
+          description: >-
+            What the person called hears when the recording of one of the phone's outgoing calls
+            starts.
+          x-description-fr: >-
+            Ce qu'entend la personne appelée quand l'enregistrement d'un appel sortant du téléphone
+            commence.
+          properties:
+            audio_file_id:
+              type: string
+              description: The announcement's audio file id; "" when there is none.
+              x-description-fr: L'id du fichier audio de l'annonce ; "" s'il n'y en a pas.
+            skip_if_announcement_played:
+              type: boolean
+              description: True when it is skipped if the call already heard an announcement.
+              x-description-fr: Vrai si elle est sautée quand l'appel a déjà entendu une annonce.
+        user:
+          type: object
+          additionalProperties: true
+          description: Its user during the call.
+          x-description-fr: Son utilisateur pendant l'appel.
+          properties:
+            id:
+              type: string
+              description: The user's id.
+              x-description-fr: L'id de l'utilisateur.
+            org_id:
+              type: string
+              description: Your organization's id.
+              x-description-fr: L'id de votre organisation.
+            fullname:
+              type: string
+              description: Their full name.
+              x-description-fr: Son nom complet.
+            language:
+              type: string
+              description: 'Their language: fr or en.'
+              x-description-fr: "Sa langue\_: fr ou en."
+            call_recording_enabled:
+              type: boolean
+              description: True when the user has the call recording add-on.
+              x-description-fr: Vrai si l'utilisateur a le module complémentaire Enregistrement des appels.
+            creation_timestamp_milli:
+              type: integer
+              description: When it was created, in Unix milliseconds.
+              x-description-fr: Sa création, en millisecondes Unix.
+              format: int64
+    PhoneNumberSnapshot:
+      title: Phone number snapshot
+      x-title-fr: Instantané d'un numéro de téléphone
+      type: object
+      additionalProperties: true
+      description: Snapshot of a PHONE_NUMBER. Other fields can appear.
+      x-description-fr: Instantané d'un PHONE_NUMBER. D'autres champs peuvent apparaître.
+      properties:
+        id:
+          type: string
+          description: Its id.
+          x-description-fr: Son id.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        creation_timestamp_milli:
+          type: integer
+          description: When it was created, in Unix milliseconds.
+          x-description-fr: Sa création, en millisecondes Unix.
+          format: int64
+        phone_number_e164:
+          type: string
+          description: The number, E.164.
+          x-description-fr: Le numéro, en E.164.
+        status:
+          type: string
+          description: |
+            - ACTIVE: in service.
+            - PENDING_ACTIVATION: being activated.
+          x-description-fr: "- ACTIVE\_: en service.\n- PENDING_ACTIVATION\_: en activation.\n"
+        order_id:
+          type: string
+          description: The order that brought the number.
+          x-description-fr: La commande qui a fourni le numéro.
+        emergency_address:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotAddress'
+          description: The number's emergency address during the call.
+          x-description-fr: L'adresse d'urgence du numéro pendant l'appel.
+        general_settings:
+          type: object
+          additionalProperties: true
+          description: General settings.
+          x-description-fr: Réglages généraux.
+          properties:
+            language:
+              type: string
+              description: 'Language of its messages: fr or en.'
+              x-description-fr: "Langue de ses messages\_: fr ou en."
+            timezone:
+              type: string
+              description: Timezone of its open hours, IANA.
+              x-description-fr: Fuseau horaire de ses heures d'ouverture, IANA.
+        business_hours:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotBusinessHours'
+          description: The open hours, per day, in the resource's timezone.
+          x-description-fr: Les heures d'ouverture, par jour, dans le fuseau horaire de la ressource.
+        incoming_calls_open:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotPhoneNumberRoute'
+          description: Where calls go during open hours.
+          x-description-fr: Où vont les appels pendant les heures d'ouverture.
+        incoming_calls_closed:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotPhoneNumberRoute'
+          description: Where calls go outside open hours.
+          x-description-fr: Où vont les appels en dehors des heures d'ouverture.
+        holidays:
+          type: object
+          additionalProperties: true
+          description: Holidays.
+          x-description-fr: Congés.
+          properties:
+            holiday_list:
+              type: array
+              nullable: true
+              description: The holidays.
+              x-description-fr: Les congés.
+              items:
+                type: object
+                additionalProperties: true
+                description: A holiday.
+                x-description-fr: Un congé.
+                properties:
+                  type:
+                    type: string
+                    description: '- FIXED: a holiday with a fixed period.'
+                    x-description-fr: "- FIXED\_: un congé à période fixe."
+                  description:
+                    type: string
+                    description: Its name.
+                    x-description-fr: Son nom.
+                  fixed_holiday:
+                    allOf:
+                      - $ref: '#/components/schemas/SnapshotHolidayPeriod'
+                    description: The holiday's period.
+                    x-description-fr: La période du congé.
+                  incoming_calls:
+                    allOf:
+                      - $ref: '#/components/schemas/SnapshotPhoneNumberRoute'
+                    description: Where calls go during the holiday.
+                    x-description-fr: Où vont les appels pendant le congé.
+    ExtensionSnapshot:
+      title: Extension snapshot
+      x-title-fr: Instantané d'un poste
+      type: object
+      additionalProperties: true
+      description: Snapshot of an EXTENSION. Other fields can appear.
+      x-description-fr: Instantané d'un EXTENSION. D'autres champs peuvent apparaître.
+      properties:
+        id:
+          type: string
+          description: Its id.
+          x-description-fr: Son id.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        creation_timestamp_milli:
+          type: integer
+          description: When it was created, in Unix milliseconds.
+          x-description-fr: Sa création, en millisecondes Unix.
+          format: int64
+        number:
+          type: integer
+          description: The extension number.
+          x-description-fr: Le numéro de poste.
+        description:
+          type: string
+          description: Its name.
+          x-description-fr: Son nom.
+        general_settings:
+          type: object
+          additionalProperties: true
+          description: General settings.
+          x-description-fr: Réglages généraux.
+          properties:
+            timezone:
+              type: string
+              description: Timezone of its open hours, IANA.
+              x-description-fr: Fuseau horaire de ses heures d'ouverture, IANA.
+            internal_extension_only:
+              type: boolean
+              description: True when only internal calls reach it.
+              x-description-fr: Vrai si seuls les appels internes le joignent.
+            owner_email_list:
+              type: array
+              nullable: true
+              description: Its owners' emails.
+              x-description-fr: Les courriels de ses propriétaires.
+              items:
+                type: string
+                description: An email.
+                x-description-fr: Un courriel.
+        business_hours:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotBusinessHours'
+          description: The open hours, per day, in the resource's timezone.
+          x-description-fr: Les heures d'ouverture, par jour, dans le fuseau horaire de la ressource.
+        incoming_calls_open:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotExtensionCalls'
+          description: What happens to calls during open hours.
+          x-description-fr: Ce qui arrive aux appels pendant les heures d'ouverture.
+        incoming_calls_closed:
+          allOf:
+            - $ref: '#/components/schemas/SnapshotExtensionCalls'
+          description: What happens to calls outside open hours.
+          x-description-fr: Ce qui arrive aux appels en dehors des heures d'ouverture.
+        holidays:
+          type: object
+          additionalProperties: true
+          description: Holidays.
+          x-description-fr: Congés.
+          properties:
+            holiday_list:
+              type: array
+              nullable: true
+              description: The holidays.
+              x-description-fr: Les congés.
+              items:
+                type: object
+                additionalProperties: true
+                description: A holiday.
+                x-description-fr: Un congé.
+                properties:
+                  type:
+                    type: string
+                    description: '- FIXED: a holiday with a fixed period.'
+                    x-description-fr: "- FIXED\_: un congé à période fixe."
+                  description:
+                    type: string
+                    description: Its name.
+                    x-description-fr: Son nom.
+                  fixed_holiday:
+                    allOf:
+                      - $ref: '#/components/schemas/SnapshotHolidayPeriod'
+                    description: The holiday's period.
+                    x-description-fr: La période du congé.
+                  transfer_config:
+                    allOf:
+                      - $ref: '#/components/schemas/SnapshotTransfer'
+                    description: Where calls go during the holiday.
+                    x-description-fr: Où vont les appels pendant le congé.
+        voicemail_settings:
+          type: object
+          additionalProperties: true
+          description: Its voicemail.
+          x-description-fr: Sa boîte vocale.
+          properties:
+            audio_files:
+              type: object
+              additionalProperties: true
+              description: Its greetings.
+              x-description-fr: Ses messages d'accueil.
+              properties:
+                unavailable_file_id:
+                  type: string
+                  description: The unavailable greeting's file id; "" for none.
+                  x-description-fr: L'id du fichier du message d'absence ; "" s'il n'y en a pas.
+                temporary_file_id:
+                  type: string
+                  description: The temporary greeting's file id; "" for none.
+                  x-description-fr: L'id du fichier du message temporaire ; "" s'il n'y en a pas.
+                name_file_id:
+                  type: string
+                  description: The recorded name's file id; "" for none.
+                  x-description-fr: L'id du fichier du nom enregistré ; "" s'il n'y en a pas.
+            notification:
+              type: object
+              additionalProperties: true
+              description: Who is told of a new message.
+              x-description-fr: Qui est avisé d'un nouveau message.
+              properties:
+                email_list:
+                  type: array
+                  nullable: true
+                  description: Emails to notify.
+                  x-description-fr: Courriels à aviser.
+                  items:
+                    type: object
+                    additionalProperties: true
+                    description: An email to notify.
+                    x-description-fr: Un courriel à aviser.
+                    properties:
+                      email:
+                        type: string
+                        description: The email.
+                        x-description-fr: Le courriel.
+                      language:
+                        type: string
+                        description: 'Language of the email: fr or en.'
+                        x-description-fr: "Langue du courriel\_: fr ou en."
+                      attach_audio_file:
+                        type: boolean
+                        description: True when the message is attached.
+                        x-description-fr: Vrai si le message est joint.
+                      include_transcript:
+                        type: boolean
+                        description: True when the transcript is included.
+                        x-description-fr: Vrai si la transcription est incluse.
+                phone_list:
+                  type: array
+                  nullable: true
+                  description: Phones to notify.
+                  x-description-fr: Téléphones à aviser.
+                  items:
+                    type: object
+                    additionalProperties: true
+                    description: A phone.
+                    x-description-fr: Un téléphone.
+                    properties:
+                      id:
+                        type: string
+                        description: The phone's id.
+                        x-description-fr: L'id du téléphone.
+        announcement_settings:
+          type: object
+          additionalProperties: true
+          description: What a caller hears before the extension's phones ring.
+          x-description-fr: Ce qu'entend l'appelant avant que les téléphones du poste sonnent.
+          properties:
+            audio_file_id:
+              type: string
+              description: The announcement's audio file id; "" when there is none.
+              x-description-fr: L'id du fichier audio de l'annonce ; "" s'il n'y en a pas.
+            only_if_phone_records:
+              type: boolean
+              description: >-
+                True when it plays only if one of the phones about to ring records its incoming
+                calls.
+              x-description-fr: >-
+                Vrai si elle ne joue que si un des téléphones sur le point de sonner enregistre ses
+                appels entrants.
+            skip_if_announcement_played:
+              type: boolean
+              description: True when it is skipped if the call already heard an announcement.
+              x-description-fr: Vrai si elle est sautée quand l'appel a déjà entendu une annonce.
+    IVRSnapshot:
+      title: IVR snapshot
+      x-title-fr: Instantané d'un standard automatique
+      type: object
+      additionalProperties: true
+      description: Snapshot of an IVR. Other fields can appear.
+      x-description-fr: Instantané d'un IVR. D'autres champs peuvent apparaître.
+      properties:
+        id:
+          type: string
+          description: Its id.
+          x-description-fr: Son id.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        creation_timestamp_milli:
+          type: integer
+          description: When it was created, in Unix milliseconds.
+          x-description-fr: Sa création, en millisecondes Unix.
+          format: int64
+        description:
+          type: string
+          description: Its name.
+          x-description-fr: Son nom.
+        language:
+          type: string
+          description: 'Language of its prompts: fr or en.'
+          x-description-fr: "Langue de ses messages\_: fr ou en."
+        audio_file_id:
+          type: string
+          description: Its greeting's file id.
+          x-description-fr: L'id du fichier de son message d'accueil.
+        general_settings:
+          type: object
+          additionalProperties: true
+          description: General settings.
+          x-description-fr: Réglages généraux.
+          properties:
+            allow_extension_dialing:
+              type: boolean
+              description: True when callers can dial an extension.
+              x-description-fr: Vrai si les appelants peuvent composer un poste.
+        incoming_calls:
+          type: object
+          additionalProperties: true
+          description: 'Its menu: one option per key.'
+          x-description-fr: "Son menu\_: une option par touche."
+          properties:
+            zero:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 0.
+              x-description-fr: Touche 0.
+            one:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 1.
+              x-description-fr: Touche 1.
+            two:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 2.
+              x-description-fr: Touche 2.
+            three:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 3.
+              x-description-fr: Touche 3.
+            four:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 4.
+              x-description-fr: Touche 4.
+            five:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 5.
+              x-description-fr: Touche 5.
+            six:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 6.
+              x-description-fr: Touche 6.
+            seven:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 7.
+              x-description-fr: Touche 7.
+            eight:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 8.
+              x-description-fr: Touche 8.
+            nine:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key 9.
+              x-description-fr: Touche 9.
+            star:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Key *.
+              x-description-fr: Touche *.
+            pound:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: 'Key #.'
+              x-description-fr: 'Touche #.'
+        after_audio_file_settings:
+          type: object
+          additionalProperties: true
+          description: What happens when nobody presses a key.
+          x-description-fr: Ce qui arrive quand personne ne fait de choix.
+          properties:
+            play_audio_nb_times:
+              type: integer
+              description: How many times the greeting plays.
+              x-description-fr: Nombre de lectures du message d'accueil.
+            wait_nb_seconds:
+              type: integer
+              description: Seconds waited after each play.
+              x-description-fr: Secondes d'attente après chaque lecture.
+            on_audio_complete:
+              allOf:
+                - $ref: '#/components/schemas/SnapshotIVROption'
+              description: Where the call goes then.
+              x-description-fr: Où va l'appel ensuite.
+    SnapshotAddress:
+      type: object
+      additionalProperties: true
+      description: An address.
+      x-description-fr: Une adresse.
+      properties:
+        line1:
+          type: string
+          description: Street address.
+          x-description-fr: Adresse.
+        line2:
+          type: string
+          description: Second address line; "" when there is none.
+          x-description-fr: Deuxième ligne d'adresse ; "" s'il n'y en a pas.
+        city:
+          type: string
+          description: City.
+          x-description-fr: Ville.
+        zone_code:
+          type: string
+          description: Province or state code.
+          x-description-fr: Code de la province ou de l'État.
+        postal_code:
+          type: string
+          description: Postal or ZIP code.
+          x-description-fr: Code postal.
+        country_code:
+          type: string
+          description: Country code, ISO 3166-1 alpha-2.
+          x-description-fr: Code du pays, ISO 3166-1 alpha-2.
+    SnapshotCallerID:
+      type: object
+      additionalProperties: true
+      description: A caller ID.
+      x-description-fr: Une identité d'appelant.
+      properties:
+        name:
+          type: string
+          description: The name shown.
+          x-description-fr: Le nom affiché.
+        number:
+          type: string
+          description: The number shown.
+          x-description-fr: Le numéro affiché.
+        anonymous:
+          type: boolean
+          description: True when the caller ID is hidden.
+          x-description-fr: Vrai si l'identité est masquée.
+    SnapshotTimeRange:
+      type: object
+      additionalProperties: true
+      description: A time range.
+      x-description-fr: Une plage horaire.
+      properties:
+        start_hours:
+          type: integer
+          description: Start hour, 0 to 23.
+          x-description-fr: Heure de début, 0 à 23.
+        start_minutes:
+          type: integer
+          description: Start minute, 0 to 59.
+          x-description-fr: Minute de début, 0 à 59.
+        end_hours:
+          type: integer
+          description: End hour, 0 to 23.
+          x-description-fr: Heure de fin, 0 à 23.
+        end_minutes:
+          type: integer
+          description: End minute, 0 to 59.
+          x-description-fr: Minute de fin, 0 à 59.
+    SnapshotBusinessHours:
+      type: object
+      additionalProperties: true
+      description: The open hours, per day, in the resource's timezone.
+      x-description-fr: Les heures d'ouverture, par jour, dans le fuseau horaire de la ressource.
+      properties:
+        monday:
+          type: array
+          nullable: true
+          description: Open ranges on Monday; empty or null when closed all day.
+          x-description-fr: Plages d'ouverture le lundi ; vide ou null si fermé toute la journée.
+          items:
+            $ref: '#/components/schemas/SnapshotTimeRange'
+        tuesday:
+          type: array
+          nullable: true
+          description: Open ranges on Tuesday; empty or null when closed all day.
+          x-description-fr: Plages d'ouverture le mardi ; vide ou null si fermé toute la journée.
+          items:
+            $ref: '#/components/schemas/SnapshotTimeRange'
+        wednesday:
+          type: array
+          nullable: true
+          description: Open ranges on Wednesday; empty or null when closed all day.
+          x-description-fr: Plages d'ouverture le mercredi ; vide ou null si fermé toute la journée.
+          items:
+            $ref: '#/components/schemas/SnapshotTimeRange'
+        thursday:
+          type: array
+          nullable: true
+          description: Open ranges on Thursday; empty or null when closed all day.
+          x-description-fr: Plages d'ouverture le jeudi ; vide ou null si fermé toute la journée.
+          items:
+            $ref: '#/components/schemas/SnapshotTimeRange'
+        friday:
+          type: array
+          nullable: true
+          description: Open ranges on Friday; empty or null when closed all day.
+          x-description-fr: Plages d'ouverture le vendredi ; vide ou null si fermé toute la journée.
+          items:
+            $ref: '#/components/schemas/SnapshotTimeRange'
+        saturday:
+          type: array
+          nullable: true
+          description: Open ranges on Saturday; empty or null when closed all day.
+          x-description-fr: Plages d'ouverture le samedi ; vide ou null si fermé toute la journée.
+          items:
+            $ref: '#/components/schemas/SnapshotTimeRange'
+        sunday:
+          type: array
+          nullable: true
+          description: Open ranges on Sunday; empty or null when closed all day.
+          x-description-fr: Plages d'ouverture le dimanche ; vide ou null si fermé toute la journée.
+          items:
+            $ref: '#/components/schemas/SnapshotTimeRange'
+    SnapshotHolidayPeriod:
+      type: object
+      additionalProperties: true
+      description: The holiday's period.
+      x-description-fr: La période du congé.
+      properties:
+        start_timestamp_milli:
+          type: integer
+          description: Start, in Unix milliseconds.
+          x-description-fr: Début, en millisecondes Unix.
+          format: int64
+        end_timestamp_milli:
+          type: integer
+          description: End, in Unix milliseconds.
+          x-description-fr: Fin, en millisecondes Unix.
+          format: int64
+    SnapshotPhoneNumberRoute:
+      type: object
+      additionalProperties: true
+      description: Where calls go.
+      x-description-fr: Où vont les appels.
+      properties:
+        destination:
+          type: string
+          description: The id of the destination; "" for HANGUP.
+          x-description-fr: L'id de la destination ; "" pour HANGUP.
+        destination_type:
+          type: string
+          description: |
+            - EXTENSION: an extension.
+            - PHONE_NUMBER: another of your phone numbers.
+            - IVR: an automated attendant.
+            - VOICEMAIL: a voicemail.
+            - HANGUP: the call is hung up.
+          x-description-fr: "- EXTENSION\_: un poste.\n- PHONE_NUMBER\_: un autre de vos numéros de téléphone.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: une boîte vocale.\n- HANGUP\_: l'appel est raccroché.\n"
+    SnapshotTransfer:
+      type: object
+      additionalProperties: true
+      description: Where calls go after the phones ring.
+      x-description-fr: Où vont les appels après la sonnerie des téléphones.
+      properties:
+        type:
+          type: string
+          description: |
+            - EXTENSION: another extension.
+            - CELLPHONE: an outside number.
+            - IVR: an automated attendant.
+            - VOICEMAIL: a voicemail, on a holiday only.
+            - DISABLED: no transfer.
+          x-description-fr: "- EXTENSION\_: un autre poste.\n- CELLPHONE\_: un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: une boîte vocale, pendant un congé seulement.\n- DISABLED\_: aucun transfert.\n"
+        destination:
+          type: string
+          description: The extension or IVR id, or the outside number.
+          x-description-fr: L'id du poste ou du standard, ou le numéro externe.
+        ring_time_seconds:
+          type: integer
+          description: How long it rings, in seconds.
+          x-description-fr: Durée de la sonnerie, en secondes.
+    SnapshotExtensionCalls:
+      type: object
+      additionalProperties: true
+      description: What happens to calls.
+      x-description-fr: Ce qui arrive aux appels.
+      properties:
+        phone_list_config:
+          type: object
+          additionalProperties: true
+          description: The phones that ring.
+          x-description-fr: Les téléphones qui sonnent.
+          properties:
+            phone_list:
+              type: array
+              nullable: true
+              description: The phones.
+              x-description-fr: Les téléphones.
+              items:
+                type: object
+                additionalProperties: true
+                description: A phone.
+                x-description-fr: Un téléphone.
+                properties:
+                  id:
+                    type: string
+                    description: The phone's id.
+                    x-description-fr: L'id du téléphone.
+            ring_time_seconds:
+              type: integer
+              description: How long they ring, in seconds.
+              x-description-fr: Durée de la sonnerie, en secondes.
+        transfer_config:
+          type: object
+          additionalProperties: true
+          description: Where calls go after the phones ring.
+          x-description-fr: Où vont les appels après la sonnerie des téléphones.
+          properties:
+            type:
+              type: string
+              description: |
+                - EXTENSION: another extension.
+                - CELLPHONE: an outside number.
+                - IVR: an automated attendant.
+                - VOICEMAIL: a voicemail, on a holiday only.
+                - DISABLED: no transfer.
+              x-description-fr: "- EXTENSION\_: un autre poste.\n- CELLPHONE\_: un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: une boîte vocale, pendant un congé seulement.\n- DISABLED\_: aucun transfert.\n"
+            destination:
+              type: string
+              description: The extension or IVR id, or the outside number.
+              x-description-fr: L'id du poste ou du standard, ou le numéro externe.
+            ring_time_seconds:
+              type: integer
+              description: How long it rings, in seconds.
+              x-description-fr: Durée de la sonnerie, en secondes.
+        voicemail_config:
+          type: object
+          additionalProperties: true
+          description: The voicemail, when nobody answers.
+          x-description-fr: La boîte vocale, quand personne ne répond.
+          properties:
+            disabled:
+              type: boolean
+              description: True when there is no voicemail.
+              x-description-fr: Vrai s'il n'y a pas de boîte vocale.
+            extension_id:
+              type: string
+              description: The extension whose voicemail takes the call.
+              x-description-fr: Le poste dont la boîte vocale prend l'appel.
+    SnapshotIVROption:
+      type: object
+      additionalProperties: true
+      description: What the option does.
+      x-description-fr: Ce que fait l'option.
+      properties:
+        type:
+          type: string
+          description: |
+            - EXTENSION: an extension.
+            - IVR: another automated attendant.
+            - DIRECTORY: the directory.
+            - VOICEMAIL: a voicemail.
+            - HANGUP: the call is hung up.
+            - DISABLED: the option does nothing.
+          x-description-fr: "- EXTENSION\_: un poste.\n- IVR\_: un autre standard automatique.\n- DIRECTORY\_: le répertoire.\n- VOICEMAIL\_: une boîte vocale.\n- HANGUP\_: l'appel est raccroché.\n- DISABLED\_: l'option ne fait rien.\n"
+        destination:
+          type: string
+          description: The id of the destination; "" when there is none.
+          x-description-fr: L'id de la destination ; "" s'il n'y en a pas.
