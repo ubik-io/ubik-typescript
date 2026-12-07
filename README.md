@@ -233,6 +233,10 @@ npm run check
 `npm run check` lints, checks the generated API types, builds and runs the tests. The API types are
 generated from the OpenAPI files in `test/openapi`: after a change there, run `npm run generate`.
 
+A tag `vX.Y.Z` on `main` releases that version (`.github/workflows/release.yml`): the tests run on
+every supported Node, the version is staged on npm with a draft GitHub release, and an npm maintainer
+approves it with two-factor authentication before it is public; then the draft is published.
+
 ## Documentation
 
 The UBIK API is documented at <https://ubik.io/en/developers/>.
