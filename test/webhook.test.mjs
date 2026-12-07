@@ -236,3 +236,17 @@ test("a truncated or extended real signature is refused", async () => {
     );
   }
 });
+
+test("what is parsed is what was signed, even if the caller's buffer changes meanwhile", async () => {
+  const bytes = Buffer.from(vector.body);
+  const promise = verifier().verify(bytes, headersOf());
+  bytes.fill(0x20); // the caller reuses its buffer during the await
+  const event = await promise;
+  assert.deepEqual(event, JSON.parse(vector.body));
+});
+
+test("a body whose buffer was transferred is a WebhookVerificationError", async () => {
+  const bytes = new TextEncoder().encode(vector.body);
+  structuredClone(bytes.buffer, { transfer: [bytes.buffer] });
+  await refused(verifier().verify(bytes, headersOf()), /can't be read|No signature matches/);
+});

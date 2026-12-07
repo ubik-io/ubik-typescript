@@ -85,7 +85,8 @@ export class WebhookVerifier {
    * received: a body parsed then written again doesn't match its signature.
    *
    * @param body the raw request body, as text or bytes
-   * @param headers the request's headers; names in any case
+   * @param headers the request's headers: a plain object's names in any
+   *   case; an object with get() (fetch Headers) finds them itself
    * @throws WebhookVerificationError when a header is missing, the time is
    *   more than TOLERANCE_SECONDS from this clock, no signature matches, or
    *   the body isn't an event
@@ -115,10 +116,17 @@ export class WebhookVerifier {
       );
     }
 
-    const bodyBytes =
-      typeof body === "string"
-        ? new TextEncoder().encode(body)
-        : new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+    // A copy: what is signed is what is parsed, even if the caller's buffer
+    // changes during the awaits below.
+    let bodyBytes: Uint8Array;
+    try {
+      bodyBytes =
+        typeof body === "string"
+          ? new TextEncoder().encode(body)
+          : new Uint8Array(body.buffer, body.byteOffset, body.byteLength).slice();
+    } catch (error) {
+      throw new WebhookVerificationError("The body can't be read", { cause: error });
+    }
     const prefix = new TextEncoder().encode(`${id}.${timestamp}.`);
     const content = new Uint8Array(prefix.length + bodyBytes.length);
     content.set(prefix);
@@ -163,7 +171,11 @@ export class WebhookVerifier {
   }
 }
 
-/** A header's value, names in any case; undefined when absent or repeated. */
+/**
+ * A header's value: get(name) when the object has it (fetch Headers ignores
+ * case), else a plain object's key in any case; undefined when absent or
+ * repeated.
+ */
 function header(headers: WebhookHeaders, name: string): string | undefined {
   if (typeof headers !== "object" || headers === null) {
     return undefined;
