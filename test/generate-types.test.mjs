@@ -1,15 +1,18 @@
 // scripts/generate-types.js on invented OpenAPI files: what it writes, and
 // every schema shape it can't type exactly stops it instead of a looser type.
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 import { generate } from "../scripts/generate-types.js";
 
 const dir = mkdtempSync(join(tmpdir(), "ubik-generate-"));
 let count = 0;
+after(() => rmSync(dir, { recursive: true, force: true }));
 
 /** Runs the generator on these schemas; returns the types file's text. */
 function run(schemas, options = {}) {
@@ -125,4 +128,28 @@ test("core values in another order than src/list.ts's are accepted", () => {
     { Request: item({ op: { type: "string", enum: ["<=", "<", ">=", ">", "!=", "="] } }) },
     { skip: ["Request"], enums: { "Request.op": { core: "Operator" } } },
   );
+});
+
+test("a core enum outside a skipped schema stops it", () => {
+  assert.throws(
+    () =>
+      run(
+        { Item: item({ op: { type: "string", enum: ["=", "!=", ">", ">=", "<", "<="] } }) },
+        { enums: { "Item.op": { core: "Operator" } } },
+      ),
+    /only handled in a skipped schema/,
+  );
+});
+
+test("run as a command, also through a symlinked path, --check checks the files", () => {
+  const repo = fileURLToPath(new URL("..", import.meta.url));
+  const link = join(dir, "repo-link");
+  symlinkSync(repo, link);
+  for (const script of [
+    join(repo, "scripts/generate-types.js"),
+    join(link, "scripts/generate-types.js"),
+  ]) {
+    const output = execFileSync(process.execPath, [script, "--check"], { encoding: "utf8" });
+    assert.match(output, /generated files are up to date/, script);
+  }
 });

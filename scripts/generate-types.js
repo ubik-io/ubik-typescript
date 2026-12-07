@@ -3,8 +3,8 @@
 // change to an OpenAPI file, then review the diff. `--check` writes nothing and
 // fails when a generated file isn't what the OpenAPI file gives (CI runs it).
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 const root = new URL("..", import.meta.url);
@@ -131,6 +131,9 @@ function generate(module) {
       }
       const values = schema.enum;
       if (entry.core !== undefined) {
+        if (!inSkipped) {
+          fail(`${where}: a core enum is only handled in a skipped schema`);
+        }
         const core = coreValues(entry.core);
         if (core.slice().sort().join("|") !== values.slice().sort().join("|")) {
           fail(`${where}: the file's ${values.join(" ")} aren't src/list.ts's ${entry.core}`);
@@ -190,11 +193,14 @@ function generate(module) {
     return list;
   };
 
+  let inSkipped = false;
   const declarations = [];
   for (const [name, schema] of Object.entries(schemas)) {
     if (module.skip.includes(name)) {
       // Not written (typed by hand), but every enum in it, at any depth, is checked.
+      inSkipped = true;
       typeOf(schema, name);
+      inSkipped = false;
       continue;
     }
     if (schema.type === "string") {
@@ -291,16 +297,25 @@ function format(path, text) {
 /** The values of `export type <name> = "a" | "b";` in src/list.ts. */
 function coreValues(name) {
   const source = readFileSync(new URL("src/list.ts", root), "utf8");
-  const match = new RegExp(`export type ${name} = ([^;]+);`).exec(source);
+  const match = new RegExp(`export type ${name} =\\s*([^;]+);`).exec(source);
   if (match === null) {
     fail(`no type ${name} in src/list.ts`);
   }
-  return match[1].split("|").map((part) => JSON.parse(part.trim()));
+  return match[1]
+    .split("|")
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .map((part) => JSON.parse(part));
 }
 
 export { generate, MODULES };
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// Run, not imported (tests import generate). Real paths: a symlinked path
+// must still run.
+if (
+  process.argv[1] !== undefined &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   main();
 }
 
@@ -328,5 +343,8 @@ function main() {
   }
   if (stale > 0) {
     process.exit(1);
+  }
+  if (check) {
+    console.log("generated files are up to date");
   }
 }
