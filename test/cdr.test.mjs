@@ -1,0 +1,224 @@
+// ubik.cdrs() and ubik.recordings(): routes, scopes, list defaults, 409s, downloads.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  NotFoundError,
+  RecordingNotReadyError,
+  RecordingUnavailableError,
+  UBIK,
+  UBIKError,
+} from "ubik";
+import { FakeAuthClient, FakeHttpClient, jsonResponse, response } from "./helpers.mjs";
+
+const ORG = "org-1";
+const SCOPES = [`login:${ORG}:rw`, `cdr:${ORG}:r`];
+
+function client(...handlers) {
+  const httpClient = new FakeHttpClient(...handlers);
+  const authClient = new FakeAuthClient();
+  const ubik = new UBIK({ orgId: ORG, authClient, httpClient, host: "https://api.test" });
+  return { ubik, httpClient, authClient };
+}
+
+function bodyOf(request) {
+  return JSON.parse(request.body);
+}
+
+async function readAll(stream) {
+  return new TextDecoder().decode(await new Response(stream).arrayBuffer());
+}
+
+test("get sends GET /api/v1/cdr/{id}?org_id= with the CDR scopes and returns the answer as is", async () => {
+  const cdr = { id: "cdr/1", direction: "SOMETHING_NEW", timeline: [] };
+  const { ubik, httpClient, authClient } = client(jsonResponse(200, cdr));
+  assert.deepEqual(await ubik.cdrs().get("cdr/1"), cdr);
+  const [request] = httpClient.requests;
+  assert.equal(request.method, "GET");
+  assert.equal(request.url, "https://api.test/api/v1/cdr/cdr%2F1?org_id=org-1");
+  assert.equal(request.body, null);
+  assert.deepEqual(authClient.calls, [SCOPES]);
+});
+
+test("get: 404 is a NotFoundError; an empty id is refused before any call", async () => {
+  const { ubik, httpClient } = client(response(404, "cdr not found"));
+  await assert.rejects(ubik.cdrs().get("x"), NotFoundError);
+  await assert.rejects(ubik.cdrs().get(""), /id is required/);
+  assert.equal(httpClient.requests.length, 1);
+});
+
+test("list without arguments: newest first, 100 per page, org_id in the body, no resource_type", async () => {
+  const { ubik, httpClient, authClient } = client(
+    jsonResponse(200, { data: [{ id: "a" }], total: 1 }),
+  );
+  const page = await ubik.cdrs().list();
+  assert.deepEqual(page.data, [{ id: "a" }]);
+  assert.equal(page.total, 1);
+  const [request] = httpClient.requests;
+  assert.equal(request.method, "POST");
+  assert.equal(request.url, "https://api.test/api/v1/cdr/list");
+  assert.deepEqual(bodyOf(request), {
+    org_id: ORG,
+    list_query: {
+      filter: { operation_list: [] },
+      sort: { field_name: "start_timestamp_milli", is_ascending: false },
+      limit: { nb_per_page: 100, page: 1 },
+    },
+  });
+  assert.deepEqual(authClient.calls, [SCOPES]);
+});
+
+test("list sends resource_type, the filter, the given sort and limit", async () => {
+  const { ubik, httpClient } = client(jsonResponse(200, { data: [], total: 0 }));
+  const filter = {
+    operation_list: [{ field_name: "start_timestamp_milli", operator: ">=", values: ["1"] }],
+  };
+  const sort = { field_name: "start_timestamp_milli", is_ascending: true };
+  await ubik.cdrs().list({
+    resource_type: "EXTENSION",
+    list_query: { filter, sort, limit: { nb_per_page: 10, page: 3 } },
+  });
+  assert.deepEqual(bodyOf(httpClient.requests[0]), {
+    org_id: ORG,
+    resource_type: "EXTENSION",
+    list_query: { filter, sort, limit: { nb_per_page: 10, page: 3 } },
+  });
+});
+
+test("list keeps newest first when only a filter is given", async () => {
+  const { ubik, httpClient } = client(jsonResponse(200, { data: [], total: 0 }));
+  await ubik.cdrs().list({ list_query: { filter: { operation_list: [] } } });
+  assert.deepEqual(bodyOf(httpClient.requests[0]).list_query.sort, {
+    field_name: "start_timestamp_milli",
+    is_ascending: false,
+  });
+});
+
+test("for await walks every page with the same body, page after page", async () => {
+  const { ubik, httpClient } = client(
+    jsonResponse(200, { data: [{ id: "a" }, { id: "b" }], total: 3 }),
+    jsonResponse(200, { data: [{ id: "c" }], total: 3 }),
+  );
+  const ids = [];
+  for await (const cdr of ubik
+    .cdrs()
+    .list({ resource_type: "PHONE", list_query: { limit: { nb_per_page: 2, page: 1 } } })) {
+    ids.push(cdr.id);
+  }
+  assert.deepEqual(ids, ["a", "b", "c"]);
+  const [first, second] = httpClient.requests.map(bodyOf);
+  assert.equal(first.list_query.limit.page, 1);
+  assert.equal(second.list_query.limit.page, 2);
+  assert.equal(second.resource_type, "PHONE");
+  assert.deepEqual(second.list_query.sort, first.list_query.sort);
+});
+
+test("list: a null data is an empty page", async () => {
+  const { ubik } = client(jsonResponse(200, { data: null, total: 0 }));
+  const page = await ubik.cdrs().list();
+  assert.deepEqual(page.data, []);
+  assert.equal(page.hasNextPage(), false);
+});
+
+for (const kind of ["mixdown", "channel"]) {
+  const getLink = kind === "mixdown" ? "getMixdownFileLink" : "getChannelFileLink";
+  const download = kind === "mixdown" ? "downloadMixdownFile" : "downloadChannelFile";
+
+  test(`${getLink} sends GET /api/v1/cdr/{id}/recording/dl/${kind}/{file_id}?org_id=`, async () => {
+    const link = { download_url: "https://storage.test/f?sig=1" };
+    const { ubik, httpClient, authClient } = client(jsonResponse(200, link));
+    assert.deepEqual(await ubik.recordings()[getLink]("c 1", "f/1"), link);
+    const [request] = httpClient.requests;
+    assert.equal(request.method, "GET");
+    assert.equal(
+      request.url,
+      `https://api.test/api/v1/cdr/c%201/recording/dl/${kind}/f%2F1?org_id=org-1`,
+    );
+    assert.deepEqual(authClient.calls, [SCOPES]);
+  });
+
+  test(`${download} gets a new link, then the file without the token`, async () => {
+    const { ubik, httpClient } = client(
+      jsonResponse(200, { download_url: "https://storage.test/f?sig=1" }),
+      response(200, "audio bytes"),
+    );
+    const stream = await ubik.recordings()[download]("c1", "f1");
+    assert.equal(await readAll(stream), "audio bytes");
+    const [, file] = httpClient.requests;
+    assert.equal(file.url, "https://storage.test/f?sig=1");
+    assert.equal(file.headers.Authorization, undefined);
+    assert.equal(file.headers["UBIK-Req-Id"], undefined);
+  });
+}
+
+for (const state of ["IN_PROGRESS", "RECORDING_COMPLETE"]) {
+  test(`409 "recording is ${state}" is a RecordingNotReadyError`, async () => {
+    const { ubik, httpClient } = client(response(409, `recording is ${state}\n`));
+    const error = await ubik
+      .recordings()
+      .getMixdownFileLink("c1", "f1")
+      .catch((e) => e);
+    assert.ok(error instanceof RecordingNotReadyError);
+    assert.ok(error instanceof UBIKError);
+    assert.equal(error.statusCode, 409);
+    assert.equal(error.state, state);
+    assert.equal(error.requestId, httpClient.requests[0].headers["UBIK-Req-Id"]);
+  });
+}
+
+for (const state of ["FAILED_TOO_MANY_RETRIES", "EXPIRED"]) {
+  test(`409 "recording is ${state}" is a RecordingUnavailableError`, async () => {
+    const { ubik } = client(response(409, `recording is ${state}`));
+    const error = await ubik
+      .recordings()
+      .getChannelFileLink("c1", "f1")
+      .catch((e) => e);
+    assert.ok(error instanceof RecordingUnavailableError);
+    assert.equal(error.statusCode, 409);
+    assert.equal(error.state, state);
+  });
+}
+
+test("any other 409 stays a plain UBIKError", async () => {
+  for (const body of ["recording is SOMETHING_NEW", "conflict"]) {
+    const { ubik } = client(response(409, body));
+    const error = await ubik
+      .recordings()
+      .getMixdownFileLink("c1", "f1")
+      .catch((e) => e);
+    assert.equal(error.constructor, UBIKError);
+    assert.equal(error.statusCode, 409);
+  }
+});
+
+test("a download whose link answer has no download_url fails before any file request", async () => {
+  const { ubik, httpClient } = client(jsonResponse(200, { download_url: "" }));
+  await assert.rejects(ubik.recordings().downloadMixdownFile("c1", "f1"), /no download_url/);
+  assert.equal(httpClient.requests.length, 1);
+});
+
+test("a 409 on a download is the same error, and no file is requested", async () => {
+  const { ubik, httpClient } = client(response(409, "recording is IN_PROGRESS"));
+  await assert.rejects(ubik.recordings().downloadChannelFile("c1", "f1"), RecordingNotReadyError);
+  assert.equal(httpClient.requests.length, 1);
+});
+
+test("empty ids are refused before any call", async () => {
+  const { ubik, httpClient } = client();
+  await assert.rejects(ubik.recordings().getMixdownFileLink("", "f1"), /cdrId is required/);
+  await assert.rejects(ubik.recordings().getChannelFileLink("c1", ""), /fileId is required/);
+  assert.equal(httpClient.requests.length, 0);
+});
+
+test('"." and ".." ids are refused before any call: they would change the path', async () => {
+  const { ubik, httpClient } = client();
+  for (const id of [".", ".."]) {
+    await assert.rejects(ubik.cdrs().get(id), /id can't be/);
+    await assert.rejects(ubik.recordings().getMixdownFileLink(id, "f1"), /cdrId can't be/);
+    await assert.rejects(ubik.recordings().getChannelFileLink("c1", id), /fileId can't be/);
+  }
+  assert.equal(httpClient.requests.length, 0);
+  // A dot inside an id is sent, encoded as a normal character.
+  const ok = client(jsonResponse(200, { id: "a.b" }));
+  await ok.ubik.cdrs().get("a.b");
+  assert.equal(ok.httpClient.requests[0].url, "https://api.test/api/v1/cdr/a.b?org_id=org-1");
+});

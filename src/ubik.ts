@@ -16,6 +16,8 @@
 
 import { ApiKeyCredentials } from "./api-key-credentials.js";
 import type { AuthClient } from "./auth-client.js";
+import { Cdrs } from "./cdr/cdrs.js";
+import { Recordings } from "./cdr/recordings.js";
 import { FetchHttpClient, type HttpClient } from "./http-client.js";
 import { AccessTokenRefresher } from "./internal/access-token-refresher.js";
 import { nodeProcess } from "./internal/runtime.js";
@@ -102,6 +104,16 @@ export class UBIK {
         userAgent,
       }),
     );
+  }
+
+  /** The organization's call history (CDRs). */
+  cdrs(): Cdrs {
+    return new Cdrs(transportOf(this));
+  }
+
+  /** The files of the CDRs' recordings. */
+  recordings(): Recordings {
+    return new Recordings(transportOf(this));
   }
 
   /**

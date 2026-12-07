@@ -1,0 +1,60 @@
+// Compiled by test/cdr-types.test.mjs against the built package: what an app
+// writes with the CDR types. A line marked @ts-expect-error must fail.
+import {
+  type CDRDetail,
+  type Direction,
+  type ListCDRRequest,
+  phoneSnapshot,
+  type TimelineResource,
+  type UBIK,
+} from "ubik";
+
+export async function app(ubik: UBIK): Promise<string> {
+  const cdr: CDRDetail = await ubik.cdrs().get("id");
+  // A value this library doesn't know yet is still a Direction.
+  const later: Direction = "SOMETHING_NEW";
+  const known: Direction = "INBOUND_PSTN";
+
+  // An exhaustive switch needs a default for the values to come.
+  function label(direction: Direction): string {
+    switch (direction) {
+      case "INBOUND_PSTN":
+        return "in";
+      default: {
+        // @ts-expect-error: a Direction can be a value this library doesn't know
+        const never: never = direction;
+        return never;
+      }
+    }
+  }
+
+  const request: ListCDRRequest = {
+    resource_type: "EXTENSION",
+    list_query: {
+      filter: { operation_list: [{ field_name: "direction", operator: "=", values: ["x"] }] },
+    },
+  };
+  const bad: ListCDRRequest = {
+    // @ts-expect-error: the list filters on the API's fields only
+    list_query: { filter: { operation_list: [{ field_name: "src", operator: "=", values: [] }] } },
+  };
+  const badSort: ListCDRRequest = {
+    // @ts-expect-error: CDRs are sorted by the call's start time only
+    list_query: { sort: { field_name: "direction", is_ascending: true } },
+  };
+
+  const resource: TimelineResource | undefined = cdr.timeline[0]?.resource;
+  const phone = resource === undefined ? undefined : phoneSnapshot(resource);
+  const description: string | undefined = phone?.description;
+  const extra: unknown = phone?.not_in_the_file;
+
+  for await (const item of ubik.cdrs().list(request)) {
+    const id: string = item.id;
+    void id;
+  }
+  const stream: ReadableStream<Uint8Array> = await ubik
+    .recordings()
+    .downloadMixdownFile("cdr", "file");
+  void [later, known, bad, badSort, extra, stream];
+  return `${label(cdr.direction)} ${description ?? ""}`;
+}

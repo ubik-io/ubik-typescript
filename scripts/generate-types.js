@@ -1,0 +1,350 @@
+// Writes the API types of each module from the pinned OpenAPI files in
+// test/openapi/. The generated files are committed: `npm run generate` after a
+// change to an OpenAPI file, then review the diff. `--check` writes nothing and
+// fails when a generated file isn't what the OpenAPI file gives (CI runs it).
+import { execFileSync } from "node:child_process";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+
+const root = new URL("..", import.meta.url);
+
+const LICENSE = `/*
+ * Copyright 2026 UBIK inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+`;
+
+/**
+ * One entry per module.
+ * - skip: request schemas (written by hand on the core's list types) and the
+ *   list answer (the module turns it into pages).
+ * - enums: the name of each enum, by "Schema.field" (the OpenAPI file has
+ *   them inline). Names are the Java library's; CDRFieldName (Java has none)
+ *   is the file's Operation.field_name for this list. A response enum is
+ *   open: new values can come. A request enum is closed: the API refuses
+ *   other values. `core` names a type of src/list.ts that already has the
+ *   enum's values: checked against it, not written.
+ * Any schema shape this script can't type exactly stops it.
+ * - snapshots: which snapshot shape each resource type has. The OpenAPI file
+ *   says it only in prose (TimelineResource.snapshot's description).
+ */
+const MODULES = [
+  {
+    openapi: "test/openapi/call-history.yaml",
+    types: "src/cdr/types.ts",
+    snapshotHelpers: "src/cdr/snapshots.ts",
+    skip: ["ListCDRRequest", "ListQuery", "Operation", "ListCDRResponse"],
+    enums: {
+      "Operation.field_name": { name: "CDRFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "CDRItem.direction": { name: "Direction" },
+      "CDRDetail.direction": { name: "Direction" },
+      "CDRItem.answered_by": { name: "AnsweredBy" },
+      "CDRDetail.answered_by": { name: "AnsweredBy" },
+      "CDRDetail.hangup_by": { name: "HangupBy" },
+      "LinkItem.kind": { name: "LinkKind" },
+      "LinkItem.relation": { name: "LinkRelation" },
+      "ResourceRef.resource_type": { name: "ResourceType" },
+      "RecordingItem.state": { name: "RecordingState" },
+      "RecordingChannel.side": { name: "Side" },
+    },
+    snapshots: {
+      schema: "TimelineResource",
+      field: "snapshot",
+      shapes: {
+        PHONE: "PhoneSnapshot",
+        PHONE_NUMBER: "PhoneNumberSnapshot",
+        EXTENSION: "ExtensionSnapshot",
+        IVR: "IVRSnapshot",
+      },
+    },
+  },
+];
+
+const OPEN_OBJECT = "{ [key: string]: unknown }";
+
+function fail(message) {
+  throw new Error(`generate-types: ${message}`);
+}
+
+function refName(ref) {
+  const prefix = "#/components/schemas/";
+  if (!ref.startsWith(prefix)) {
+    fail(`unexpected $ref ${ref}`);
+  }
+  return ref.slice(prefix.length);
+}
+
+function comment(text, indent = "") {
+  if (typeof text !== "string" || text.trim() === "") {
+    return "";
+  }
+  const lines = text.trim().replaceAll("*/", "*\\/").split("\n");
+  return `${indent}/**\n${lines.map((line) => `${indent} *${line === "" ? "" : ` ${line}`}`).join("\n")}\n${indent} */\n`;
+}
+
+function isNullable(schema) {
+  return schema.nullable === true;
+}
+
+function generate(module) {
+  const document = parse(readFileSync(new URL(module.openapi, root), "utf8"));
+  const schemas = document.components?.schemas ?? fail("no components.schemas");
+  const enums = new Map(); // name → {values, request, description}
+  const used = new Set();
+
+  const typeOf = (schema, where) => {
+    if (schema.const !== undefined) {
+      fail(`${where}: const isn't handled`);
+    }
+    let type;
+    if (schema.$ref !== undefined) {
+      type = refName(schema.$ref);
+    } else if (schema.allOf !== undefined) {
+      if (schema.allOf.length !== 1 || schema.allOf[0].$ref === undefined) {
+        fail(`${where}: only allOf with one $ref is handled`);
+      }
+      type = refName(schema.allOf[0].$ref);
+    } else if (schema.anyOf !== undefined || schema.oneOf !== undefined) {
+      const snapshots = module.snapshots;
+      if (where !== `${snapshots?.schema}.${snapshots?.field}`) {
+        fail(`${where}: anyOf/oneOf is only handled for the snapshot field`);
+      }
+      type = OPEN_OBJECT;
+    } else if (schema.enum !== undefined) {
+      const entry = module.enums[where] ?? fail(`${where}: enum without a name in MODULES`);
+      used.add(where);
+      if (!schema.enum.every((value) => typeof value === "string")) {
+        fail(`${where}: only string enum values are handled`);
+      }
+      const values = schema.enum;
+      if (entry.core !== undefined) {
+        if (!inSkipped) {
+          fail(`${where}: a core enum is only handled in a skipped schema`);
+        }
+        const core = coreValues(entry.core);
+        if (core.slice().sort().join("|") !== values.slice().sort().join("|")) {
+          fail(`${where}: the file's ${values.join(" ")} aren't src/list.ts's ${entry.core}`);
+        }
+        return entry.core;
+      }
+      const known = enums.get(entry.name);
+      if (known !== undefined && known.values.join("|") !== values.join("|")) {
+        fail(`${where}: ${entry.name} has other values elsewhere`);
+      }
+      enums.set(entry.name, { values, request: entry.request === true });
+      type = entry.name;
+    } else {
+      switch (schema.type) {
+        case "string":
+          type = "string";
+          break;
+        case "integer":
+        case "number":
+          type = "number";
+          break;
+        case "boolean":
+          type = "boolean";
+          break;
+        case "array": {
+          const item = typeOf(schema.items ?? fail(`${where}: array without items`), `${where}[]`);
+          type = /[ |]/.test(item) && item !== OPEN_OBJECT ? `(${item})[]` : `${item}[]`;
+          break;
+        }
+        case "object":
+          if (![undefined, true, false].includes(schema.additionalProperties)) {
+            fail(`${where}: additionalProperties as a schema isn't handled`);
+          }
+          type =
+            schema.properties === undefined
+              ? OPEN_OBJECT
+              : `{\n${members(schema, where, "    ").join("")}  }`;
+          break;
+        default:
+          fail(`${where}: unknown type ${JSON.stringify(schema.type)}`);
+      }
+    }
+    return isNullable(schema) ? `${type} | null` : type;
+  };
+
+  /** The fields of an object schema, one declaration each. */
+  const members = (schema, where, indent) => {
+    const required = new Set(schema.required ?? []);
+    const list = Object.entries(schema.properties ?? {}).map(([field, property]) => {
+      const description = property.description ?? schemaDescription(schemas, property);
+      const optional = required.has(field) ? "" : "?";
+      return `${comment(description, indent)}${indent}${field}${optional}: ${typeOf(property, `${where}.${field}`)};\n`;
+    });
+    if (schema.additionalProperties === true) {
+      list.push(`${indent}/** Other fields can appear. */\n${indent}[key: string]: unknown;\n`);
+    }
+    return list;
+  };
+
+  let inSkipped = false;
+  const declarations = [];
+  for (const [name, schema] of Object.entries(schemas)) {
+    if (module.skip.includes(name)) {
+      // Not written (typed by hand), but every enum in it, at any depth, is checked.
+      inSkipped = true;
+      typeOf(schema, name);
+      inSkipped = false;
+      continue;
+    }
+    if (schema.type === "string") {
+      if (schema.enum !== undefined) {
+        fail(`${name}: a named enum schema isn't handled`);
+      }
+      declarations.push(`${comment(schema.description)}export type ${name} = string;\n`);
+      continue;
+    }
+    if (schema.type !== "object") {
+      fail(`${name}: type ${schema.type} not handled`);
+    }
+    if (![undefined, true, false].includes(schema.additionalProperties)) {
+      fail(`${name}: additionalProperties as a schema isn't handled`);
+    }
+    declarations.push(
+      `${comment(schema.description)}export interface ${name} {\n${members(schema, name, "  ").join("")}}\n`,
+    );
+  }
+
+  for (const where of Object.keys(module.enums)) {
+    if (!used.has(where)) {
+      fail(`${where} is in MODULES but isn't an enum in ${module.openapi}`);
+    }
+  }
+
+  const enumDeclarations = [...enums].map(([name, { values, request }]) => {
+    const union = values.map((value) => JSON.stringify(value)).join(" | ");
+    return request
+      ? `/** The values the API accepts. */\nexport type ${name} = ${union};\n`
+      : `/** The values known to this library; new values can come, as they are. */\nexport type ${name} = ${union} | (string & {});\n`;
+  });
+
+  const header = `${LICENSE}\n// Generated by scripts/generate-types.js from ${module.openapi}. Do not edit:\n// change the OpenAPI file, then run \`npm run generate\`.\n\n`;
+  const outputs = [
+    { path: module.types, text: header + [...enumDeclarations, ...declarations].join("\n") },
+  ];
+  if (module.snapshotHelpers !== undefined) {
+    outputs.push({
+      path: module.snapshotHelpers,
+      text: header + snapshotHelpers(module, schemas),
+    });
+  }
+  return outputs;
+}
+
+/** The description of a field whose schema is a $ref or allOf: the target's. */
+function schemaDescription(schemas, property) {
+  const ref = property.$ref ?? property.allOf?.[0]?.$ref;
+  return ref === undefined ? undefined : schemas[refName(ref)]?.description;
+}
+
+function snapshotHelpers(module, schemas) {
+  const { schema, field, shapes } = module.snapshots;
+  const property = schemas[schema]?.properties?.[field] ?? fail(`no ${schema}.${field}`);
+  const listed = (property.anyOf ?? fail(`${schema}.${field} isn't an anyOf`)).map((s) =>
+    refName(s.$ref),
+  );
+  const mapped = Object.values(shapes);
+  if (listed.slice().sort().join() !== mapped.slice().sort().join()) {
+    fail(`${schema}.${field} lists ${listed.join(", ")}; MODULES maps ${mapped.join(", ")}`);
+  }
+  const imports = [...mapped, schema].sort();
+  const functions = Object.entries(shapes).map(([type, shape]) => {
+    const fn = shape.charAt(0).toLowerCase() + shape.slice(1);
+    const name = fn.replace(/^iVR/, "ivr");
+    return `/**
+ * The ${type} resource as it was during the call: set when its type is ${type},
+ * undefined otherwise.
+ */
+export function ${name}(resource: ${schema}): ${shape} | undefined {
+  return resource.type === ${JSON.stringify(type)} ? objectOf(resource.${field}) as ${shape} | undefined : undefined;
+}
+`;
+  });
+  return `import type { ${imports.join(", ")} } from "./types.js";
+
+${functions.join("\n")}
+function objectOf(value: unknown): object | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : undefined;
+}
+`;
+}
+
+function format(path, text) {
+  const biome = fileURLToPath(new URL("node_modules/@biomejs/biome/bin/biome", root));
+  return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${path}`], {
+    cwd: fileURLToPath(root),
+    input: text,
+    encoding: "utf8",
+  });
+}
+
+/** The values of `export type <name> = "a" | "b";` in src/list.ts. */
+function coreValues(name) {
+  const source = readFileSync(new URL("src/list.ts", root), "utf8");
+  const match = new RegExp(`export type ${name} =\\s*([^;]+);`).exec(source);
+  if (match === null) {
+    fail(`no type ${name} in src/list.ts`);
+  }
+  return match[1]
+    .split("|")
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .map((part) => JSON.parse(part));
+}
+
+export { generate, MODULES };
+
+// Run, not imported (tests import generate). Real paths: a symlinked path
+// must still run.
+if (
+  process.argv[1] !== undefined &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  main();
+}
+
+function main() {
+  const check = process.argv.includes("--check");
+  let stale = 0;
+  for (const module of MODULES) {
+    for (const { path, text } of generate(module)) {
+      const formatted = format(path, text);
+      const file = new URL(path, root);
+      if (check) {
+        let current = "";
+        try {
+          current = readFileSync(file, "utf8");
+        } catch {}
+        if (current !== formatted) {
+          console.error(`${path} isn't what ${module.openapi} gives: run npm run generate`);
+          stale++;
+        }
+      } else {
+        writeFileSync(file, formatted);
+        console.log(`wrote ${path}`);
+      }
+    }
+  }
+  if (stale > 0) {
+    process.exit(1);
+  }
+  if (check) {
+    console.log("generated files are up to date");
+  }
+}
