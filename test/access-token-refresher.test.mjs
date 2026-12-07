@@ -2,7 +2,7 @@
 // about to expire.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ApiKeyCredentials } from "ubik";
+import { ApiKeyCredentials } from "@ubik-io/ubik";
 import { AccessTokenRefresher } from "../dist/esm/internal/access-token-refresher.js";
 import {
   decodeJwt,

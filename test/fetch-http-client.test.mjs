@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
-import { UBIK } from "ubik";
+import { UBIK } from "@ubik-io/ubik";
 
 let server;
 let base;

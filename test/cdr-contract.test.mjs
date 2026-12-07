@@ -5,8 +5,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import {
+  extensionSnapshot,
+  ivrSnapshot,
+  phoneNumberSnapshot,
+  phoneSnapshot,
+  UBIK,
+} from "@ubik-io/ubik";
 import Ajv from "ajv";
-import { extensionSnapshot, ivrSnapshot, phoneNumberSnapshot, phoneSnapshot, UBIK } from "ubik";
 import { parse } from "yaml";
 import { FakeAuthClient, FakeHttpClient, jsonResponse } from "./helpers.mjs";
 
