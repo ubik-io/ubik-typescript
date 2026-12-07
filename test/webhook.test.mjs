@@ -185,3 +185,54 @@ test("contract: the file's event example matches CDRAddEvent, with WebhookEvent'
     .sort();
   assert.deepEqual(headers, ["webhook-id", "webhook-signature", "webhook-timestamp"]);
 });
+
+test("bytes from another realm (vm, Jest) and a view inside a larger buffer verify", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const foreign = runInNewContext("new Uint8Array(n)", { n: vector.body.length });
+  foreign.set(new TextEncoder().encode(vector.body));
+  assert.equal(foreign instanceof Uint8Array, false);
+  await verifier().verify(foreign, headersOf());
+
+  const padded = Buffer.from(`xxxx${vector.body}yyyy`);
+  await verifier().verify(padded.subarray(4, 4 + vector.body.length), headersOf());
+});
+
+test("headers from any object with get(): another Headers class, a Map", async () => {
+  class OtherHeaders {
+    #values;
+    constructor(values) {
+      this.#values = new Map(Object.entries(values));
+    }
+    get(name) {
+      return this.#values.get(name.toLowerCase()) ?? null;
+    }
+  }
+  await verifier().verify(vector.body, new OtherHeaders(headersOf()));
+  await verifier().verify(vector.body, new Map(Object.entries(headersOf())));
+});
+
+test("a repeated signature header, joined with ', ' by fetch, verifies in either order", async () => {
+  for (const order of [
+    ["v1,AAAA", vector["webhook-signature"]],
+    [vector["webhook-signature"], "v1,AAAA"],
+  ]) {
+    const headers = new Headers(headersOf());
+    headers.delete("webhook-signature");
+    for (const value of order) headers.append("webhook-signature", value);
+    assert.match(headers.get("webhook-signature"), /, /);
+    await verifier().verify(vector.body, headers);
+  }
+});
+
+test("a truncated or extended real signature is refused", async () => {
+  const real = Buffer.from(vector["webhook-signature"].slice(3), "base64");
+  for (const bytes of [real.subarray(0, 31), Buffer.concat([real, Buffer.from([0])])]) {
+    await refused(
+      verifier().verify(
+        vector.body,
+        headersOf({ "webhook-signature": `v1,${bytes.toString("base64")}` }),
+      ),
+      /No signature matches/,
+    );
+  }
+});

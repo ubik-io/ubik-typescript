@@ -21,8 +21,13 @@ import { WebhookVerificationError } from "./webhook-verification-error.js";
 const SECRET_PREFIX = "whsec_";
 const SIGNATURE_PREFIX = "v1,";
 
-/** Request headers: a fetch Headers, or a plain object such as Node's req.headers. */
-export type WebhookHeaders = Headers | Record<string, string | string[] | undefined>;
+/**
+ * Request headers: anything with get(name), such as a fetch Headers, or a
+ * plain object such as Node's req.headers.
+ */
+export type WebhookHeaders =
+  | { get(name: string): string | null | undefined }
+  | Record<string, string | string[] | undefined>;
 
 /**
  * Checks that a webhook request comes from UBIK, as Standard Webhooks
@@ -58,7 +63,7 @@ export class WebhookVerifier {
    *
    * @throws Error when the secret isn't whsec_ then base64
    */
-  static fromSecret(secret: string): WebhookVerifier {
+  static fromSecret(secret: string | undefined): WebhookVerifier {
     if (typeof secret !== "string" || secret === "") {
       throw new Error("The webhook secret is required");
     }
@@ -98,7 +103,7 @@ export class WebhookVerifier {
     if (signatures === undefined || signatures === "") {
       throw new WebhookVerificationError("webhook-signature is missing");
     }
-    if (typeof body !== "string" && !(body instanceof Uint8Array)) {
+    if (typeof body !== "string" && !isBytes(body)) {
       throw new WebhookVerificationError(
         "The body is missing: pass the raw body, as text or bytes",
       );
@@ -110,7 +115,10 @@ export class WebhookVerifier {
       );
     }
 
-    const bodyBytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
+    const bodyBytes =
+      typeof body === "string"
+        ? new TextEncoder().encode(body)
+        : new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
     const prefix = new TextEncoder().encode(`${id}.${timestamp}.`);
     const content = new Uint8Array(prefix.length + bodyBytes.length);
     content.set(prefix);
@@ -118,7 +126,9 @@ export class WebhookVerifier {
     const expected = new Uint8Array(await crypto.subtle.sign("HMAC", await this.#key, content));
 
     let matches = false;
-    for (const signature of signatures.split(" ")) {
+    // Space-separated; a repeated header comes joined with ", " (fetch Headers).
+    for (const token of signatures.split(" ")) {
+      const signature = token.endsWith(",") ? token.slice(0, -1) : token;
       if (!signature.startsWith(SIGNATURE_PREFIX)) {
         continue;
       }
@@ -136,7 +146,7 @@ export class WebhookVerifier {
 
     let event: unknown;
     try {
-      event = JSON.parse(typeof body === "string" ? body : new TextDecoder().decode(body));
+      event = JSON.parse(typeof body === "string" ? body : new TextDecoder().decode(bodyBytes));
     } catch (error) {
       throw new WebhookVerificationError("The body isn't a JSON event", { cause: error });
     }
@@ -155,11 +165,12 @@ export class WebhookVerifier {
 
 /** A header's value, names in any case; undefined when absent or repeated. */
 function header(headers: WebhookHeaders, name: string): string | undefined {
-  if (typeof Headers !== "undefined" && headers instanceof Headers) {
-    return headers.get(name) ?? undefined;
-  }
   if (typeof headers !== "object" || headers === null) {
     return undefined;
+  }
+  if (typeof headers.get === "function") {
+    const value = (headers as { get(name: string): unknown }).get(name);
+    return typeof value === "string" ? value : undefined;
   }
   for (const [key, value] of Object.entries(headers)) {
     if (key.toLowerCase() === name) {
@@ -170,6 +181,13 @@ function header(headers: WebhookHeaders, name: string): string | undefined {
     }
   }
   return undefined;
+}
+
+/** A Uint8Array or Buffer, also one made in another realm (vm, Jest). */
+function isBytes(value: unknown): value is Uint8Array {
+  return (
+    ArrayBuffer.isView(value) && Object.prototype.toString.call(value) === "[object Uint8Array]"
+  );
 }
 
 /** Compares every byte whatever the content, so the time taken tells nothing about the expected value. */

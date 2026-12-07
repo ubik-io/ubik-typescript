@@ -7,7 +7,10 @@ import {
   phoneSnapshot,
   type TimelineResource,
   type UBIK,
+  WebhookVerifier,
 } from "@ubik-io/ubik";
+
+declare const process: { env: Record<string, string | undefined> };
 
 export async function app(ubik: UBIK): Promise<string> {
   const cdr: CDRDetail = await ubik.cdrs().get("id");
@@ -55,6 +58,8 @@ export async function app(ubik: UBIK): Promise<string> {
   const stream: ReadableStream<Uint8Array> = await ubik
     .recordings()
     .downloadMixdownFile("cdr", "file");
-  void [later, known, bad, badSort, extra, stream];
+  // The README's webhook line compiles as written.
+  const verifier = WebhookVerifier.fromSecret(process.env.UBIK_WEBHOOK_SECRET);
+  void [later, known, bad, badSort, extra, stream, verifier];
   return `${label(cdr.direction)} ${description ?? ""}`;
 }
