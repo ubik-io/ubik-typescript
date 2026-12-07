@@ -142,7 +142,7 @@ test("the list body with every option matches ListCDRRequest", async () => {
       filter: {
         operation_list: [{ field_name: "direction", operator: "=", values: ["INBOUND_PSTN"] }],
       },
-      sort: { field_name: "resource_id", is_ascending: true },
+      sort: { field_name: "start_timestamp_milli", is_ascending: true },
       limit: { nb_per_page: 20, page: 2 },
     },
   });

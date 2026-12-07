@@ -109,7 +109,7 @@ page.hasNextPage();
 await page.getNextPage();
 
 for await (const cdr of ubik.cdrs().list()) {
-  // every CDR, page after page
+  // every CDR of the list, page after page (for CDRs: in the API's time window)
 }
 ```
 
@@ -135,7 +135,7 @@ const page = await ubik.cdrs().list({
 });
 ```
 
-Without a sort, the newest calls come first. Without a lower bound on `start_timestamp_milli`, the
+CDRs are sorted by the call's start time, newest first unless `sort.is_ascending` is true. Without a lower bound on `start_timestamp_milli`, the
 API gives the 31 days before the upper bound (or now); a window is at most 93 days, and a page at
 most 100 calls.
 
@@ -146,14 +146,17 @@ import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const recording = cdr.recording_session_list[0];
-const link = await ubik.recordings().getMixdownFileLink(cdr.id, recording.mixdown_file_id); // valid 5 minutes
-const file = await ubik.recordings().downloadMixdownFile(cdr.id, recording.mixdown_file_id);
-await pipeline(Readable.fromWeb(file), createWriteStream("call.mp3"));
+const recording = cdr.recording_session_list.find((r) => r.state === "PROCESSED");
+if (recording !== undefined) {
+  const link = await ubik.recordings().getMixdownFileLink(cdr.id, recording.mixdown_file_id); // valid 5 minutes
+  const file = await ubik.recordings().downloadMixdownFile(cdr.id, recording.mixdown_file_id);
+  await pipeline(Readable.fromWeb(file), createWriteStream("call.mp3"));
+}
 ```
 
-A file that isn't ready yet is a `RecordingNotReadyError` (try again later); a recording that has no
-file and never will is a `RecordingUnavailableError`. Both have the recording's `state`.
+A recording's file ids are empty until its `state` is `PROCESSED`; an empty id is refused before any
+call. A file that isn't ready yet is a `RecordingNotReadyError` (try again later); a recording that
+has no file and never will is a `RecordingUnavailableError`. Both have the recording's `state`.
 
 A value of a known list (`direction`, `state`...) can be one this library doesn't know yet: it comes
 as the API sent it. A step's resource keeps how it was during the call in `snapshot`; read it typed

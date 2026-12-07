@@ -72,7 +72,7 @@ test("list sends resource_type, the filter, the given sort and limit", async () 
   const filter = {
     operation_list: [{ field_name: "start_timestamp_milli", operator: ">=", values: ["1"] }],
   };
-  const sort = { field_name: "direction", is_ascending: true };
+  const sort = { field_name: "start_timestamp_milli", is_ascending: true };
   await ubik.cdrs().list({
     resource_type: "EXTENSION",
     list_query: { filter, sort, limit: { nb_per_page: 10, page: 3 } },
@@ -207,4 +207,18 @@ test("empty ids are refused before any call", async () => {
   await assert.rejects(ubik.recordings().getMixdownFileLink("", "f1"), /cdrId is required/);
   await assert.rejects(ubik.recordings().getChannelFileLink("c1", ""), /fileId is required/);
   assert.equal(httpClient.requests.length, 0);
+});
+
+test('"." and ".." ids are refused before any call: they would change the path', async () => {
+  const { ubik, httpClient } = client();
+  for (const id of [".", ".."]) {
+    await assert.rejects(ubik.cdrs().get(id), /id can't be/);
+    await assert.rejects(ubik.recordings().getMixdownFileLink(id, "f1"), /cdrId can't be/);
+    await assert.rejects(ubik.recordings().getChannelFileLink("c1", id), /fileId can't be/);
+  }
+  assert.equal(httpClient.requests.length, 0);
+  // A dot inside an id is sent, encoded as a normal character.
+  const ok = client(jsonResponse(200, { id: "a.b" }));
+  await ok.ubik.cdrs().get("a.b");
+  assert.equal(ok.httpClient.requests[0].url, "https://api.test/api/v1/cdr/a.b?org_id=org-1");
 });

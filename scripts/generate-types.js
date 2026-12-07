@@ -4,6 +4,7 @@
 // fails when a generated file isn't what the OpenAPI file gives (CI runs it).
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 const root = new URL("..", import.meta.url);
@@ -30,8 +31,12 @@ const LICENSE = `/*
  * - skip: request schemas (written by hand on the core's list types) and the
  *   list answer (the module turns it into pages).
  * - enums: the name of each enum, by "Schema.field" (the OpenAPI file has
- *   them inline). Names are the Java library's. A response enum is open: new
- *   values can come. A request enum is closed: the API refuses other values.
+ *   them inline). Names are the Java library's; CDRFieldName (Java has none)
+ *   is the file's Operation.field_name for this list. A response enum is
+ *   open: new values can come. A request enum is closed: the API refuses
+ *   other values. `core` lists an enum's values already typed in src/list.ts:
+ *   checked, not written.
+ * Any schema shape this script can't type exactly stops it.
  * - snapshots: which snapshot shape each resource type has. The OpenAPI file
  *   says it only in prose (TimelineResource.snapshot's description).
  */
@@ -43,6 +48,7 @@ const MODULES = [
     skip: ["ListCDRRequest", "ListQuery", "Operation", "ListCDRResponse"],
     enums: {
       "Operation.field_name": { name: "CDRFieldName", request: true },
+      "Operation.operator": { core: ["=", "!=", ">", ">=", "<", "<="] },
       "CDRItem.direction": { name: "Direction" },
       "CDRDetail.direction": { name: "Direction" },
       "CDRItem.answered_by": { name: "AnsweredBy" },
@@ -109,10 +115,20 @@ function generate(module) {
       }
       type = refName(schema.allOf[0].$ref);
     } else if (schema.anyOf !== undefined || schema.oneOf !== undefined) {
+      const snapshots = module.snapshots;
+      if (where !== `${snapshots?.schema}.${snapshots?.field}`) {
+        fail(`${where}: anyOf/oneOf is only handled for the snapshot field`);
+      }
       type = OPEN_OBJECT;
     } else if (schema.enum !== undefined) {
       const entry = module.enums[where] ?? fail(`${where}: enum without a name in MODULES`);
       used.add(where);
+      if (entry.core !== undefined) {
+        if (entry.core.join("|") !== schema.enum.map(String).join("|")) {
+          fail(`${where}: the file's values ${schema.enum.join(", ")} aren't src/list.ts's`);
+        }
+        return "string";
+      }
       const values = schema.enum.map(String);
       const known = enums.get(entry.name);
       if (known !== undefined && known.values.join("|") !== values.join("|")) {
@@ -138,6 +154,9 @@ function generate(module) {
           break;
         }
         case "object":
+          if (![undefined, true, false].includes(schema.additionalProperties)) {
+            fail(`${where}: additionalProperties as a schema isn't handled`);
+          }
           type =
             schema.properties === undefined
               ? OPEN_OBJECT
@@ -168,18 +187,24 @@ function generate(module) {
   for (const [name, schema] of Object.entries(schemas)) {
     if (module.skip.includes(name)) {
       for (const [field, property] of Object.entries(schema.properties ?? {})) {
-        if (property.enum !== undefined && module.enums[`${name}.${field}`] !== undefined) {
+        if (property.enum !== undefined) {
           typeOf(property, `${name}.${field}`);
         }
       }
       continue;
     }
     if (schema.type === "string") {
+      if (schema.enum !== undefined) {
+        fail(`${name}: a named enum schema isn't handled`);
+      }
       declarations.push(`${comment(schema.description)}export type ${name} = string;\n`);
       continue;
     }
     if (schema.type !== "object") {
       fail(`${name}: type ${schema.type} not handled`);
+    }
+    if (![undefined, true, false].includes(schema.additionalProperties)) {
+      fail(`${name}: additionalProperties as a schema isn't handled`);
     }
     declarations.push(
       `${comment(schema.description)}export interface ${name} {\n${members(schema, name, "  ").join("")}}\n`,
@@ -251,9 +276,9 @@ function objectOf(value: unknown): object | undefined {
 }
 
 function format(path, text) {
-  const biome = new URL("node_modules/@biomejs/biome/bin/biome", root).pathname;
+  const biome = fileURLToPath(new URL("node_modules/@biomejs/biome/bin/biome", root));
   return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${path}`], {
-    cwd: new URL(".", root).pathname,
+    cwd: fileURLToPath(root),
     input: text,
     encoding: "utf8",
   });

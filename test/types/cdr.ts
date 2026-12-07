@@ -38,6 +38,10 @@ export async function app(ubik: UBIK): Promise<string> {
     // @ts-expect-error: the list filters on the API's fields only
     list_query: { filter: { operation_list: [{ field_name: "src", operator: "=", values: [] }] } },
   };
+  const badSort: ListCDRRequest = {
+    // @ts-expect-error: CDRs are sorted by the call's start time only
+    list_query: { sort: { field_name: "direction", is_ascending: true } },
+  };
 
   const resource: TimelineResource | undefined = cdr.timeline[0]?.resource;
   const phone = resource === undefined ? undefined : phoneSnapshot(resource);
@@ -51,6 +55,6 @@ export async function app(ubik: UBIK): Promise<string> {
   const stream: ReadableStream<Uint8Array> = await ubik
     .recordings()
     .downloadMixdownFile("cdr", "file");
-  void [later, known, bad, extra, stream];
+  void [later, known, bad, badSort, extra, stream];
   return `${label(cdr.direction)} ${description ?? ""}`;
 }

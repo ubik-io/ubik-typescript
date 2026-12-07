@@ -16,7 +16,7 @@
 
 import { listPages } from "../internal/pages.js";
 import type { Transport } from "../internal/transport.js";
-import type { ListQuery, PagePromise } from "../list.js";
+import type { Filter, Limit, PagePromise, Sort } from "../list.js";
 import type { CDRDetail, CDRFieldName, CDRItem } from "./types.js";
 
 /** What ubik.cdrs().list() takes. Every field is optional. */
@@ -27,11 +27,20 @@ export interface ListCDRRequest {
    */
   resource_type?: string;
   /**
-   * Filter, order and page. Without a sort, the newest CDRs come first.
-   * Without a lower bound on start_timestamp_milli, the API gives the 31 days
-   * before the upper bound (or now); a window is at most 93 days.
+   * Filter, order and page. Without a lower bound on start_timestamp_milli,
+   * the API gives the 31 days before the upper bound (or now); a window is at
+   * most 93 days.
    */
-  list_query?: ListQuery<CDRFieldName>;
+  list_query?: ListCDRQuery;
+}
+
+/** The list_query of ubik.cdrs().list(). */
+export interface ListCDRQuery {
+  filter?: Filter<CDRFieldName>;
+  /** CDRs are always sorted by the call's start time. Default: newest first. */
+  sort?: Sort<"start_timestamp_milli">;
+  /** Default: 100 per page (the most), page 1. */
+  limit?: Limit;
 }
 
 interface ListCDRResponse {
@@ -44,10 +53,13 @@ export function cdrScopes(orgId: string): string[] {
   return [`login:${orgId}:rw`, `cdr:${orgId}:r`];
 }
 
-/** Path segment, encoded. */
+/** A path segment, encoded. "." and ".." would change the path: refused. */
 export function segment(value: string, name: string): string {
   if (typeof value !== "string" || value === "") {
     throw new Error(`${name} is required`);
+  }
+  if (value === "." || value === "..") {
+    throw new Error(`${name} can't be "${value}"`);
   }
   return encodeURIComponent(value);
 }
@@ -85,7 +97,7 @@ export class Cdrs {
    */
   list(request: ListCDRRequest = {}): PagePromise<CDRItem> {
     const transport = this.#transport;
-    const query: ListQuery<CDRFieldName> = {
+    const query: ListCDRQuery = {
       ...request.list_query,
       sort: request.list_query?.sort ?? {
         field_name: "start_timestamp_milli",
