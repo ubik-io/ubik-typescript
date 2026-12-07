@@ -35,7 +35,8 @@ const LICENSE = `/*
  *   is the file's Operation.field_name for this list. A response enum is
  *   open: new values can come. A request enum is closed: the API refuses
  *   other values. `core` names a type of src/list.ts that already has the
- *   enum's values: checked against it, not written.
+ *   enum's values: checked against it, not written. `plain`: typed string,
+ *   as Java types it (a version string, not a list of kinds).
  * Any schema shape this script can't type exactly stops it.
  * - snapshots: which snapshot shape each resource type has. The OpenAPI file
  *   says it only in prose (TimelineResource.snapshot's description).
@@ -69,6 +70,15 @@ const MODULES = [
         EXTENSION: "ExtensionSnapshot",
         IVR: "IVRSnapshot",
       },
+    },
+  },
+  {
+    openapi: "test/openapi/webhooks.yaml",
+    types: "src/webhook/types.ts",
+    skip: [],
+    enums: {
+      "CDRAddEvent.type": { name: "WebhookEventType" },
+      "CDRAddEvent.api_version": { plain: true },
     },
   },
 ];
@@ -130,6 +140,9 @@ function generate(module) {
         fail(`${where}: only string enum values are handled`);
       }
       const values = schema.enum;
+      if (entry.plain === true) {
+        return isNullable(schema) ? "string | null" : "string";
+      }
       if (entry.core !== undefined) {
         if (!inSkipped) {
           fail(`${where}: a core enum is only handled in a skipped schema`);

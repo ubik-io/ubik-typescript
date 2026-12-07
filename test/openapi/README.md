@@ -2,11 +2,12 @@
 
 Copies of the OpenAPI files the developer site publishes (<https://ubik.io/en/developers/>). The
 API types in `src/` are generated from them (`npm run generate`), and the tests check every request
-this library sends against them.
+this library sends, and every webhook it reads, against them.
 
 | File              | API                   | Published at                                              |
 | ----------------- | --------------------- | --------------------------------------------------------- |
 | call-history.yaml | UBIK API call history | <https://ubik.io/developers/openapi/call-history.yaml> |
+| webhooks.yaml     | UBIK webhooks         | <https://ubik.io/developers/openapi/webhooks.yaml>     |
 
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
