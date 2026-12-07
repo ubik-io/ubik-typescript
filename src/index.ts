@@ -16,7 +16,12 @@
 
 export { ApiKeyCredentials } from "./api-key-credentials.js";
 export type { AuthClient } from "./auth-client.js";
-export { Cdrs, type ListCDRQuery, type ListCDRRequest } from "./cdr/cdrs.js";
+export {
+  Cdrs,
+  type GetCDRQualityPageRequest,
+  type ListCDRQuery,
+  type ListCDRRequest,
+} from "./cdr/cdrs.js";
 export { RecordingNotReadyError, RecordingUnavailableError } from "./cdr/recording-errors.js";
 export { Recordings } from "./cdr/recordings.js";
 export {

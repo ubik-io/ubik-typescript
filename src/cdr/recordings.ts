@@ -18,12 +18,12 @@ import { UBIKError } from "../errors.js";
 import type { Transport } from "../internal/transport.js";
 import { cdrScopes, segment } from "./cdrs.js";
 import { RecordingNotReadyError, RecordingUnavailableError } from "./recording-errors.js";
-import type { RecordingDownload } from "./types.js";
+import type { Recording, RecordingDownload } from "./types.js";
 
 const RECORDING_IS = "recording is ";
 
 /**
- * The files of a CDR's recordings. Get it with ubik.recordings(). A recording
+ * A CDR's recordings and their files. Get it with ubik.recordings(). A recording
  * has a mixdown (every party in one MP3 file: RecordingItem.mixdown_file_id)
  * and one file per channel (RecordingChannel.file_id). The API key needs the
  * right "Call history: Read".
@@ -34,6 +34,23 @@ export class Recordings {
   /** Internal: use ubik.recordings(). */
   constructor(transport: Transport) {
     this.#transport = transport;
+  }
+
+  /**
+   * One recording, with its current state. When it is PROCESSED, download_url
+   * is a link to its mixdown file, valid 5 minutes. recordingSessionId is a
+   * RecordingItem.recording_session_id from ubik.cdrs().get().
+   *
+   * @throws NotFoundError when the CDR or the recording doesn't exist
+   */
+  async get(cdrId: string, recordingSessionId: string): Promise<Recording> {
+    const transport = this.#transport;
+    return transport.request<Recording>({
+      method: "GET",
+      path: `/api/v1/cdr/${segment(cdrId, "cdrId")}/recording/${segment(recordingSessionId, "recordingSessionId")}`,
+      query: { org_id: transport.orgId },
+      scopes: cdrScopes(transport.orgId),
+    });
   }
 
   /**

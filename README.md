@@ -164,6 +164,35 @@ A recording's file ids are empty until its `state` is `PROCESSED`; an empty id i
 call. A file that isn't ready yet is a `RecordingNotReadyError` (try again later); a recording that
 has no file and never will is a `RecordingUnavailableError`. Both have the recording's `state`.
 
+One recording, with its state and file ids, without the whole CDR:
+
+```ts
+const recording = await ubik.recordings().get(cdrId, recordingSessionId);
+```
+
+### Call quality
+
+The audio quality of a call, for each leg of the organization's phones, is kept 15 days:
+
+```ts
+const quality = await ubik.cdrs().getQuality(cdrId);
+if (quality.state === "AVAILABLE") {
+  for (const leg of quality.legs) {
+    leg.loss_percent; // the leg's summary
+    // Its graph, page by page (from 0 to leg.page_count - 1), in slices of bucket_milli:
+    const page = await ubik
+      .cdrs()
+      .getQualityPage(cdrId, leg.leg_id, { page: 0, bucket_milli: 1000 });
+    page.buckets; // a measure the slice couldn't take is null, not 0
+  }
+}
+```
+
+From `getQuality`, a call older than 15 days has `state` `EXPIRED`, and one without quality data
+`NONE`: both come as answers, not errors. `getQualityPage` on such a call is a `NotFoundError`. When
+the quality data can't be read, both give a `UBIKError` with `statusCode` 502: try again later. Without `page` the API gives page 0, and without `bucket_milli` slices of 250 ms
+(from 100 to 60000).
+
 A value of a known list (`direction`, `state`...) can be one this library doesn't know yet: it comes
 as the API sent it. A step's resource keeps how it was during the call in `snapshot`; read it typed
 with `phoneSnapshot(resource)`, `phoneNumberSnapshot(resource)`, `extensionSnapshot(resource)` or
