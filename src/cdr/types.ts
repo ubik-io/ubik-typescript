@@ -63,6 +63,12 @@ export type RecordingState =
 /** The values known to this library; new values can come, as they are. */
 export type Side = "CALLER" | "CALLEE" | "" | (string & {});
 
+/** The values known to this library; new values can come, as they are. */
+export type QualityState = "AVAILABLE" | "EXPIRED" | "NONE" | (string & {});
+
+/** The values known to this library; new values can come, as they are. */
+export type QualityLegSide = "CALLER" | "CALLEE" | (string & {});
+
 /**
  * One CDR, without the call's steps.
  */
@@ -550,11 +556,13 @@ export interface PhoneNumberView {
 }
 
 /**
- * Whether the call has audio quality data, shown in UBIK.
+ * Whether the call may have audio quality data, read with Call quality.
  */
 export interface QualityInfo {
   /**
-   * True when there is quality data.
+   * True when your organization's phones had audio in the call. Call
+   * quality's state says whether quality data is there: it may be
+   * EXPIRED or NONE even when this is true.
    */
   available: boolean;
   /**
@@ -608,7 +616,7 @@ export interface RecordingItem {
    */
   mixdown_duration_milli: number;
   /**
-   * The mixdown's file id when PROCESSED; empty before.
+   * The mixdown's file id (MP3) when PROCESSED; empty before.
    */
   mixdown_file_id: string;
   /**
@@ -641,7 +649,7 @@ export interface RecordingChannel {
    */
   channel_id: string;
   /**
-   * The file's id, for Channel file link.
+   * The file's id (Ogg Opus, mono, 48 kHz), for Channel file link.
    */
   file_id: string;
   /**
@@ -767,6 +775,228 @@ export interface RecordingDownload {
    * A temporary link to the file, valid 5 minutes.
    */
   download_url: string;
+}
+
+/**
+ * The audio quality of a CDR's legs on your organization's phones.
+ */
+export interface Quality {
+  /**
+   * - AVAILABLE: the legs list holds the quality of your organization's phones.
+   * - EXPIRED: the call is older than 15 days; its quality data was deleted. legs is empty.
+   * - NONE: none of your organization's phones had audio in the call, or no quality data was kept. legs is empty.
+   */
+  state: QualityState;
+  /**
+   * When the quality data is deleted, in Unix milliseconds.
+   */
+  expires_at_milli: number;
+  /**
+   * The legs of your organization's phones; empty unless state is AVAILABLE.
+   */
+  legs: QualityLeg[];
+}
+
+/**
+ * One leg of one of your organization's phones, summarized.
+ */
+export interface QualityLeg {
+  /**
+   * The leg's id, for Call quality page.
+   */
+  leg_id: string;
+  /**
+   * - CALLER: the phone placed the call.
+   * - CALLEE: the phone was called.
+   */
+  side: QualityLegSide;
+  /**
+   * The phone on the leg, as in the CDR's resources; absent when unknown.
+   */
+  resource?: LegTarget;
+  /**
+   * The audio codec's name.
+   */
+  codec_name: string;
+  /**
+   * The audio in one packet, in milliseconds.
+   */
+  ptime_milli: number;
+  /**
+   * When the leg's audio started, in Unix milliseconds.
+   */
+  start_timestamp_milli: number;
+  /**
+   * When the leg's audio ended, in Unix milliseconds.
+   */
+  end_timestamp_milli: number;
+  /**
+   * How many pages Call quality page has for this leg.
+   */
+  page_count: number;
+  /**
+   * How long one page covers, in seconds.
+   */
+  page_duration_sec: number;
+  /**
+   * False when the leg's final report never arrived.
+   */
+  complete: boolean;
+  /**
+   * The share of packets that didn't play, lost on the network or
+   * discarded before playing, in percent. Absent when the leg has no
+   * summary (see complete).
+   */
+  loss_percent?: number;
+  /**
+   * How many packets didn't play: the count behind loss_percent. A few
+   * packets lost in a long call round loss_percent to 0; this count
+   * still shows them. Absent when the leg has no summary.
+   */
+  lost_packets?: number;
+  /**
+   * The interarrival jitter (RFC 3550), in milliseconds. Absent when the leg has no summary.
+   */
+  jitter_milli?: number;
+}
+
+/**
+ * The phone on the leg, as in the CDR's resources; absent when unknown.
+ */
+export interface LegTarget {
+  /**
+   * The resource type, PHONE.
+   */
+  resource_type: string;
+  /**
+   * The phone's id.
+   */
+  resource_id: string;
+}
+
+/**
+ * One page of a leg's quality graph, cut into slices.
+ */
+export interface QualityPage {
+  /**
+   * The leg's id.
+   */
+  leg_id: string;
+  /**
+   * The page; 0 is the first.
+   */
+  page: number;
+  /**
+   * How many pages the leg has.
+   */
+  page_count: number;
+  /**
+   * When the page starts, in Unix milliseconds.
+   */
+  start_timestamp_milli: number;
+  /**
+   * When the page ends, in Unix milliseconds.
+   */
+  end_timestamp_milli: number;
+  /**
+   * The size of a slice, in milliseconds.
+   */
+  bucket_milli: number;
+  /**
+   * The page's slices, in time order.
+   */
+  buckets: QualityBucket[];
+}
+
+/**
+ * One slice of a page.
+ */
+export interface QualityBucket {
+  /**
+   * When the slice starts, in Unix milliseconds.
+   */
+  start_timestamp_milli: number;
+  /**
+   * How long UBIK held the audio in this slice, in milliseconds: the
+   * average time from a received packet's arrival to its decoding,
+   * plus the average time to send a mixed frame out. null when the
+   * slice had neither a played received packet nor a sent frame.
+   */
+  jitter_buffer_milli: number | null;
+  /**
+   * How far a received packet's arrival strayed from its timing,
+   * compared with the packet received before it, in milliseconds (0
+   * when on time): the largest in the slice, not an average. null when
+   * no received packet of the slice could be compared with the one
+   * before it (only sent audio, a new stream, a timing jump over 1
+   * second, or no earlier packet).
+   */
+  network_milli: number | null;
+  /**
+   * The packets lost in this slice.
+   */
+  lost: number;
+}
+
+/**
+ * One recording of the call, with a link to its mixdown when it is
+ * PROCESSED. A PROCESSED recording whose mixdown was just deleted is
+ * returned with state EXPIRED, without download_url, but still with
+ * its mixdown_file_id and channel_list.
+ */
+export interface Recording {
+  /**
+   * The recording's id.
+   */
+  recording_session_id: string;
+  /**
+   * When the recording started, in Unix milliseconds.
+   */
+  start_timestamp_milli: number;
+  /**
+   * When the recording stopped, in Unix milliseconds.
+   */
+  stop_timestamp_milli: number;
+  /**
+   * Why it started. Other values can appear.
+   * - AUTOMATIC: the phone records its calls automatically.
+   * - ON_DEMAND: someone pressed *70.
+   */
+  start_reason: string;
+  /**
+   * Why it stopped. Other values can appear.
+   * - ON_DEMAND: someone pressed *71.
+   * - CALL_END: the call ended.
+   */
+  stop_reason: string;
+  /**
+   * The recorded phones and their users.
+   */
+  phone_list: RecordingPhone[];
+  /**
+   * - PROCESSED: the files are ready to download.
+   * - IN_PROGRESS: still recording; read the recording again later.
+   * - RECORDING_COMPLETE: the files are being prepared; read the recording again in a few minutes.
+   * - FAILED_TOO_MANY_RETRIES: no file will be made.
+   * - EXPIRED: the files were deleted.
+   */
+  state: RecordingState;
+  /**
+   * The mixdown's duration, in milliseconds.
+   */
+  mixdown_duration_milli: number;
+  /**
+   * The mixdown's file id (MP3) when PROCESSED; empty before.
+   */
+  mixdown_file_id: string;
+  /**
+   * One channel file per party, then the music on hold; empty until PROCESSED.
+   */
+  channel_list: RecordingChannel[];
+  /**
+   * A temporary link to the mixdown (MP3), valid 5 minutes. Only when state is PROCESSED.
+   */
+  download_url?: string;
 }
 
 /**

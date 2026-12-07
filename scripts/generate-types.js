@@ -60,6 +60,9 @@ const MODULES = [
       "ResourceRef.resource_type": { name: "ResourceType" },
       "RecordingItem.state": { name: "RecordingState" },
       "RecordingChannel.side": { name: "Side" },
+      "Recording.state": { name: "RecordingState" },
+      "Quality.state": { name: "QualityState" },
+      "QualityLeg.side": { name: "QualityLegSide" },
     },
     snapshots: {
       schema: "TimelineResource",

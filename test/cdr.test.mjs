@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   NotFoundError,
+  PermissionDeniedError,
   RecordingNotReadyError,
   RecordingUnavailableError,
   UBIK,
@@ -221,4 +222,89 @@ test('"." and ".." ids are refused before any call: they would change the path',
   const ok = client(jsonResponse(200, { id: "a.b" }));
   await ok.ubik.cdrs().get("a.b");
   assert.equal(ok.httpClient.requests[0].url, "https://api.test/api/v1/cdr/a.b?org_id=org-1");
+});
+
+test("getQuality sends GET /api/v1/cdr/{id}/quality?org_id= with the CDR scopes; EXPIRED and NONE come back as states", async () => {
+  for (const state of ["AVAILABLE", "EXPIRED", "NONE", "SOMETHING_NEW"]) {
+    const quality = { state, expires_at_milli: 0, legs: [] };
+    const { ubik, httpClient, authClient } = client(jsonResponse(200, quality));
+    assert.deepEqual(await ubik.cdrs().getQuality("cdr/1"), quality);
+    const [request] = httpClient.requests;
+    assert.equal(request.method, "GET");
+    assert.equal(request.url, "https://api.test/api/v1/cdr/cdr%2F1/quality?org_id=org-1");
+    assert.equal(request.body, null);
+    assert.deepEqual(authClient.calls, [SCOPES]);
+  }
+});
+
+test("getQualityPage without a request sends only org_id: the API's defaults apply", async () => {
+  const page = { leg_id: "leg/1", page: 0, page_count: 1, buckets: [] };
+  const { ubik, httpClient, authClient } = client(jsonResponse(200, page));
+  assert.deepEqual(await ubik.cdrs().getQualityPage("cdr/1", "leg/1"), page);
+  const [request] = httpClient.requests;
+  assert.equal(request.method, "GET");
+  assert.equal(request.url, "https://api.test/api/v1/cdr/cdr%2F1/quality/leg%2F1?org_id=org-1");
+  assert.equal(request.body, null);
+  assert.deepEqual(authClient.calls, [SCOPES]);
+});
+
+test("getQualityPage sends page and bucket_milli when given, 0 included", async () => {
+  const cases = [
+    [{ page: 2, bucket_milli: 1000 }, "org_id=org-1&page=2&bucket_milli=1000"],
+    [{ page: 0 }, "org_id=org-1&page=0"],
+    [{ bucket_milli: 100 }, "org_id=org-1&bucket_milli=100"],
+    [{ page: undefined, bucket_milli: undefined }, "org_id=org-1"],
+  ];
+  for (const [request, query] of cases) {
+    const { ubik, httpClient } = client(jsonResponse(200, {}));
+    await ubik.cdrs().getQualityPage("c1", "l1", request);
+    assert.equal(httpClient.requests[0].url, `https://api.test/api/v1/cdr/c1/quality/l1?${query}`);
+  }
+});
+
+test("recordings().get sends GET /api/v1/cdr/{id}/recording/{recording_session_id}?org_id=", async () => {
+  const recording = { recording_session_id: "r/1", state: "PROCESSED", channel_list: [] };
+  const { ubik, httpClient, authClient } = client(jsonResponse(200, recording));
+  assert.deepEqual(await ubik.recordings().get("c 1", "r/1"), recording);
+  const [request] = httpClient.requests;
+  assert.equal(request.method, "GET");
+  assert.equal(request.url, "https://api.test/api/v1/cdr/c%201/recording/r%2F1?org_id=org-1");
+  assert.equal(request.body, null);
+  assert.deepEqual(authClient.calls, [SCOPES]);
+});
+
+test("the quality and recording routes: 404 is a NotFoundError, 403 a PermissionDeniedError, 400 and 502 a UBIKError", async () => {
+  const routes = [
+    (ubik) => ubik.cdrs().getQuality("c1"),
+    (ubik) => ubik.cdrs().getQualityPage("c1", "l1", { page: 9 }),
+    (ubik) => ubik.recordings().get("c1", "r1"),
+  ];
+  for (const call of routes) {
+    for (const [status, body, type] of [
+      [404, "cdr not found", NotFoundError],
+      [403, "", PermissionDeniedError],
+      [400, "invalid bucket_milli", UBIKError],
+      [502, "", UBIKError],
+    ]) {
+      const { ubik } = client(response(status, body));
+      const error = await call(ubik).catch((e) => e);
+      assert.ok(error instanceof type, `${status}: ${error}`);
+      assert.equal(error.statusCode, status);
+    }
+  }
+});
+
+test("the quality and recording routes refuse empty, '.' and '..' ids before any call", async () => {
+  const { ubik, httpClient } = client();
+  for (const bad of ["", ".", ".."]) {
+    await assert.rejects(ubik.cdrs().getQuality(bad), /id (is required|can't be)/);
+    await assert.rejects(ubik.cdrs().getQualityPage(bad, "l1"), /^Error: id /);
+    await assert.rejects(ubik.cdrs().getQualityPage("c1", bad), /legId (is required|can't be)/);
+    await assert.rejects(ubik.recordings().get(bad, "r1"), /cdrId (is required|can't be)/);
+    await assert.rejects(
+      ubik.recordings().get("c1", bad),
+      /recordingSessionId (is required|can't be)/,
+    );
+  }
+  assert.equal(httpClient.requests.length, 0);
 });

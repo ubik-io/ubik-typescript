@@ -85,6 +85,15 @@ function operationOf(request) {
 const calls = [
   ["POST /api/v1/cdr/list", (ubik) => ubik.cdrs().list()],
   ["GET /api/v1/cdr/{id}", (ubik) => ubik.cdrs().get("cdr-1")],
+  ["GET /api/v1/cdr/{id}/quality", (ubik) => ubik.cdrs().getQuality("cdr-1")],
+  [
+    "GET /api/v1/cdr/{id}/quality/{leg_id}",
+    (ubik) => ubik.cdrs().getQualityPage("cdr-1", "leg-1", { page: 1, bucket_milli: 1000 }),
+  ],
+  [
+    "GET /api/v1/cdr/{id}/recording/{recording_session_id}",
+    (ubik) => ubik.recordings().get("cdr-1", "rec-1"),
+  ],
   [
     "GET /api/v1/cdr/{id}/recording/dl/mixdown/{file_id}",
     (ubik) => ubik.recordings().getMixdownFileLink("cdr-1", "file-1"),
@@ -138,6 +147,28 @@ for (const [key, call] of calls) {
     }
   });
 }
+
+test("GetCDRQualityPageRequest's docs give the file's query parameters, bounds and defaults", () => {
+  const { operation } = operations.get("GET /api/v1/cdr/{id}/quality/{leg_id}");
+  const query = parameters(operation).filter((p) => p.in === "query" && p.name !== "org_id");
+  assert.deepEqual(
+    query.map((p) => p.name),
+    ["page", "bucket_milli"],
+  );
+  assert.deepEqual(query[0].schema, { type: "integer", minimum: 0 });
+  assert.match(query[0].description, /from 0 to page_count - 1\. Default: 0\./);
+  assert.deepEqual(query[1].schema, { type: "integer", minimum: 100, maximum: 60000 });
+  assert.match(query[1].description, /from 100 to 60000\. Default: 250\./);
+  // Written by hand in src/cdr/cdrs.ts: its fields and their docs say the same.
+  const source = readFileSync(new URL("../src/cdr/cdrs.ts", import.meta.url), "utf8");
+  const type = source.match(/export interface GetCDRQualityPageRequest \{([^}]*)\}/)[1];
+  assert.deepEqual(
+    [...type.matchAll(/^\s*(\w+)\?: number;/gm)].map((m) => m[1]),
+    ["page", "bucket_milli"],
+  );
+  assert.match(type, /from 0 to the leg's page_count - 1\. Absent: 0\./);
+  assert.match(type, /from 100 to 60000\. Absent: 250\./);
+});
 
 test("the list body with every option matches ListCDRRequest", async () => {
   const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));

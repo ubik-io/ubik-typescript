@@ -17,7 +17,18 @@
 import { listPages } from "../internal/pages.js";
 import type { Transport } from "../internal/transport.js";
 import type { Filter, Limit, PagePromise, Sort } from "../list.js";
-import type { CDRDetail, CDRFieldName, CDRItem } from "./types.js";
+import type { CDRDetail, CDRFieldName, CDRItem, Quality, QualityPage } from "./types.js";
+
+/**
+ * What ubik.cdrs().getQualityPage() takes. Every field is optional; a value
+ * is sent as given, and the API refuses one out of bounds with a 400.
+ */
+export interface GetCDRQualityPageRequest {
+  /** The page, from 0 to the leg's page_count - 1. Absent: 0. */
+  page?: number;
+  /** The size of a slice, in milliseconds, from 100 to 60000. Absent: 250. */
+  bucket_milli?: number;
+}
 
 /** What ubik.cdrs().list() takes. Every field is optional. */
 export interface ListCDRRequest {
@@ -87,6 +98,53 @@ export class Cdrs {
       method: "GET",
       path: `/api/v1/cdr/${segment(id, "id")}`,
       query: { org_id: transport.orgId },
+      scopes: cdrScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * The audio quality of a CDR: a summary of each leg of the organization's
+   * phones. state EXPIRED (older than 15 days) and NONE come back here, not as
+   * errors. Each leg's page_count says how many pages getQualityPage has.
+   *
+   * @throws NotFoundError when the CDR doesn't exist or isn't in the organization
+   * @throws UBIKError with statusCode 502 when the quality data can't be read: try again later
+   */
+  async getQuality(id: string): Promise<Quality> {
+    const transport = this.#transport;
+    return transport.request<Quality>({
+      method: "GET",
+      path: `/api/v1/cdr/${segment(id, "id")}/quality`,
+      query: { org_id: transport.orgId },
+      scopes: cdrScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * One page of a leg's quality graph, cut into slices of bucket_milli.
+   * legId is a QualityLeg.leg_id from getQuality.
+   *
+   * @throws NotFoundError when the CDR, the leg or the page doesn't exist, or
+   *   the quality data has expired
+   * @throws UBIKError with statusCode 502 when the quality data can't be read: try again later
+   */
+  async getQualityPage(
+    id: string,
+    legId: string,
+    request: GetCDRQualityPageRequest = {},
+  ): Promise<QualityPage> {
+    const transport = this.#transport;
+    const query: Record<string, string> = { org_id: transport.orgId };
+    if (request.page !== undefined) {
+      query.page = String(request.page);
+    }
+    if (request.bucket_milli !== undefined) {
+      query.bucket_milli = String(request.bucket_milli);
+    }
+    return transport.request<QualityPage>({
+      method: "GET",
+      path: `/api/v1/cdr/${segment(id, "id")}/quality/${segment(legId, "legId")}`,
+      query,
       scopes: cdrScopes(transport.orgId),
     });
   }

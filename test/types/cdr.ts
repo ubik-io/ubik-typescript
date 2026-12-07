@@ -3,8 +3,11 @@
 import {
   type CDRDetail,
   type Direction,
+  type GetCDRQualityPageRequest,
   type ListCDRRequest,
   phoneSnapshot,
+  type QualityState,
+  type Recording,
   type TimelineResource,
   type UBIK,
   WebhookVerifier,
@@ -58,8 +61,23 @@ export async function app(ubik: UBIK): Promise<string> {
   const stream: ReadableStream<Uint8Array> = await ubik
     .recordings()
     .downloadMixdownFile("cdr", "file");
+  const quality = await ubik.cdrs().getQuality(cdr.id);
+  const state: QualityState = quality.state;
+  const leg = quality.legs[0];
+  const pageRequest: GetCDRQualityPageRequest = { page: 0, bucket_milli: 1000 };
+  // @ts-expect-error: page is a number, as in the API
+  const badPage: GetCDRQualityPageRequest = { page: "0" };
+  const slices =
+    leg === undefined
+      ? []
+      : (await ubik.cdrs().getQualityPage(cdr.id, leg.leg_id, pageRequest)).buckets;
+  // A slice with no measure has null, not 0.
+  const network: number | null = slices[0]?.network_milli ?? null;
+  const recording: Recording = await ubik.recordings().get(cdr.id, "session");
+  const ready: boolean = recording.state === "PROCESSED";
+
   // The README's webhook line compiles as written.
   const verifier = WebhookVerifier.fromSecret(process.env.UBIK_WEBHOOK_SECRET);
-  void [later, known, bad, badSort, extra, stream, verifier];
+  void [later, known, bad, badSort, extra, stream, verifier, state, badPage, network, ready];
   return `${label(cdr.direction)} ${description ?? ""}`;
 }
