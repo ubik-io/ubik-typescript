@@ -248,5 +248,5 @@ test("what is parsed is what was signed, even if the caller's buffer changes mea
 test("a body whose buffer was transferred is a WebhookVerificationError", async () => {
   const bytes = new TextEncoder().encode(vector.body);
   structuredClone(bytes.buffer, { transfer: [bytes.buffer] });
-  await refused(verifier().verify(bytes, headersOf()), /can't be read|No signature matches/);
+  await refused(verifier().verify(bytes, headersOf()), /can't be read/);
 });
