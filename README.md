@@ -200,8 +200,8 @@ with `phoneSnapshot(resource)`, `phoneNumberSnapshot(resource)`, `extensionSnaps
 
 ## Extensions
 
-Reading needs only the API key's sign-in; adding, updating and removing also need the right
-"Extensions: Write".
+Reading needs no right: every API key can. Adding, updating and removing need the right
+"Extensions: Read / Write".
 
 ```ts
 const extensions = ubik.extensions();

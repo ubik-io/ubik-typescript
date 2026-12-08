@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { segment } from "../cdr/cdrs.js";
 import { listPages } from "../internal/pages.js";
+import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
 import type { ListQuery, PagePromise } from "../list.js";
 import type {
@@ -59,8 +59,8 @@ function extensionWriteScopes(orgId: string): string[] {
 
 /**
  * The organization's extensions. Get it with ubik.extensions(). Reading needs
- * the API key's login right; adding, updating and removing also need the
- * right "Extensions: Write".
+ * no right: every API key can. Adding, updating and removing need the right
+ * "Extensions: Read / Write".
  */
 export class Extensions {
   readonly #transport: Transport;
