@@ -10,5 +10,5 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "files": ["cdr.ts"]
+  "files": ["cdr.ts", "extension.ts"]
 }

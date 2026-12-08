@@ -36,7 +36,9 @@ const LICENSE = `/*
  *   open: new values can come. A request enum is closed: the API refuses
  *   other values. `core` names a type of src/list.ts that already has the
  *   enum's values: checked against it, not written. `plain`: typed string,
- *   as Java types it (a version string, not a list of kinds).
+ *   as Java types it (a version string, not a list of kinds). `allow`: values
+ *   the file lists that the named enum leaves out (Sort's "", the default
+ *   order, which a caller gets by leaving the sort out).
  * Any schema shape this script can't type exactly stops it.
  * - snapshots: which snapshot shape each resource type has. The OpenAPI file
  *   says it only in prose (TimelineResource.snapshot's description).
@@ -73,6 +75,27 @@ const MODULES = [
         EXTENSION: "ExtensionSnapshot",
         IVR: "IVRSnapshot",
       },
+    },
+  },
+  {
+    openapi: "test/openapi/extensions.yaml",
+    types: "src/extension/types.ts",
+    skip: [
+      "ListExtensionRequest",
+      "AddExtensionRequest",
+      "UpdateExtensionRequest",
+      "ListQuery",
+      "Filter",
+      "Operation",
+      "Sort",
+      "Limit",
+    ],
+    enums: {
+      "Operation.field_name": { name: "ExtensionFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "Sort.field_name": { name: "ExtensionFieldName", request: true, allow: [""] },
+      "Holiday.type": { name: "HolidayType" },
+      "ExtensionHoliday.type": { name: "HolidayType" },
     },
   },
   {
@@ -142,7 +165,12 @@ function generate(module) {
       if (!schema.enum.every((value) => typeof value === "string")) {
         fail(`${where}: only string enum values are handled`);
       }
-      const values = schema.enum;
+      const values = schema.enum.filter((value) => !(entry.allow ?? []).includes(value));
+      for (const value of entry.allow ?? []) {
+        if (!schema.enum.includes(value)) {
+          fail(`${where}: allows ${JSON.stringify(value)}, which isn't in the file`);
+        }
+      }
       if (entry.plain === true) {
         return isNullable(schema) ? "string | null" : "string";
       }
@@ -224,6 +252,12 @@ function generate(module) {
         fail(`${name}: a named enum schema isn't handled`);
       }
       declarations.push(`${comment(schema.description)}export type ${name} = string;\n`);
+      continue;
+    }
+    if (schema.type === "array") {
+      declarations.push(
+        `${comment(schema.description)}export type ${name} = ${typeOf(schema, name)};\n`,
+      );
       continue;
     }
     if (schema.type !== "object") {

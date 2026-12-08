@@ -198,6 +198,41 @@ as the API sent it. A step's resource keeps how it was during the call in `snaps
 with `phoneSnapshot(resource)`, `phoneNumberSnapshot(resource)`, `extensionSnapshot(resource)` or
 `ivrSnapshot(resource)`, which give `undefined` for a resource of another type.
 
+## Extensions
+
+Reading needs only the API key's sign-in; adding, updating and removing also need the right
+"Extensions: Write".
+
+```ts
+const extensions = ubik.extensions();
+
+const found = await extensions.search("Reception"); // the first 100 matches, and found.total
+for await (const extension of extensions.list({
+  filter: { operation_list: [{ field_name: "number", operator: ">=", values: ["200"] }] },
+})) {
+  extension.description;
+}
+
+const added = await extensions.add({
+  number: 202,
+  description: "Support",
+  voicemail_password: "4826",
+  timezone: "America/Montreal",
+});
+
+// Only the parts sent change; a part sent replaces the stored one as a whole.
+await extensions.update(added.id, {
+  description: { value: "Support line" },
+});
+
+await extensions.remove(added.id); // can't be undone
+```
+
+`list` gives the extensions by number, smallest first, unless `sort` says otherwise, up to 1000
+per page. Answers are always complete: each extension's phones, owners and transfer destinations
+come filled in. A number already taken is a `UBIKError` with `statusCode` 409; an extension that
+doesn't exist is a `NotFoundError`.
+
 ## Webhooks
 
 A webhook sends each event to your server, signed with the webhook's secret. Check the signature
