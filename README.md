@@ -269,8 +269,8 @@ npm run check
 generated from the OpenAPI files in `test/openapi`: after a change there, run `npm run generate`.
 
 A tag `vX.Y.Z` on `main` releases that version (`.github/workflows/release.yml`): the tests run on
-every supported Node, the version is staged on npm with a draft GitHub release, and an npm maintainer
-approves it with two-factor authentication before it is public; then the draft is published.
+every supported Node, then the version is published on npm through trusted publishing (no npm
+token) and its GitHub release is published.
 
 ## Documentation
 
