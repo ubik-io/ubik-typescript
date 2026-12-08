@@ -1,13 +1,11 @@
 name: Release
 
-# A tag vX.Y.Z on main stages that version on npm, after the tests pass on
-# every supported Node, with a draft GitHub release. A staged version isn't
-# public: an npm maintainer approves it on npmjs.com (or with
-# npm stage approve), with two-factor authentication; then the draft is
-# published (gh release edit vX.Y.Z --draft=false).
+# A tag vX.Y.Z on main publishes that version on npm, after the tests pass on
+# every supported Node, then publishes its GitHub release.
 #
-# NPM_TOKEN is a granular token with "Read and write (stage only)" on
-# @ubik-io/ubik: it can stage a version, never publish one.
+# No npm token: npm trusts this workflow (trusted publishing, set in the
+# package's settings on npmjs.com) and GitHub gives each run a short-lived
+# credential (id-token: write). The package refuses tokens.
 
 on:
   push:
@@ -37,12 +35,13 @@ jobs:
       - name: Lint, build and test
         run: npm run check
 
-  stage:
+  publish:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -53,9 +52,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
-          cache: npm
+          # No cache in the job that publishes (setup-node v4 caches only when
+          # asked): what it ships comes from npm ci only.
           registry-url: https://registry.npmjs.org
-      - name: npm with staged publishing (11.15.0 or later)
+      - name: npm with trusted publishing (11.5.1 or later)
         run: npm install --global npm@11.21.3
       - name: Install
         run: npm ci
@@ -65,15 +65,24 @@ jobs:
         run: npm run check
       - name: Package
         run: npm pack
-      - name: GitHub release, as a draft until the npm version is approved
-        # Before the stage, and skipped when it exists: a re-run of this job
-        # after a failed stage doesn't stop here.
+      - name: GitHub release, as a draft until the npm version is published
+        # Skipped when it exists: a re-run of this job after a failure goes on.
         run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes "ubik-io-ubik-${GITHUB_REF_NAME#v}.tgz"
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Stage on npm
-        run: npm stage publish "./ubik-io-ubik-${GITHUB_REF_NAME#v}.tgz" --access public
+      - name: Publish on npm
+        # Skipped when npm already has this version: a re-run after a failed
+        # release step goes on.
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ "$(npm view "@ubik-io/ubik@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "@ubik-io/ubik@$version is already on npm"
+          else
+            npm publish "./ubik-io-ubik-$version.tgz" --access public
+          fi
+      - name: Publish the GitHub release
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
