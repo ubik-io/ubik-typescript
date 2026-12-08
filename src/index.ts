@@ -38,6 +38,12 @@ export {
   StepUpRequiredError,
   UBIKError,
 } from "./errors.js";
+export {
+  type AddExtensionRequest,
+  Extensions,
+  type ListExtensionQuery,
+} from "./extension/extensions.js";
+export type * from "./extension/types.js";
 export type { HttpClient, HttpClientRequest, HttpClientResponse } from "./http-client.js";
 export type {
   Filter,

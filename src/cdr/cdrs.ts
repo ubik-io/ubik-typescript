@@ -15,6 +15,7 @@
  */
 
 import { listPages } from "../internal/pages.js";
+import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
 import type { Filter, Limit, PagePromise, Sort } from "../list.js";
 import type { CDRDetail, CDRFieldName, CDRItem, Quality, QualityPage } from "./types.js";
@@ -62,17 +63,6 @@ interface ListCDRResponse {
 /** The scopes every CDR call needs. */
 export function cdrScopes(orgId: string): string[] {
   return [`login:${orgId}:rw`, `cdr:${orgId}:r`];
-}
-
-/** A path segment, encoded. "." and ".." would change the path: refused. */
-export function segment(value: string, name: string): string {
-  if (typeof value !== "string" || value === "") {
-    throw new Error(`${name} is required`);
-  }
-  if (value === "." || value === "..") {
-    throw new Error(`${name} can't be "${value}"`);
-  }
-  return encodeURIComponent(value);
 }
 
 /**

@@ -15,8 +15,9 @@
  */
 
 import { UBIKError } from "../errors.js";
+import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
-import { cdrScopes, segment } from "./cdrs.js";
+import { cdrScopes } from "./cdrs.js";
 import { RecordingNotReadyError, RecordingUnavailableError } from "./recording-errors.js";
 import type { Recording, RecordingDownload } from "./types.js";
 

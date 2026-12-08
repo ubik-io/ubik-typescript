@@ -63,6 +63,39 @@ test("a response enum is open, a request enum closed", () => {
   assert.doesNotMatch(text, /interface Request/);
 });
 
+test("a named array schema is a type alias of its items", () => {
+  const text = run({
+    Day: { type: "array", description: "A day.", items: { $ref: "#/components/schemas/Slot" } },
+    Slot: item({ start: { type: "integer" } }),
+  });
+  assert.match(text, /\/\*\*\n \* A day\.\n \*\/\nexport type Day = Slot\[\];/);
+});
+
+test("allow: values the named enum leaves out, which must be in the file", () => {
+  const text = run(
+    {
+      Op: item({ f: { type: "string", enum: ["a", "b"] } }),
+      Sort: item({ f: { type: "string", enum: ["", "a", "b"] } }),
+    },
+    {
+      skip: ["Op", "Sort"],
+      enums: {
+        "Op.f": { name: "Field", request: true },
+        "Sort.f": { name: "Field", request: true, allow: [""] },
+      },
+    },
+  );
+  assert.match(text, /export type Field = "a" \| "b";/);
+  assert.throws(
+    () =>
+      run(
+        { Sort: item({ f: { type: "string", enum: ["a"] } }) },
+        { skip: ["Sort"], enums: { "Sort.f": { name: "Field", request: true, allow: [""] } } },
+      ),
+    /allows "", which isn't in the file/,
+  );
+});
+
 const stops = [
   [
     "an enum without a name",
