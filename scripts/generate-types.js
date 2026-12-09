@@ -323,6 +323,9 @@ function generate(module) {
         if (entry.name !== name) {
           fail(`${name}: a named enum schema keeps its own name, not ${entry.name}`);
         }
+        if (entry.plain === true || entry.core !== undefined) {
+          fail(`${name}: a named enum schema is written under its name, never plain or core`);
+        }
         typeOf(schema, name);
         enums.get(name).description = schema.description;
         continue;

@@ -36,6 +36,7 @@ export class Org {
    * stands in its activation, whether it is suspended, and its fax add-on.
    *
    * @returns your organization
+   * @throws NotFoundError when the organization doesn't exist
    */
   async get(): Promise<GetOrgResponse> {
     const transport = this.#transport;

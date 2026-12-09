@@ -132,6 +132,12 @@ const stops = [
     /keeps its own name, not Other/,
   ],
   [
+    "a named enum schema made plain",
+    { Kind: { type: "string", enum: ["A"] } },
+    { enums: { Kind: { name: "Kind", plain: true } } },
+    /written under its name, never plain or core/,
+  ],
+  [
     "an anyOf outside the snapshot field",
     { Item: item({ s: { anyOf: [{ type: "string" }, { type: "integer" }] } }) },
     {},
