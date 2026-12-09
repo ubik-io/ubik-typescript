@@ -1,55 +1,51 @@
 // Compiled by test/cdr-types.test.mjs against the built package: what an app
 // writes with the CDR types. A line marked @ts-expect-error must fail.
 import {
-  type CDRDetail,
-  type Direction,
-  type GetCDRQualityPageRequest,
-  type ListCDRRequest,
+  type Cdrs,
+  cdrAddEvent,
   phoneSnapshot,
-  type QualityState,
-  type Recording,
-  type TimelineResource,
   type UBIK,
+  type Webhooks,
   WebhookVerifier,
 } from "@ubik-io/ubik";
 
 declare const process: { env: Record<string, string | undefined> };
 
 export async function app(ubik: UBIK): Promise<string> {
-  const cdr: CDRDetail = await ubik.cdrs().get("id");
-  // A value this library doesn't know yet is still a Direction.
-  const later: Direction = "SOMETHING_NEW";
-  const known: Direction = "INBOUND_PSTN";
+  const cdr: Cdrs.CDRDetail = await ubik.cdrs().get("id");
+  // A value this library doesn't know yet is still a Cdrs.Direction.
+  const later: Cdrs.Direction = "SOMETHING_NEW";
+  const known: Cdrs.Direction = "INBOUND_PSTN";
 
   // An exhaustive switch needs a default for the values to come.
-  function label(direction: Direction): string {
+  function label(direction: Cdrs.Direction): string {
     switch (direction) {
       case "INBOUND_PSTN":
         return "in";
       default: {
-        // @ts-expect-error: a Direction can be a value this library doesn't know
+        // @ts-expect-error: a Cdrs.Direction can be a value this library doesn't know
         const never: never = direction;
         return never;
       }
     }
   }
 
-  const request: ListCDRRequest = {
+  const request: Cdrs.ListCDRRequest = {
     resource_type: "EXTENSION",
     list_query: {
       filter: { operation_list: [{ field_name: "direction", operator: "=", values: ["x"] }] },
     },
   };
-  const bad: ListCDRRequest = {
+  const bad: Cdrs.ListCDRRequest = {
     // @ts-expect-error: the list filters on the API's fields only
     list_query: { filter: { operation_list: [{ field_name: "src", operator: "=", values: [] }] } },
   };
-  const badSort: ListCDRRequest = {
+  const badSort: Cdrs.ListCDRRequest = {
     // @ts-expect-error: CDRs are sorted by the call's start time only
     list_query: { sort: { field_name: "direction", is_ascending: true } },
   };
 
-  const resource: TimelineResource | undefined = cdr.timeline[0]?.resource;
+  const resource: Cdrs.TimelineResource | undefined = cdr.timeline[0]?.resource;
   const phone = resource === undefined ? undefined : phoneSnapshot(resource);
   const description: string | undefined = phone?.description;
   const extra: unknown = phone?.not_in_the_file;
@@ -62,22 +58,38 @@ export async function app(ubik: UBIK): Promise<string> {
     .recordings()
     .downloadMixdownFile("cdr", "file");
   const quality = await ubik.cdrs().getQuality(cdr.id);
-  const state: QualityState = quality.state;
+  const state: Cdrs.QualityState = quality.state;
   const leg = quality.legs[0];
-  const pageRequest: GetCDRQualityPageRequest = { page: 0, bucket_milli: 1000 };
+  const pageRequest: Cdrs.GetCDRQualityPageRequest = { page: 0, bucket_milli: 1000 };
   // @ts-expect-error: page is a number, as in the API
-  const badPage: GetCDRQualityPageRequest = { page: "0" };
+  const badPage: Cdrs.GetCDRQualityPageRequest = { page: "0" };
   const slices =
     leg === undefined
       ? []
       : (await ubik.cdrs().getQualityPage(cdr.id, leg.leg_id, pageRequest)).buckets;
   // A slice with no measure has null, not 0.
   const network: number | null = slices[0]?.network_milli ?? null;
-  const recording: Recording = await ubik.recordings().get(cdr.id, "session");
+  const recording: Cdrs.Recording = await ubik.recordings().get(cdr.id, "session");
   const ready: boolean = recording.state === "PROCESSED";
 
   // The README's webhook line compiles as written.
   const verifier = WebhookVerifier.fromSecret(process.env.UBIK_WEBHOOK_SECRET);
-  void [later, known, bad, badSort, extra, stream, verifier, state, badPage, network, ready];
+  const event = await verifier.verify("{}", {});
+  const cdrAdd: Webhooks.CDRAddEvent | undefined = cdrAddEvent(event);
+  const eventType: Webhooks.WebhookEventType | undefined = cdrAdd?.type;
+  void [
+    later,
+    known,
+    bad,
+    badSort,
+    extra,
+    stream,
+    verifier,
+    state,
+    badPage,
+    network,
+    ready,
+    eventType,
+  ];
   return `${label(cdr.direction)} ${description ?? ""}`;
 }

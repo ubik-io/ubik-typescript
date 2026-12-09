@@ -121,6 +121,21 @@ for await (const cdr of ubik.cdrs().list()) {
 Request and response fields keep the API's names (`field_name`, `nb_per_page`), as in the API
 documentation.
 
+## Types
+
+Each module's types are under its class's name, as the API documentation names them:
+
+```ts
+import type { Extensions, PhoneNumbers } from "@ubik-io/ubik";
+
+const update: PhoneNumbers.DescriptorUpdate = { holidays: null };
+const extension: Extensions.GetExtensionResponse = await ubik.extensions().get(id);
+```
+
+Two modules never share a type, even when the shapes are the same today (`Extensions.Holiday`,
+`PhoneNumbers.Holiday`): a change to one API never changes the other's types. The call history
+types are under `Cdrs`, the webhook types under `Webhooks`.
+
 ## Call history
 
 The API key needs the right "Call history: Read".
@@ -220,7 +235,7 @@ const added = await extensions.add({
   timezone: "America/Montreal",
 });
 
-// Only the parts sent change; a part sent replaces the stored one as a whole.
+// Only what is sent changes: a part or field left out or null stays as it is.
 await extensions.update(added.id, {
   description: { value: "Support line" },
 });
@@ -231,6 +246,51 @@ await extensions.remove(added.id); // can't be undone
 `list` gives the extensions by number, smallest first, unless `sort` says otherwise, up to 1000
 per page. Answers are always complete: each extension's phones, owners and transfer destinations
 come filled in. A number already taken is a `UBIKError` with `statusCode` 409; an extension that
+doesn't exist is a `NotFoundError`.
+
+## Phone numbers
+
+Reading a phone number and checking an emergency address need no right: every API key can.
+Updating and removing need the right "Phone numbers: Read / Write".
+
+```ts
+const phoneNumbers = ubik.phoneNumbers();
+
+const found = await phoneNumbers.search("514555"); // the first 100 matches, and found.total
+for await (const number of phoneNumbers.list({
+  filter: { operation_list: [{ field_name: "status", operator: "=", values: ["ACTIVE"] }] },
+})) {
+  number.phone_number_e164;
+}
+
+// Only what is sent changes: a part or field left out or null stays as it is;
+// a list sent (holiday_list, email_list) replaces the stored list.
+await phoneNumbers.update(id, {
+  general_settings: { language: { value: "fr" } },
+});
+
+// Before sending an emergency address: would the provider accept it? Nothing is saved.
+const check = await phoneNumbers.checkEmergencyAddress({
+  address: {
+    line1: "1 Rue Principale",
+    line2: "",
+    city: "Montréal",
+    zone_code: "QC",
+    postal_code: "H2X 1Y4",
+    country_code: "CA",
+  },
+});
+check.valid;
+
+await phoneNumbers.remove(id); // can't be undone
+```
+
+`list` gives the phone numbers by `phone_number_e164` unless `sort` says otherwise, up to 100 per
+page; numbers pending activation are listed too. Answers are always complete: the extensions, phone
+numbers and automated attendants calls go to come filled in. An emergency address sent with `update`
+is checked with the emergency service provider first; when the provider can't be asked, it is a
+`UBIKError` with `statusCode` 503 and nothing changes. Removing the organization's last phone number
+that is active or pending activation is a `UBIKError` with `statusCode` 409; a phone number that
 doesn't exist is a `NotFoundError`.
 
 ## Webhooks

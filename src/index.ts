@@ -16,12 +16,7 @@
 
 export { ApiKeyCredentials } from "./api-key-credentials.js";
 export type { AuthClient } from "./auth-client.js";
-export {
-  Cdrs,
-  type GetCDRQualityPageRequest,
-  type ListCDRQuery,
-  type ListCDRRequest,
-} from "./cdr/cdrs.js";
+export { Cdrs } from "./cdr/cdrs.js";
 export { RecordingNotReadyError, RecordingUnavailableError } from "./cdr/recording-errors.js";
 export { Recordings } from "./cdr/recordings.js";
 export {
@@ -30,7 +25,6 @@ export {
   phoneNumberSnapshot,
   phoneSnapshot,
 } from "./cdr/snapshots.js";
-export type * from "./cdr/types.js";
 export {
   ConnectionError,
   NotFoundError,
@@ -38,12 +32,7 @@ export {
   StepUpRequiredError,
   UBIKError,
 } from "./errors.js";
-export {
-  type AddExtensionRequest,
-  Extensions,
-  type ListExtensionQuery,
-} from "./extension/extensions.js";
-export type * from "./extension/types.js";
+export { Extensions } from "./extension/extensions.js";
 export type { HttpClient, HttpClientRequest, HttpClientResponse } from "./http-client.js";
 export type {
   Filter,
@@ -55,9 +44,9 @@ export type {
   PagePromise,
   Sort,
 } from "./list.js";
+export { PhoneNumbers } from "./phone-number/phone-numbers.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
 export { VERSION } from "./version.js";
-export { cdrAddEvent, type WebhookEvent } from "./webhook/events.js";
-export type * from "./webhook/types.js";
+export { cdrAddEvent, type WebhookEvent, type Webhooks } from "./webhook/events.js";
 export { WebhookVerificationError } from "./webhook/webhook-verification-error.js";
 export { type WebhookHeaders, WebhookVerifier } from "./webhook/webhook-verifier.js";

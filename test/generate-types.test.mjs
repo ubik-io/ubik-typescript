@@ -186,3 +186,76 @@ test("run as a command, also through a symlinked path, --check checks the files"
     assert.match(output, /generated files are up to date/, script);
   }
 });
+
+/** A class file with the namespace markers, and its generator outputs. */
+function runWithNamespace(source) {
+  const file = join(dir, `${++count}-class.ts`);
+  writeFileSync(file, source);
+  const openapi = join(dir, `${++count}.yaml`);
+  writeFileSync(
+    openapi,
+    stringify({
+      openapi: "3.0.3",
+      components: {
+        schemas: {
+          Holiday: item({ type: { type: "string", enum: ["FIXED"] } }, { required: ["type"] }),
+          Holidays: item({
+            holiday_list: { type: "array", items: { $ref: "#/components/schemas/Holiday" } },
+          }),
+        },
+      },
+    }),
+  );
+  return generate({
+    openapi,
+    types: "types.ts",
+    namespace: { file, name: "Things" },
+    skip: [],
+    enums: { "Holiday.type": { name: "HolidayType" } },
+  });
+}
+
+const CLASS = `import type * as Types from "./types.js";
+
+export class Things {}
+
+// generate-types:namespace:start
+export declare namespace Things {
+  export type Old = Types.Old;
+}
+// generate-types:namespace:end
+`;
+
+test("namespace: every type of the module, under the class's name, between the markers", () => {
+  const outputs = runWithNamespace(CLASS);
+  const types = outputs.find((o) => o.path === "types.ts").text;
+  assert.match(types, /^export interface Holiday \{/m);
+  assert.match(types, /^export type HolidayType = /m);
+  const classFile = outputs.find((o) => o.path.endsWith("-class.ts")).text;
+  assert.ok(
+    classFile.startsWith('import type * as Types from "./types.js";\n\nexport class Things {}\n\n'),
+  );
+  assert.match(
+    classFile,
+    /export declare namespace Things \{\n {2}export type HolidayType = Types\.HolidayType;\n {2}export type Holiday = Types\.Holiday;\n {2}export type Holidays = Types\.Holidays;\n\}\n\/\/ generate-types:namespace:end\n$/,
+  );
+  assert.doesNotMatch(classFile, /Types\.Old/);
+});
+
+test("namespace: a class file without the markers, with two blocks, or without the Types import, stops it", () => {
+  assert.throws(
+    () => runWithNamespace(CLASS.replace("// generate-types:namespace:end\n", "")),
+    /markers/,
+  );
+  assert.throws(
+    () => runWithNamespace(CLASS.replace('import type * as Types from "./types.js";', "")),
+    /import type \* as Types/,
+  );
+  assert.throws(
+    () =>
+      runWithNamespace(
+        `${CLASS}\n// generate-types:namespace:start\n// generate-types:namespace:end\n`,
+      ),
+    /more than one/,
+  );
+});
