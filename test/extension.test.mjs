@@ -33,9 +33,9 @@ test("search sends GET /api/v1/extension/search?org_id=&q= and returns the answe
   assert.deepEqual(authClient.calls, [READ]);
 });
 
-test("search: an empty or blank q is refused before any call", async () => {
+test("search: an empty q, or one of only spaces and control characters, is refused before any call", async () => {
   const { ubik, httpClient } = client();
-  for (const q of ["", "   ", undefined]) {
+  for (const q of ["", "   ", "\u0001\t", "\u0090 ", undefined]) {
     await assert.rejects(ubik.extensions().search(q), /q is required/);
   }
   assert.equal(httpClient.requests.length, 0);

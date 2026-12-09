@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { normalizeText } from "../internal/normalize-text.js";
 import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
@@ -116,9 +117,7 @@ export class Phones {
    * @param q the text to search for; spaces at both ends are ignored
    */
   async search(q: string): Promise<PublicListPhoneResponse> {
-    // The API removes control characters, then spaces at both ends.
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: the API's own rule
-    if (typeof q !== "string" || q.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim() === "") {
+    if (typeof q !== "string" || normalizeText(q) === "") {
       throw new Error("q is required");
     }
     const transport = this.#transport;
