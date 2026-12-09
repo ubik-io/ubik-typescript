@@ -133,6 +133,31 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/phones.yaml",
+    types: "src/phone/types.ts",
+    namespace: { file: "src/phone/phones.ts", name: "Phones" },
+    skip: [
+      "PublicListPhoneRequest",
+      "AddPhoneRequest",
+      "UpdatePhoneRequest",
+      "PublicPhoneListQuery",
+      "PublicPhoneFilter",
+      "PublicPhoneOperation",
+      "PublicPhoneSort",
+      "Limit",
+      "Operator",
+    ],
+    enums: {
+      "PublicPhoneOperation.field_name": { name: "PhoneFieldName", request: true },
+      Operator: { core: "Operator" },
+      "PublicPhoneSort.field_name": { name: "PhoneFieldName", request: true, allow: [""] },
+      "UpdateAddressValue.value.country_code": {
+        name: "EmergencyAddressCountryCode",
+        request: true,
+      },
+    },
+  },
+  {
     openapi: "test/openapi/webhooks.yaml",
     types: "src/webhook/types.ts",
     namespace: { file: "src/webhook/events.ts", name: "Webhooks" },

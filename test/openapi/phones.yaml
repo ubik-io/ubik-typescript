@@ -1,0 +1,1656 @@
+openapi: 3.0.3
+info:
+  title: UBIK API phones
+  x-title-fr: Téléphones de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/phone/profile/search:
+    get:
+      operationId: PublicSearchPhone
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Search phones
+      x-summary-fr: Chercher des téléphones
+      description: |
+        Search your organization's phones by text, as typed in a search box.
+        You get the first 100 matches and how many match in all. To page
+        through every phone, use List phones.
+      x-description-fr: |
+        Cherchez les téléphones de votre organisation par du texte, comme
+        dans une boîte de recherche. Vous recevez les 100 premiers résultats
+        et le nombre total de résultats. Pour parcourir tous les téléphones
+        page par page, utilisez Lister les téléphones.
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+        - name: q
+          in: query
+          required: true
+          description: The text to search for. Spaces at both ends are ignored.
+          x-description-fr: Le texte à chercher. Les espaces au début et à la fin sont ignorés.
+          example: Reception
+          schema:
+            type: string
+            minLength: 1
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The first 100 matching phones, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les 100 premiers téléphones correspondants, et le nombre total de\nrésultats.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicListPhoneResponse'
+              example:
+                data:
+                  - id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    type: SIP
+                    description: Reception
+                    music_on_hold_class:
+                      id: 8d3f6b2a-5c1e-4f7a-9b8d-2e6c4a1f9d35
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      description: Hold music
+                      audio_file_list:
+                        - audio_file:
+                            file_type: CUSTOM
+                            id: 4b7e2d9c-1a6f-4c3e-8d5b-9f2a7c1e6b48
+                          order: 1
+                      creation_timestamp_milli: 1790806460000
+                    user_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                    internal_caller_id:
+                      anonymous: false
+                      name: Reception
+                      number: '200'
+                    external_caller_id:
+                      anonymous: false
+                      name: Example Inc.
+                      number: '+15145550100'
+                    creation_timestamp_milli: 1790806478573
+                    user:
+                      id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Julie Gagnon
+                      language: fr
+                      creation_timestamp_milli: 1790806470000
+                      auth_user:
+                        email: julie.gagnon@example.com
+                        org_id: ''
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                        is_confirmed: false
+                        last_activity_timestamp_milli: 1793620000000
+                      call_recording_enabled: false
+                    registration_list:
+                      - id: c1e5a8f3-7b2d-4e9a-8f6c-3d1b5e9a7c24
+                        proxy_transport: TLS
+                        public_ip_address: 203.0.113.10
+                        public_port: 5060
+                        user_agent: Yealink SIP-T54W 96.86.0.70
+                        creation_timestamp_milli: 1793628000000
+                        expiration_timestamp_milli: 1793631600000
+                        datacenter: mtl
+                        ping_result_list: []
+                    address:
+                      line1: 123 rue Principale
+                      line2: Bureau 200
+                      city: Montréal
+                      zone_code: QC
+                      postal_code: H2X 1Y4
+                      country_code: CA
+                    call_recording_settings:
+                      incoming_calls_enabled: false
+                      outgoing_calls_enabled: false
+                    announcement_settings:
+                      audio_file_id: ''
+                      skip_if_announcement_played: true
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - q is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- q est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/phone/profile/list:
+    post:
+      operationId: PublicListPhone
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List phones
+      x-summary-fr: Lister les téléphones
+      description: |
+        List your organization's phones, one page at a time, filtered and
+        sorted as you ask.
+      x-description-fr: |
+        Listez les téléphones de votre organisation, une page à la fois,
+        filtrés et triés comme vous le demandez.
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicListPhoneRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: user_id
+                      operator: '='
+                      values:
+                        - e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                sort:
+                  field_name: description
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of phones, and how many phones match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de téléphones, et le nombre total de téléphones\ncorrespondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicListPhoneResponse'
+              example:
+                data:
+                  - id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    type: SIP
+                    description: Reception
+                    music_on_hold_class:
+                      id: 8d3f6b2a-5c1e-4f7a-9b8d-2e6c4a1f9d35
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      description: Hold music
+                      audio_file_list:
+                        - audio_file:
+                            file_type: CUSTOM
+                            id: 4b7e2d9c-1a6f-4c3e-8d5b-9f2a7c1e6b48
+                          order: 1
+                      creation_timestamp_milli: 1790806460000
+                    user_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                    internal_caller_id:
+                      anonymous: false
+                      name: Reception
+                      number: '200'
+                    external_caller_id:
+                      anonymous: false
+                      name: Example Inc.
+                      number: '+15145550100'
+                    creation_timestamp_milli: 1790806478573
+                    user:
+                      id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Julie Gagnon
+                      language: fr
+                      creation_timestamp_milli: 1790806470000
+                      auth_user:
+                        email: julie.gagnon@example.com
+                        org_id: ''
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                        is_confirmed: false
+                        last_activity_timestamp_milli: 1793620000000
+                      call_recording_enabled: false
+                    registration_list:
+                      - id: c1e5a8f3-7b2d-4e9a-8f6c-3d1b5e9a7c24
+                        proxy_transport: TLS
+                        public_ip_address: 203.0.113.10
+                        public_port: 5060
+                        user_agent: Yealink SIP-T54W 96.86.0.70
+                        creation_timestamp_milli: 1793628000000
+                        expiration_timestamp_milli: 1793631600000
+                        datacenter: mtl
+                        ping_result_list: []
+                    address:
+                      line1: 123 rue Principale
+                      line2: Bureau 200
+                      city: Montréal
+                      zone_code: QC
+                      postal_code: H2X 1Y4
+                      country_code: CA
+                    call_recording_settings:
+                      incoming_calls_enabled: false
+                      outgoing_calls_enabled: false
+                    announcement_settings:
+                      audio_file_id: ''
+                      skip_if_announcement_played: true
+                total: 1
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - page is less than 1.
+
+            - nb_per_page isn't between 1 and 100.
+
+            - A filter or the sort uses a field that isn't allowed.
+
+            - A filter uses an operator that isn't allowed.
+
+            - A filter compares creation_timestamp_milli to a value that isn't a number, with an
+            operator other than = and !=.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- page est inférieur à 1.\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Un filtre compare creation_timestamp_milli à une valeur qui n'est pas un nombre, avec un opérateur autre que = et !=.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/phone/profile/{phone_id}:
+    get:
+      operationId: PublicGetPhone
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a phone
+      x-summary-fr: Lire un téléphone
+      description: |
+        Get one of your organization's phones, with its music on hold, its
+        user, where it is registered and the keep-alive answers of each
+        registered device.
+      x-description-fr: |
+        Lisez un des téléphones de votre organisation, avec sa musique
+        d'attente, son utilisateur, où il est enregistré et les réponses de
+        maintien de connexion de chaque appareil enregistré.
+      parameters:
+        - $ref: '#/components/parameters/PhoneID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The phone.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le téléphone.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicGetPhoneResponse'
+              example:
+                id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                type: SIP
+                description: Reception
+                music_on_hold_class:
+                  id: 8d3f6b2a-5c1e-4f7a-9b8d-2e6c4a1f9d35
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  description: Hold music
+                  audio_file_list:
+                    - audio_file:
+                        file_type: CUSTOM
+                        id: 4b7e2d9c-1a6f-4c3e-8d5b-9f2a7c1e6b48
+                      order: 1
+                  creation_timestamp_milli: 1790806460000
+                user_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                internal_caller_id:
+                  anonymous: false
+                  name: Reception
+                  number: '200'
+                external_caller_id:
+                  anonymous: false
+                  name: Example Inc.
+                  number: '+15145550100'
+                creation_timestamp_milli: 1790806478573
+                user:
+                  id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  fullname: Julie Gagnon
+                  language: fr
+                  creation_timestamp_milli: 1790806470000
+                  auth_user:
+                    email: julie.gagnon@example.com
+                    org_id: ''
+                    fullname: Julie Gagnon
+                    picture_url: ''
+                    is_confirmed: false
+                    last_activity_timestamp_milli: 1793620000000
+                  call_recording_enabled: false
+                registration_list:
+                  - id: c1e5a8f3-7b2d-4e9a-8f6c-3d1b5e9a7c24
+                    proxy_transport: TLS
+                    public_ip_address: 203.0.113.10
+                    public_port: 5060
+                    user_agent: Yealink SIP-T54W 96.86.0.70
+                    creation_timestamp_milli: 1793628000000
+                    expiration_timestamp_milli: 1793631600000
+                    datacenter: mtl
+                    ping_result_list:
+                      - response_timestamp_milli: 1793628060000
+                        latency_milli: 18
+                address:
+                  line1: 123 rue Principale
+                  line2: Bureau 200
+                  city: Montréal
+                  zone_code: QC
+                  postal_code: H2X 1Y4
+                  country_code: CA
+                call_recording_settings:
+                  incoming_calls_enabled: false
+                  outgoing_calls_enabled: false
+                announcement_settings:
+                  audio_file_id: ''
+                  skip_if_announcement_played: true
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLoginRead'
+        '404':
+          $ref: '#/components/responses/PhoneNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    patch:
+      operationId: PublicUpdatePhone
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - phone:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - phone:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Phones: Read / Write'
+          fr: "Téléphones\_: Lecture / écriture"
+      summary: Update a phone
+      x-summary-fr: Modifier un téléphone
+      description: |
+        Change some of a phone's settings. Send only the settings to change,
+        each as an object holding its new value in value: a setting left out
+        or null stays as it is, and a setting sent replaces the stored one as
+        a whole.
+
+        Giving the phone another user, or removing its user, turns call
+        recording off, unless the same request sets call_recording_settings. An announcement audio
+        file the phone no longer uses is deleted.
+      x-description-fr: "Modifiez certains réglages d'un téléphone. Envoyez seulement les\nréglages à changer, chacun comme un objet qui porte sa nouvelle\nvaleur dans value\_: un réglage absent ou null reste tel quel, et\nun réglage envoyé remplace en entier celui enregistré.\n\nDonner un autre utilisateur au téléphone, ou lui retirer son\nutilisateur, désactive l'enregistrement des appels, sauf si la même\nrequête envoie call_recording_settings.\nUn fichier audio d'annonce que le téléphone n'utilise plus est\nsupprimé.\n"
+      parameters:
+        - $ref: '#/components/parameters/PhoneID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePhoneRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              description:
+                value: Front desk
+              internal_caller_id:
+                value:
+                  anonymous: false
+                  name: Front desk
+                  number: '200'
+      responses:
+        '200':
+          description: |
+            The phone, as updated.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le téléphone, tel que modifié.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicGetPhoneResponse'
+              example:
+                id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                type: SIP
+                description: Front desk
+                music_on_hold_class:
+                  id: 8d3f6b2a-5c1e-4f7a-9b8d-2e6c4a1f9d35
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  description: Hold music
+                  audio_file_list:
+                    - audio_file:
+                        file_type: CUSTOM
+                        id: 4b7e2d9c-1a6f-4c3e-8d5b-9f2a7c1e6b48
+                      order: 1
+                  creation_timestamp_milli: 1790806460000
+                user_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                internal_caller_id:
+                  anonymous: false
+                  name: Front desk
+                  number: '200'
+                external_caller_id:
+                  anonymous: false
+                  name: Example Inc.
+                  number: '+15145550100'
+                creation_timestamp_milli: 1790806478573
+                user:
+                  id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  fullname: Julie Gagnon
+                  language: fr
+                  creation_timestamp_milli: 1790806470000
+                  auth_user:
+                    email: julie.gagnon@example.com
+                    org_id: ''
+                    fullname: Julie Gagnon
+                    picture_url: ''
+                    is_confirmed: false
+                    last_activity_timestamp_milli: 1793620000000
+                  call_recording_enabled: false
+                registration_list:
+                  - id: c1e5a8f3-7b2d-4e9a-8f6c-3d1b5e9a7c24
+                    proxy_transport: TLS
+                    public_ip_address: 203.0.113.10
+                    public_port: 5060
+                    user_agent: Yealink SIP-T54W 96.86.0.70
+                    creation_timestamp_milli: 1793628000000
+                    expiration_timestamp_milli: 1793631600000
+                    datacenter: mtl
+                    ping_result_list:
+                      - response_timestamp_milli: 1793628060000
+                        latency_milli: 18
+                address:
+                  line1: 123 rue Principale
+                  line2: Bureau 200
+                  city: Montréal
+                  zone_code: QC
+                  postal_code: H2X 1Y4
+                  country_code: CA
+                call_recording_settings:
+                  incoming_calls_enabled: false
+                  outgoing_calls_enabled: false
+                announcement_settings:
+                  audio_file_id: ''
+                  skip_if_announcement_played: true
+        '400':
+          description: >
+            Request refused, nothing changed:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - description is empty, or longer than 320 characters.
+
+            - music_on_hold_id is empty, or isn't a music on hold of your organization.
+
+            - user_id isn't a user of your organization.
+
+            - A caller ID that isn't anonymous has no name (once cleaned), or no number.
+
+            - The internal caller ID's number isn't one of your organization's extensions (9
+            characters or fewer) or phone numbers.
+
+            - The external caller ID's number isn't one of your organization's phone numbers.
+
+            - The address misses line1, city, zone_code, postal_code or country_code, has a zone or
+            postal code that doesn't match its country, or isn't in CA or US.
+
+            - The emergency call centre doesn't accept the address (the message gives its reason).
+
+            - Your organization has no phone number to attach an emergency address to.
+
+            - The announcement audio file doesn't exist in your organization or isn't a converted
+            audio file.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide, ou a plus de 320 caractères.\n- music_on_hold_id est vide, ou n'est pas une musique d'attente de votre organisation.\n- user_id n'est pas un utilisateur de votre organisation.\n- Un afficheur qui n'est pas anonyme n'a pas de nom (une fois nettoyé), ou pas de numéro.\n- Le numéro de l'afficheur interne n'est ni un des numéros de poste (9 caractères ou moins) ni un des numéros de téléphone de votre organisation.\n- Le numéro de l'afficheur externe n'est pas un des numéros de téléphone de votre organisation.\n- L'adresse n'a pas de line1, city, zone_code, postal_code ou country_code, a un code de région ou un code postal qui ne correspond pas à son pays, ou n'est pas au CA ou aux US.\n- Le centre d'appels d'urgence n'accepte pas l'adresse (le message en donne la raison).\n- Votre organisation n'a aucun numéro de téléphone auquel lier une adresse d'urgence.\n- Le fichier audio d'annonce n'existe pas dans votre organisation ou n'est pas un fichier audio converti.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenPhoneWrite'
+        '404':
+          $ref: '#/components/responses/PhoneNotFound'
+        '409':
+          description: >
+            Refused:
+
+            - Call recording is turned on for a phone without a user.
+
+            - Call recording is turned on for a phone whose user doesn't have the call recording
+            add-on.
+
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- L'enregistrement des appels est activé pour un téléphone sans utilisateur.\n- L'enregistrement des appels est activé pour un téléphone dont l'utilisateur n'a pas l'option d'enregistrement des appels.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                no_user:
+                  value: a phone without a user cannot record calls
+                no_add_on:
+                  value: the phone's user does not have the call recording add-on
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: |
+            Not checked, nothing changed:
+            - The emergency call centre can't be reached to check the address. Try again later.
+            Body: plain text.
+          x-description-fr: "Pas vérifié, rien n'est changé\_:\n- Le centre d'appels d'urgence est injoignable pour vérifier l'adresse. Réessayez plus tard.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Emergency address validation is unavailable
+    delete:
+      operationId: PublicRemovePhone
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - phone:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - phone:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Phones: Read / Write'
+          fr: "Téléphones\_: Lecture / écriture"
+      summary: Remove a phone
+      x-summary-fr: Supprimer un téléphone
+      description: |
+        Remove a phone and its SIP password. It can't be undone.
+      x-description-fr: |
+        Supprimez un téléphone et son mot de passe SIP. C'est irréversible.
+      parameters:
+        - $ref: '#/components/parameters/PhoneID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Removed.
+            Body: the JSON null, sent with the header Content-Type: text/plain.
+          x-description-fr: "Supprimé.\nCorps\_: la valeur JSON null, envoyée avec l'en-tête Content-Type: text/plain.\n"
+          content:
+            application/json:
+              schema:
+                nullable: true
+                enum:
+                  - null
+              example: null
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenPhoneWrite'
+        '404':
+          $ref: '#/components/responses/PhoneNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/phone/profile:
+    post:
+      operationId: PublicAddPhone
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - phone:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - phone:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Phones: Read / Write'
+          fr: "Téléphones\_: Lecture / écriture"
+      summary: Add a phone
+      x-summary-fr: Ajouter un téléphone
+      description: |
+        Add a SIP phone to your organization. It starts with no user, the
+        default music on hold, anonymous caller IDs, no address, call
+        recording off and no announcement. Change it with Update a phone.
+      x-description-fr: |
+        Ajoutez un téléphone SIP à votre organisation. Il commence sans
+        utilisateur, avec la musique d'attente par défaut, des afficheurs
+        anonymes, sans adresse, sans enregistrement des appels et sans
+        annonce. Modifiez-le avec Modifier un téléphone.
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddPhoneRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              description: Conference room
+      responses:
+        '201':
+          description: |
+            The phone, as added.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le téléphone, tel qu'ajouté.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddPhoneResponse'
+              example:
+                phone:
+                  id: 3e8a1c5f-9b2d-4f7e-a6c3-8d1b5e2f7a94
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  type: SIP
+                  description: Conference room
+                  music_on_hold_class:
+                    id: default
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    description: default
+                    audio_file_list: null
+                    creation_timestamp_milli: 0
+                  user_id: ''
+                  internal_caller_id:
+                    anonymous: true
+                    name: ''
+                    number: ''
+                  external_caller_id:
+                    anonymous: true
+                    name: ''
+                    number: ''
+                  creation_timestamp_milli: 1793629800000
+                  user: null
+                  registration_list: []
+                  address: null
+                  call_recording_settings:
+                    incoming_calls_enabled: false
+                    outgoing_calls_enabled: false
+                  announcement_settings:
+                    audio_file_id: ''
+                    skip_if_announcement_played: true
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - description is empty, or longer than 320 characters.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide, ou a plus de 320 caractères.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenPhoneWrite'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:r: Member of the organization, read only. Never an API key.
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            phone:{org_id}:rw: Write the organization's phones.
+          x-scopes-fr:
+            login:{org_id}:r: Membre de l'organisation, en lecture seule. Jamais une clé d'API.
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            phone:{org_id}:rw: Écrire les téléphones de l'organisation.
+  parameters:
+    PhoneID:
+      name: phone_id
+      in: path
+      required: true
+      description: The phone's id.
+      x-description-fr: L'id du téléphone.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+        minLength: 1
+    FlattenResponse:
+      name: X-Flatten-Response
+      in: header
+      required: false
+      description: |
+        true: the answer names each phone's music on hold and user by their
+        id only, without looking them up, and its registrations have no
+        keep-alive answers (faster). The default music on hold is still
+        described.
+        Any other value, or absent: they are looked up and described.
+      x-description-fr: "true\_: la réponse nomme la musique d'attente et l'utilisateur de\nchaque téléphone par leur id seulement, sans les chercher, et ses\nenregistrements n'ont pas de réponses de maintien de connexion (plus\nrapide). La\nmusique d'attente par défaut est quand même décrite. Toute autre\nvaleur, ou absent\_: ils sont cherchés et décrits.\n"
+      schema:
+        type: string
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this resource
+    ForbiddenLoginRead:
+      description: >
+        Refused:
+
+        - The token isn't from a member of this organization (it lacks login:{org_id}:r;
+        login:{org_id}:rw also gives it).
+
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:r ; login:{org_id}:rw le donne aussi).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this resource
+    ForbiddenPhoneWrite:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The token can't write phones (phone:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this resource
+    PhoneNotFound:
+      description: |
+        Not found:
+        - The phone doesn't exist in this organization.
+        Body: empty.
+      x-description-fr: "Introuvable\_:\n- Le téléphone n'existe pas dans cette organisation.\nCorps\_: vide.\n"
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+  schemas:
+    PublicListPhoneRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/PublicPhoneListQuery'
+          description: Which phones, in which order, and which page.
+          x-description-fr: Quels téléphones, dans quel ordre, et quelle page.
+    PublicPhoneListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/PublicPhoneFilter'
+          description: Which phones to keep. Left out, every phone.
+          x-description-fr: Les téléphones à garder. Absent, tous les téléphones.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/PublicPhoneSort'
+          description: The order of the phones. Left out, by description, descending.
+          x-description-fr: L'ordre des téléphones. Absent, par description, en ordre décroissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          description: Which page, and how many phones per page.
+          x-description-fr: Quelle page, et combien de téléphones par page.
+    PublicPhoneFilter:
+      type: object
+      additionalProperties: false
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: |
+            The conditions. A phone is kept when it meets every one of them.
+          x-description-fr: |
+            Les conditions. Un téléphone est gardé s'il les remplit toutes.
+          items:
+            $ref: '#/components/schemas/PublicPhoneOperation'
+    PublicPhoneOperation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      properties:
+        field_name:
+          type: string
+          description: The field to compare.
+          x-description-fr: Le champ à comparer.
+          enum:
+            - id
+            - description
+            - user_id
+            - creation_timestamp_milli
+        operator:
+          $ref: '#/components/schemas/Operator'
+        values:
+          type: array
+          description: |
+            The values to compare with. A phone meets the condition when it
+            meets it for any one of them. With an operator other than = and
+            !=, the values of creation_timestamp_milli are numbers.
+          x-description-fr: |
+            Les valeurs avec lesquelles comparer. Un téléphone remplit la
+            condition s'il la remplit pour une seule d'entre elles. Avec un
+            opérateur autre que = et !=, les valeurs de
+            creation_timestamp_milli sont des nombres.
+          items:
+            type: string
+    PublicPhoneSort:
+      type: object
+      additionalProperties: false
+      properties:
+        field_name:
+          type: string
+          description: The field to sort on. Empty sorts by description.
+          x-description-fr: Le champ sur lequel trier. Vide trie par description.
+          enum:
+            - ''
+            - id
+            - description
+            - user_id
+            - creation_timestamp_milli
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false, or left out, descending.
+          x-description-fr: true trie en ordre croissant ; false, ou absent, en ordre décroissant.
+    PublicListPhoneResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The phones of this page.
+          x-description-fr: Les téléphones de cette page.
+          items:
+            $ref: '#/components/schemas/PublicGetPhoneResponse'
+        total:
+          type: integer
+          description: How many phones match, over every page.
+          x-description-fr: Le nombre de téléphones correspondants, sur toutes les pages.
+    AddPhoneRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - description
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: |
+            The phone's description: not empty, at most 320 characters.
+            Control characters, and spaces at both ends, are removed.
+          x-description-fr: "La description du téléphone\_: non vide, au plus 320 caractères.\nLes caractères de contrôle, et les espaces au début et à la fin, sont\nretirés.\n"
+    AddPhoneResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - phone
+      properties:
+        phone:
+          allOf:
+            - $ref: '#/components/schemas/PublicGetPhoneResponse'
+          description: The phone, as added.
+          x-description-fr: Le téléphone, tel qu'ajouté.
+    UpdatePhoneRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          properties:
+            value:
+              type: string
+              description: The new value.
+              x-description-fr: La nouvelle valeur.
+              minLength: 1
+              maxLength: 320
+          description: |
+            The new description: not empty, at most 320 characters. Control
+            characters, and spaces at both ends, are removed.
+          x-description-fr: "La nouvelle description\_: non vide, au plus 320 caractères. Les\ncaractères de contrôle, et les espaces au début et à la fin, sont\nretirés.\n"
+        music_on_hold_id:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          properties:
+            value:
+              type: string
+              description: The new value.
+              x-description-fr: La nouvelle valeur.
+              minLength: 1
+          description: The id of one of your organization's music on hold, or default.
+          x-description-fr: L'id d'une des musiques d'attente de votre organisation, ou default.
+        user_id:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          properties:
+            value:
+              type: string
+              description: The new value.
+              x-description-fr: La nouvelle valeur.
+          description: The id of one of your organization's users, or empty to leave the phone without a user.
+          x-description-fr: >-
+            L'id d'un des utilisateurs de votre organisation, ou vide pour laisser le téléphone sans
+            utilisateur.
+        internal_caller_id:
+          allOf:
+            - $ref: '#/components/schemas/UpdateCallerIDValue'
+          nullable: true
+          description: |
+            The internal caller ID. Its number is one of your organization's
+            extensions (9 characters or fewer) or phone numbers (in E.164).
+          x-description-fr: |
+            L'afficheur interne. Son numéro est un des numéros de poste (9
+            caractères ou moins) ou un des numéros de téléphone (en E.164) de
+            votre organisation.
+        external_caller_id:
+          allOf:
+            - $ref: '#/components/schemas/UpdateCallerIDValue'
+          nullable: true
+          description: >-
+            The external caller ID. Its number is one of your organization's phone numbers, in
+            E.164.
+          x-description-fr: >-
+            L'afficheur externe. Son numéro est un des numéros de téléphone de votre organisation,
+            en E.164.
+        address:
+          allOf:
+            - $ref: '#/components/schemas/UpdateAddressValue'
+          nullable: true
+          description: |
+            The phone's address, used to locate a 9-1-1 call from it. The
+            emergency call centre checks it before it is saved.
+          x-description-fr: |
+            L'adresse du téléphone, qui sert à situer un appel au 9-1-1 fait
+            avec lui. Le centre d'appels d'urgence la vérifie avant qu'elle
+            soit enregistrée.
+        call_recording_settings:
+          allOf:
+            - $ref: '#/components/schemas/UpdateCallRecordingSettingsValue'
+          nullable: true
+          description: |
+            Whether the phone's calls are recorded. Turning recording on needs
+            the phone's user to have the call recording add-on.
+          x-description-fr: |
+            Si les appels du téléphone sont enregistrés. Activer
+            l'enregistrement demande que l'utilisateur du téléphone ait
+            l'option d'enregistrement des appels.
+        announcement_settings:
+          allOf:
+            - $ref: '#/components/schemas/UpdateAnnouncementSettingsValue'
+          nullable: true
+          description: >-
+            What the person called hears when the recording of one of the phone's outgoing calls
+            starts.
+          x-description-fr: >-
+            Ce qu'entend la personne appelée quand l'enregistrement d'un appel sortant du téléphone
+            commence.
+    UpdateCallerIDValue:
+      type: object
+      additionalProperties: false
+      required:
+        - value
+      properties:
+        value:
+          allOf:
+            - $ref: '#/components/schemas/APICallerID'
+          description: |
+            The new caller ID. Its name keeps only letters without accents,
+            digits, spaces and - , . ' (other characters are dropped, accents
+            removed).
+          x-description-fr: |
+            Le nouvel afficheur. Son nom ne garde que les lettres sans accents,
+            les chiffres, les espaces et - , . ' (les autres caractères sont
+            retirés, les accents enlevés).
+    UpdateAddressValue:
+      type: object
+      additionalProperties: false
+      required:
+        - value
+      properties:
+        value:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: The new address; null removes it.
+          x-description-fr: La nouvelle adresse ; null la retire.
+          required:
+            - line1
+            - city
+            - zone_code
+            - postal_code
+            - country_code
+          properties:
+            line1:
+              type: string
+              minLength: 1
+              description: The street address.
+              x-description-fr: L'adresse civique.
+            line2:
+              type: string
+              description: The suite or unit; empty or left out for none.
+              x-description-fr: Le bureau ou l'appartement ; vide ou absent s'il n'y en a pas.
+            city:
+              type: string
+              minLength: 1
+              description: The city.
+              x-description-fr: La ville.
+            zone_code:
+              type: string
+              minLength: 1
+              description: The province or state code of the country, such as QC.
+              x-description-fr: Le code de la province ou de l'État du pays, par exemple QC.
+            postal_code:
+              type: string
+              minLength: 1
+              description: The postal or ZIP code, in the country's format.
+              x-description-fr: Le code postal ou ZIP, au format du pays.
+            country_code:
+              type: string
+              enum:
+                - CA
+                - US
+              description: The country, CA or US.
+              x-description-fr: Le pays, CA ou US.
+    UpdateCallRecordingSettingsValue:
+      type: object
+      additionalProperties: false
+      required:
+        - value
+      properties:
+        value:
+          allOf:
+            - $ref: '#/components/schemas/CallRecordingSettings'
+          description: The new settings.
+          x-description-fr: Les nouveaux réglages.
+    UpdateAnnouncementSettingsValue:
+      type: object
+      additionalProperties: false
+      required:
+        - value
+      properties:
+        value:
+          allOf:
+            - $ref: '#/components/schemas/AnnouncementSettings'
+          description: |
+            The new announcement. audio_file_id is a converted audio file of
+            your organization, or empty for no announcement.
+          x-description-fr: |
+            La nouvelle annonce. audio_file_id est un fichier audio converti
+            de votre organisation, ou vide pour aucune annonce.
+    PublicGetPhoneResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - type
+        - description
+        - music_on_hold_class
+        - user_id
+        - internal_caller_id
+        - external_caller_id
+        - creation_timestamp_milli
+        - user
+        - registration_list
+        - address
+        - call_recording_settings
+        - announcement_settings
+      properties:
+        id:
+          type: string
+          description: The phone's id.
+          x-description-fr: L'id du téléphone.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        type:
+          type: string
+          description: The phone's type, SIP.
+          x-description-fr: Le type du téléphone, SIP.
+        description:
+          type: string
+          description: The phone's description.
+          x-description-fr: La description du téléphone.
+        music_on_hold_class:
+          allOf:
+            - $ref: '#/components/schemas/GetMohClassResponse'
+          description: The music on hold the phone's held callers hear.
+          x-description-fr: La musique d'attente qu'entendent les appelants mis en attente par le téléphone.
+        user_id:
+          type: string
+          description: The id of the phone's user; empty when the phone has none.
+          x-description-fr: L'id de l'utilisateur du téléphone ; vide s'il n'en a pas.
+        internal_caller_id:
+          allOf:
+            - $ref: '#/components/schemas/APICallerID'
+          description: The caller ID the phone shows to your organization's phones.
+          x-description-fr: L'afficheur que le téléphone montre aux téléphones de votre organisation.
+        external_caller_id:
+          allOf:
+            - $ref: '#/components/schemas/APICallerID'
+          description: The caller ID the phone shows outside your organization.
+          x-description-fr: L'afficheur que le téléphone montre hors de votre organisation.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the phone was added, in Unix milliseconds.
+          x-description-fr: Quand le téléphone a été ajouté, en millisecondes Unix.
+        user:
+          allOf:
+            - $ref: '#/components/schemas/GetUserResponse'
+          nullable: true
+          description: The phone's user; null when the phone has none, or the user isn't found.
+          x-description-fr: L'utilisateur du téléphone ; null s'il n'en a pas, ou si l'utilisateur est introuvable.
+        registration_list:
+          type: array
+          description: 'Where the phone is registered: the devices signed in as this phone.'
+          x-description-fr: "Où le téléphone est enregistré\_: les appareils connectés comme ce téléphone."
+          items:
+            $ref: '#/components/schemas/PublicRegistration'
+        address:
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          nullable: true
+          description: The phone's address, used to locate a 9-1-1 call from it; null when it has none.
+          x-description-fr: >-
+            L'adresse du téléphone, qui sert à situer un appel au 9-1-1 fait avec lui ; null s'il
+            n'en a pas.
+        call_recording_settings:
+          allOf:
+            - $ref: '#/components/schemas/CallRecordingSettings'
+          description: Whether the phone's calls are recorded automatically.
+          x-description-fr: Si les appels du téléphone sont enregistrés automatiquement.
+        announcement_settings:
+          allOf:
+            - $ref: '#/components/schemas/AnnouncementSettings'
+          description: >-
+            What the person called hears when the recording of one of the phone's outgoing calls
+            starts.
+          x-description-fr: >-
+            Ce qu'entend la personne appelée quand l'enregistrement d'un appel sortant du téléphone
+            commence.
+    GetMohClassResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - description
+        - audio_file_list
+        - creation_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The music on hold's id; default for the default music on hold.
+          x-description-fr: L'id de la musique d'attente ; default pour la musique d'attente par défaut.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: string
+          description: >-
+            The music on hold's description; default for the default one, empty in a flattened
+            answer.
+          x-description-fr: >-
+            La description de la musique d'attente ; default pour celle par défaut, vide dans une
+            réponse aplatie.
+        audio_file_list:
+          type: array
+          nullable: true
+          description: >-
+            Its audio files, each with its order; null for the default music on hold and in a
+            flattened answer.
+          x-description-fr: >-
+            Ses fichiers audio, chacun avec son ordre ; null pour la musique d'attente par défaut et
+            dans une réponse aplatie.
+          items:
+            $ref: '#/components/schemas/OrderedFile'
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When it was added, in Unix milliseconds; 0 for the default one and in a flattened
+            answer.
+          x-description-fr: >-
+            Quand elle a été ajoutée, en millisecondes Unix ; 0 pour celle par défaut et dans une
+            réponse aplatie.
+    OrderedFile:
+      type: object
+      additionalProperties: false
+      required:
+        - audio_file
+        - order
+      properties:
+        audio_file:
+          allOf:
+            - $ref: '#/components/schemas/AudioFile'
+          description: The audio file.
+          x-description-fr: Le fichier audio.
+        order:
+          type: integer
+          description: Its position in the music on hold.
+          x-description-fr: Sa position dans la musique d'attente.
+    AudioFile:
+      type: object
+      additionalProperties: false
+      required:
+        - file_type
+        - id
+      properties:
+        file_type:
+          type: string
+          description: CUSTOM or SYSTEM.
+          x-description-fr: CUSTOM ou SYSTEM.
+        id:
+          type: string
+          description: The audio file's id.
+          x-description-fr: L'id du fichier audio.
+    GetUserResponse:
+      type: object
+      additionalProperties: false
+      nullable: true
+      required:
+        - id
+        - org_id
+        - fullname
+        - language
+        - creation_timestamp_milli
+        - auth_user
+        - call_recording_enabled
+      properties:
+        id:
+          type: string
+          description: The user's id.
+          x-description-fr: L'id de l'utilisateur.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        fullname:
+          type: string
+          description: The user's full name; empty in a flattened answer.
+          x-description-fr: Le nom complet de l'utilisateur ; vide dans une réponse aplatie.
+        language:
+          type: string
+          description: The user's language, such as fr or en; empty in a flattened answer.
+          x-description-fr: La langue de l'utilisateur, par exemple fr ou en ; vide dans une réponse aplatie.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the user was added, in Unix milliseconds; 0 in a flattened answer.
+          x-description-fr: Quand l'utilisateur a été ajouté, en millisecondes Unix ; 0 dans une réponse aplatie.
+        auth_user:
+          allOf:
+            - $ref: '#/components/schemas/GetUserResponseAuthUser'
+          nullable: true
+          description: The user's sign-in account; null when the user has none, and in a flattened answer.
+          x-description-fr: >-
+            Le compte de connexion de l'utilisateur ; null s'il n'en a pas, et dans une réponse
+            aplatie.
+        call_recording_enabled:
+          type: boolean
+          description: Whether the user has the call recording add-on; false in a flattened answer.
+          x-description-fr: >-
+            Si l'utilisateur a l'option d'enregistrement des appels ; false dans une réponse
+            aplatie.
+    GetUserResponseAuthUser:
+      type: object
+      additionalProperties: false
+      nullable: true
+      required:
+        - email
+        - org_id
+        - fullname
+        - picture_url
+        - is_confirmed
+        - last_activity_timestamp_milli
+      properties:
+        email:
+          type: string
+          description: The account's email.
+          x-description-fr: Le courriel du compte.
+        org_id:
+          type: string
+          description: An organization id, or empty.
+          x-description-fr: Un id d'organisation, ou vide.
+        fullname:
+          type: string
+          description: The account's full name.
+          x-description-fr: Le nom complet du compte.
+        picture_url:
+          type: string
+          description: The URL of the account's picture; empty when it has none.
+          x-description-fr: L'URL de la photo du compte ; vide s'il n'en a pas.
+        is_confirmed:
+          type: boolean
+          description: Whether the account is confirmed.
+          x-description-fr: Si le compte est confirmé.
+        last_activity_timestamp_milli:
+          type: integer
+          format: int64
+          description: The account's last activity, in Unix milliseconds; 0 for none.
+          x-description-fr: La dernière activité du compte, en millisecondes Unix ; 0 s'il n'y en a pas.
+    PublicRegistration:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - proxy_transport
+        - public_ip_address
+        - public_port
+        - user_agent
+        - creation_timestamp_milli
+        - expiration_timestamp_milli
+        - datacenter
+        - ping_result_list
+      properties:
+        id:
+          type: string
+          description: The registration's id.
+          x-description-fr: L'id de l'enregistrement.
+        proxy_transport:
+          type: string
+          description: The transport the device signed in over, such as UDP, TCP or TLS.
+          x-description-fr: Le transport par lequel l'appareil s'est connecté, comme UDP, TCP ou TLS.
+        public_ip_address:
+          type: string
+          description: The public IP address the phone registers from.
+          x-description-fr: L'adresse IP publique d'où le téléphone s'enregistre.
+        public_port:
+          type: integer
+          description: The public port the phone registers from.
+          x-description-fr: Le port public d'où le téléphone s'enregistre.
+        user_agent:
+          type: string
+          description: The phone's model and software, as it reports them; empty when it reports none.
+          x-description-fr: >-
+            Le modèle et le logiciel du téléphone, tels qu'il les rapporte ; vide s'il n'en rapporte
+            pas.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the phone last registered, in Unix milliseconds.
+          x-description-fr: Quand le téléphone s'est enregistré la dernière fois, en millisecondes Unix.
+        expiration_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the registration expires unless the phone registers again, in Unix milliseconds.
+          x-description-fr: >-
+            Quand l'enregistrement expire si le téléphone ne s'enregistre pas de nouveau, en
+            millisecondes Unix.
+        datacenter:
+          type: string
+          description: The data centre the phone is registered with.
+          x-description-fr: Le centre de données où le téléphone est enregistré.
+        ping_result_list:
+          type: array
+          description: |
+            The device's keep-alive answers. Filled in only
+            by Get a phone and Update a phone, without X-Flatten-Response;
+            empty otherwise.
+          x-description-fr: |
+            Les réponses de maintien de connexion de l'appareil. Remplies
+            seulement par Lire un téléphone et Modifier un téléphone, sans
+            X-Flatten-Response ; vides sinon.
+          items:
+            $ref: '#/components/schemas/PingResult'
+    PingResult:
+      type: object
+      additionalProperties: false
+      required:
+        - response_timestamp_milli
+        - latency_milli
+      properties:
+        response_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the device answered, in Unix milliseconds.
+          x-description-fr: Quand l'appareil a répondu, en millisecondes Unix.
+        latency_milli:
+          type: integer
+          format: int64
+          description: The answer's latency, in milliseconds.
+          x-description-fr: La latence de la réponse, en millisecondes.
+    Operator:
+      type: string
+      description: 'The comparison: =, !=, >, >=, < or <=.'
+      x-description-fr: "La comparaison\_: =, !=, >, >=, < ou <=."
+      enum:
+        - '='
+        - '!='
+        - '>'
+        - '>='
+        - <
+        - <=
+    Limit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: How many per page, from 1 to 100.
+          x-description-fr: Combien par page, de 1 à 100.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.
+    APICallerID:
+      type: object
+      additionalProperties: false
+      required:
+        - anonymous
+        - name
+        - number
+      properties:
+        anonymous:
+          type: boolean
+          description: true when the caller ID is hidden; name and number are then empty.
+          x-description-fr: true quand l'afficheur est caché ; name et number sont alors vides.
+        name:
+          type: string
+          description: The name shown.
+          x-description-fr: Le nom affiché.
+        number:
+          type: string
+          description: The number shown.
+          x-description-fr: Le numéro affiché.
+    Address:
+      type: object
+      additionalProperties: false
+      nullable: true
+      required:
+        - line1
+        - line2
+        - city
+        - zone_code
+        - postal_code
+        - country_code
+      properties:
+        line1:
+          type: string
+          description: The street address.
+          x-description-fr: L'adresse civique.
+        line2:
+          type: string
+          description: The suite or unit; empty when none.
+          x-description-fr: Le bureau ou l'appartement ; vide s'il n'y en a pas.
+        city:
+          type: string
+          description: The city.
+          x-description-fr: La ville.
+        zone_code:
+          type: string
+          description: The province or state code (QC).
+          x-description-fr: Le code de la province ou de l'État (QC).
+        postal_code:
+          type: string
+          description: The postal or ZIP code.
+          x-description-fr: Le code postal.
+        country_code:
+          type: string
+          description: The two-letter country code (CA).
+          x-description-fr: Le code de pays à deux lettres (CA).
+    CallRecordingSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - incoming_calls_enabled
+        - outgoing_calls_enabled
+      properties:
+        incoming_calls_enabled:
+          type: boolean
+          description: true to record the phone's incoming calls.
+          x-description-fr: true pour enregistrer les appels entrants du téléphone.
+        outgoing_calls_enabled:
+          type: boolean
+          description: true to record the phone's outgoing calls.
+          x-description-fr: true pour enregistrer les appels sortants du téléphone.
+    AnnouncementSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - audio_file_id
+        - skip_if_announcement_played
+      properties:
+        audio_file_id:
+          type: string
+          description: The id of the announcement's audio file; empty when the phone has no announcement.
+          x-description-fr: L'id du fichier audio de l'annonce ; vide si le téléphone n'a pas d'annonce.
+        skip_if_announcement_played:
+          type: boolean
+          description: true to skip it when another announcement already played during the call.
+          x-description-fr: true pour la sauter quand une autre annonce a déjà joué pendant l'appel.

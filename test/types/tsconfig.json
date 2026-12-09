@@ -10,5 +10,5 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "files": ["cdr.ts", "extension.ts", "phone-number.ts"]
+  "files": ["cdr.ts", "extension.ts", "phone-number.ts", "phone.ts"]
 }
