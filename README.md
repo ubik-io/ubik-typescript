@@ -329,6 +329,26 @@ with `update` is checked with the emergency call centre first; when it can't be 
 `UBIKError` with `statusCode` 503 and nothing changes. A phone that doesn't exist is a
 `NotFoundError`.
 
+## Organization
+
+Reading it needs no right: every API key can.
+
+```ts
+const org = await ubik.org().get();
+
+org.name;
+org.billing_address.city;
+org.currency; // CAD in Canada, USD elsewhere, from the billing address's country
+if (org.activation === "ACTIVE" && !org.suspended) {
+  // calls go through
+}
+org.fax_enabled; // whether the organization has the fax add-on
+```
+
+`activation` only moves forward: `ONBOARDING`, `PENDING`, `MIGRATION_IN_PROGRESS`, `VETTED`,
+`ACTIVE`, `DELETED`, possibly skipping steps; other values can come. A suspended organization's
+phones can still call 9-1-1.
+
 ## Webhooks
 
 A webhook sends each event to your server, signed with the webhook's secret. Check the signature

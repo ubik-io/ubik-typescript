@@ -1,0 +1,256 @@
+openapi: 3.0.3
+info:
+  title: UBIK API organization
+  x-title-fr: Organisation de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/org/{org_id}:
+    get:
+      operationId: GetOrg
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get your organization
+      x-summary-fr: Lire votre organisation
+      description: |
+        Your organization: its name, billing address and currency, where it
+        stands in its activation, whether it is suspended, and its fax
+        add-on.
+      x-description-fr: "Votre organisation\_: son nom, son adresse de facturation et sa\ndevise, où elle en est dans son activation, si elle est suspendue, et\nson module complémentaire Fax.\n"
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Your organization.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Votre organisation.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetOrgResponse'
+              example:
+                id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                name: Example Inc.
+                billing_address:
+                  line1: 123 rue Principale
+                  line2: Bureau 200
+                  city: Montréal
+                  zone_code: QC
+                  postal_code: H2X 1Y4
+                  country_code: CA
+                currency: CAD
+                creation_timestamp_milli: 1790806460000
+                activation: ACTIVE
+                suspended: false
+                fax_enabled: true
+                fax_updated_timestamp_milli: 1793628900000
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            admin:{org_id}:rw: Administrator of the organization. Never an API key.
+          x-scopes-fr:
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            admin:{org_id}:rw: Administrateur de l'organisation. Jamais une clé d'API.
+  parameters:
+    OrgID:
+      name: org_id
+      in: path
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this request
+    NotFound:
+      description: |
+        Not found:
+        - The organization doesn't exist.
+        Body: plain text.
+      x-description-fr: "Introuvable\_:\n- L'organisation n'existe pas.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Org does not exist
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+  schemas:
+    Activation:
+      type: string
+      description: |
+        Where the organization stands in its activation. It only moves
+        forward, in this order, possibly skipping steps:
+        - ONBOARDING: just created; it can be set up, but no call goes
+          through.
+        - PENDING: its activation was requested and is being reviewed.
+        - MIGRATION_IN_PROGRESS: approved; its account on UBIK's former
+          platform is being moved to it.
+        - VETTED: approved; it has no phone number yet.
+        - ACTIVE: approved, with a phone number; calls go through unless it is
+          suspended.
+        - DELETED: closed.
+        Other values can appear.
+      x-description-fr: "Où en est l'organisation dans son activation. Elle ne fait\nqu'avancer, dans cet ordre, en sautant parfois des étapes\_:\n- ONBOARDING\_: tout juste créée ; elle peut être configurée, mais\n  aucun appel ne passe.\n- PENDING\_: son activation a été demandée et est à l'étude.\n- MIGRATION_IN_PROGRESS\_: approuvée ; son compte sur l'ancienne\n  plateforme d'UBIK y est transféré.\n- VETTED\_: approuvée ; elle n'a pas encore de numéro de téléphone.\n- ACTIVE\_: approuvée, avec un numéro de téléphone ; les appels passent\n  sauf si elle est suspendue.\n- DELETED\_: fermée.\nD'autres valeurs peuvent apparaître.\n"
+      enum:
+        - ONBOARDING
+        - PENDING
+        - MIGRATION_IN_PROGRESS
+        - VETTED
+        - ACTIVE
+        - DELETED
+    Address:
+      type: object
+      additionalProperties: false
+      description: A billing address.
+      x-description-fr: Une adresse de facturation.
+      required:
+        - line1
+        - line2
+        - city
+        - zone_code
+        - postal_code
+        - country_code
+      properties:
+        line1:
+          type: string
+          description: The street address.
+          x-description-fr: L'adresse civique.
+        line2:
+          type: string
+          description: The suite or unit; empty when there is none.
+          x-description-fr: Le bureau ou l'appartement ; vide s'il n'y en a pas.
+        city:
+          type: string
+          description: The city.
+          x-description-fr: La ville.
+        zone_code:
+          type: string
+          description: The province or state code (QC).
+          x-description-fr: Le code de la province ou de l'État (QC).
+        postal_code:
+          type: string
+          description: The postal or ZIP code.
+          x-description-fr: Le code postal.
+        country_code:
+          type: string
+          description: The two-letter country code (CA).
+          x-description-fr: Le code de pays à deux lettres (CA).
+    GetOrgResponse:
+      type: object
+      additionalProperties: false
+      description: An organization.
+      x-description-fr: Une organisation.
+      required:
+        - id
+        - name
+        - billing_address
+        - currency
+        - creation_timestamp_milli
+        - activation
+        - suspended
+        - fax_enabled
+        - fax_updated_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The organization's id.
+          x-description-fr: L'id de l'organisation.
+        name:
+          type: string
+          description: The organization's name.
+          x-description-fr: Le nom de l'organisation.
+        billing_address:
+          $ref: '#/components/schemas/Address'
+        currency:
+          type: string
+          description: >-
+            The currency it is billed in, from its billing address's country: CAD in Canada, USD
+            elsewhere.
+          x-description-fr: "La devise de sa facturation, selon le pays de son adresse de facturation\_: CAD au Canada, USD ailleurs."
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the organization was created, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où l'organisation a été créée, en millisecondes depuis le 1970-01-01 UTC.
+        activation:
+          $ref: '#/components/schemas/Activation'
+        suspended:
+          type: boolean
+          description: true while the organization is suspended. Its phones can still call 9-1-1.
+          x-description-fr: >-
+            true tant que l'organisation est suspendue. Ses téléphones peuvent encore appeler le
+            9-1-1.
+        fax_enabled:
+          type: boolean
+          description: true when the organization has the fax add-on.
+          x-description-fr: true quand l'organisation a le module complémentaire Fax.
+        fax_updated_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the fax add-on last changed, in milliseconds since 1970-01-01 UTC; 0 when it never
+            did.
+          x-description-fr: >-
+            Le moment où le module complémentaire Fax a changé pour la dernière fois, en
+            millisecondes depuis le 1970-01-01 UTC ; 0 si elle n'a jamais changé.

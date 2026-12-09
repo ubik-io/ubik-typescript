@@ -8,6 +8,7 @@ this library sends, and every webhook it reads, against them.
 | ------------------ | ---------------------- | ------------------------------------------------------- |
 | call-history.yaml  | UBIK API call history  | <https://ubik.io/developers/openapi/call-history.yaml>  |
 | extensions.yaml    | UBIK API extensions    | <https://ubik.io/developers/openapi/extensions.yaml>    |
+| organization.yaml  | UBIK API organization  | <https://ubik.io/developers/openapi/organization.yaml>  |
 | phone-numbers.yaml | UBIK API phone numbers | <https://ubik.io/developers/openapi/phone-numbers.yaml> |
 | phones.yaml        | UBIK API phones        | <https://ubik.io/developers/openapi/phones.yaml>        |
 | webhooks.yaml      | UBIK webhooks          | <https://ubik.io/developers/openapi/webhooks.yaml>      |

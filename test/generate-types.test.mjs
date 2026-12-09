@@ -63,6 +63,22 @@ test("a response enum is open, a request enum closed", () => {
   assert.doesNotMatch(text, /interface Request/);
 });
 
+test("a named enum schema keeps its name and description, open as a response enum", () => {
+  const text = run(
+    {
+      Item: item({ state: { $ref: "#/components/schemas/State" } }, { required: ["state"] }),
+      State: { type: "string", description: "Where it stands.", enum: ["A", "B"] },
+    },
+    { enums: { State: { name: "State" } } },
+  );
+  assert.match(
+    text,
+    /\/\*\*\n \* Where it stands\.\n \*\n \* The values known to this library; new values can come, as they are\.\n \*\/\nexport type State = "A" \| "B" \| \(string & \{\}\);/,
+  );
+  assert.match(text, /state: State;/);
+  assert.equal(text.match(/export type State/g).length, 1);
+});
+
 test("a named array schema is a type alias of its items", () => {
   const text = run({
     Day: { type: "array", description: "A day.", items: { $ref: "#/components/schemas/Slot" } },
@@ -103,7 +119,18 @@ const stops = [
     {},
     /enum without a name/,
   ],
-  ["a named enum schema", { Kind: { type: "string", enum: ["A"] } }, {}, /named enum schema/],
+  [
+    "a named enum schema without its name",
+    { Kind: { type: "string", enum: ["A"] } },
+    {},
+    /named enum schema without its name/,
+  ],
+  [
+    "a named enum schema under another name",
+    { Kind: { type: "string", enum: ["A"] } },
+    { enums: { Kind: { name: "Other" } } },
+    /keeps its own name, not Other/,
+  ],
   [
     "an anyOf outside the snapshot field",
     { Item: item({ s: { anyOf: [{ type: "string" }, { type: "integer" }] } }) },
