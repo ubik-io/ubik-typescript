@@ -44,6 +44,7 @@ export type {
   PagePromise,
   Sort,
 } from "./list.js";
+export { Phones } from "./phone/phones.js";
 export { PhoneNumbers } from "./phone-number/phone-numbers.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
 export { VERSION } from "./version.js";

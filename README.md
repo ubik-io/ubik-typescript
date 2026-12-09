@@ -293,6 +293,42 @@ is checked with the emergency service provider first; when the provider can't be
 that is active or pending activation is a `UBIKError` with `statusCode` 409; a phone number that
 doesn't exist is a `NotFoundError`.
 
+## Phones
+
+Reading needs no right: every API key can. Adding, updating and removing need the right
+"Phones: Read / Write". A phone's SIP password is never given to an API key.
+
+```ts
+const phones = ubik.phones();
+
+const found = await phones.search("Reception"); // the first 100 matches, and found.total
+for await (const phone of phones.list({
+  filter: { operation_list: [{ field_name: "user_id", operator: "=", values: [userId] }] },
+})) {
+  phone.description;
+}
+
+const { phone } = await phones.add({ description: "Conference room" });
+
+// Only what is sent changes: a setting left out or null stays as it is;
+// a setting sent replaces the stored one as a whole.
+await phones.update(phone.id, {
+  description: { value: "Front desk" },
+  internal_caller_id: { value: { anonymous: false, name: "Front desk", number: "200" } },
+});
+
+await phones.remove(phone.id); // can't be undone, removes its SIP password too
+```
+
+`list` gives the phones by description, ascending, unless `sort` says otherwise, up to 100 per
+page. Answers are always complete: each phone's music on hold, user and registrations come filled
+in. Giving a phone another user, or removing its user, turns call recording off unless the same
+`update` sets `call_recording_settings`. Turning recording on for a phone without a user, or whose
+user doesn't have the call recording add-on, is a `UBIKError` with `statusCode` 409. An address sent
+with `update` is checked with the emergency call centre first; when it can't be reached, it is a
+`UBIKError` with `statusCode` 503 and nothing changes. A phone that doesn't exist is a
+`NotFoundError`.
+
 ## Webhooks
 
 A webhook sends each event to your server, signed with the webhook's secret. Check the signature
