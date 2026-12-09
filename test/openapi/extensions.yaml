@@ -21,12 +21,11 @@ paths:
         Search your organization's extensions by text, as typed in a search
         box. You get the first 100 matches and how many match in all. To
         page through every extension, use List extensions.
-
-        The search itself only needs login:{org_id}:r, but filling in the
-        phones, owners and automated attendants of each match needs
-        login:{org_id}:rw: with only the read right, send
-        X-Flatten-Response: true.
-      x-description-fr: "Cherchez les numéros de poste de votre organisation par du texte,\ncomme dans une boîte de recherche. Vous recevez les 100 premiers\nrésultats et le nombre total de résultats. Pour parcourir tous les\nnuméros de poste page par page, utilisez Lister les numéros de poste.\n\nLa recherche elle-même demande seulement login:{org_id}:r, mais\nremplir les téléphones, les propriétaires et les standards\nautomatiques de chaque résultat demande login:{org_id}:rw\_: avec\nseulement le droit de lecture, envoyez X-Flatten-Response: true.\n"
+      x-description-fr: |
+        Cherchez les numéros de poste de votre organisation par du texte,
+        comme dans une boîte de recherche. Vous recevez les 100 premiers
+        résultats et le nombre total de résultats. Pour parcourir tous les
+        numéros de poste page par page, utilisez Lister les numéros de poste.
       parameters:
         - $ref: '#/components/parameters/OrgID'
         - name: q

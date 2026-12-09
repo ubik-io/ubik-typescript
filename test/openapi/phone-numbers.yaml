@@ -21,12 +21,12 @@ paths:
         Search your organization's phone numbers by their digits, as typed
         in a search box. You get the first 100 matches and how many match in
         all. To page through every phone number, use List phone numbers.
-
-        The search itself only needs login:{org_id}:r, but filling in the
-        extensions, phone numbers and automated attendants the calls go to
-        needs login:{org_id}:rw: with only the read right, send
-        X-Flatten-Response: true.
-      x-description-fr: "Cherchez les numéros de téléphone de votre organisation par leurs\nchiffres, comme dans un champ de recherche. Vous recevez les 100\npremiers résultats et le nombre total de résultats. Pour parcourir\ntous les numéros de téléphone page par page, utilisez Lister les\nnuméros de téléphone.\n\nLa recherche elle-même demande seulement login:{org_id}:r, mais\nremplir les numéros de poste, numéros de téléphone et standards\nautomatiques où vont les appels demande login:{org_id}:rw\_: avec\nseulement le droit de lecture, envoyez X-Flatten-Response: true.\n"
+      x-description-fr: |
+        Cherchez les numéros de téléphone de votre organisation par leurs
+        chiffres, comme dans un champ de recherche. Vous recevez les 100
+        premiers résultats et le nombre total de résultats. Pour parcourir
+        tous les numéros de téléphone page par page, utilisez Lister les
+        numéros de téléphone.
       parameters:
         - name: org_id
           in: query
@@ -2024,6 +2024,7 @@ components:
         country_code (ISO 3166-1 alpha-2) choisit l'acheminement d'urgence.
       required:
         - line1
+        - line2
         - city
         - zone_code
         - postal_code
@@ -2035,12 +2036,8 @@ components:
           x-description-fr: L'adresse civique.
         line2:
           type: string
-          description: >-
-            The suite or unit. In a request, it may be left out or empty. Always present in an
-            answer, empty when there is none.
-          x-description-fr: >-
-            Le bureau ou l'appartement. Dans une requête, il peut être absent ou vide. Toujours
-            présent dans une réponse, vide s'il n'y en a pas.
+          description: The suite or unit; empty when there is none.
+          x-description-fr: Le bureau ou l'appartement ; vide s'il n'y en a pas.
         city:
           type: string
           description: The city.

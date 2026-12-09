@@ -624,9 +624,9 @@ export interface Address {
    */
   line1: string;
   /**
-   * The suite or unit. In a request, it may be left out or empty. Always present in an answer, empty when there is none.
+   * The suite or unit; empty when there is none.
    */
-  line2?: string;
+  line2: string;
   /**
    * The city.
    */

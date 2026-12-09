@@ -49,10 +49,18 @@ export async function app(ubik: UBIK): Promise<number> {
   };
   // @ts-expect-error: the address is required
   const noAddress: PhoneNumbers.ValidateEmergencyAddressRequest = {};
+  // @ts-expect-error: line2 is always sent, as a string
+  const noLine2: PhoneNumbers.Address = {
+    line1: "1",
+    city: "c",
+    zone_code: "QC",
+    postal_code: "H1H 1H1",
+    country_code: "CA",
+  };
   const checked: PhoneNumbers.ValidateEmergencyAddressResponse =
     await phoneNumbers.checkEmergencyAddress(check);
 
   await phoneNumbers.remove("id");
-  void [first, badFilter, bare, crossed, type, later, noAddress, checked];
+  void [first, badFilter, bare, crossed, type, later, noAddress, noLine2, checked];
   return count;
 }
