@@ -44,7 +44,7 @@ test("search sends GET /api/v1/phone-number/search?org_id=&q= and returns the an
 
 test("search: an empty q, or one of only spaces and control characters, is refused before any call", async () => {
   const { ubik, httpClient } = client();
-  for (const q of ["", "   ", "\u0001\t", undefined]) {
+  for (const q of ["", "   ", "\u0001\t", "\u0090 ", undefined]) {
     await assert.rejects(ubik.phoneNumbers().search(q), /q is required/);
   }
   assert.equal(httpClient.requests.length, 0);

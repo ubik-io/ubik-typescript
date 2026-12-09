@@ -41,6 +41,18 @@ test("search: an empty q, or one of only spaces and control characters, is refus
   assert.equal(httpClient.requests.length, 0);
 });
 
+test("search sends the caller's text as typed, even a q only the API's rule keeps", async () => {
+  const answer = { data: [], total: 0 };
+  const { ubik, httpClient } = client(jsonResponse(200, answer), jsonResponse(200, answer));
+  // U+FEFF is neither a control nor a space for the API; JS trim() would drop it.
+  await ubik.phones().search(String.fromCodePoint(0xfeff));
+  await ubik.phones().search(" a ");
+  assert.deepEqual(
+    httpClient.requests.map((request) => new URL(request.url).search),
+    ["?org_id=org-1&q=%EF%BB%BF", "?org_id=org-1&q=%20a%20"],
+  );
+});
+
 test("list without arguments: by description ascending, 100 per page, org_id in the body", async () => {
   const { ubik, httpClient, authClient } = client(
     jsonResponse(200, { data: [{ id: "a" }], total: 1 }),

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { normalizeText } from "../internal/normalize-text.js";
 import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
@@ -79,7 +80,7 @@ export class Extensions {
    * @param q the text to search for; spaces at both ends are ignored
    */
   async search(q: string): Promise<ListExtensionResponse> {
-    if (typeof q !== "string" || q.trim() === "") {
+    if (typeof q !== "string" || normalizeText(q) === "") {
       throw new Error("q is required");
     }
     const transport = this.#transport;
