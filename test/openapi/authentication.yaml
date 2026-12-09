@@ -430,16 +430,11 @@ paths:
                 You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
                 request
         '404':
-          description: >
+          description: |
             Not found:
-
-            - No user has this email.
-
-            - The user has neither login:{org_id}:rw nor an administrator right in this organization
-            (a read-only member, for example).
-
+            - No user of this organization has this email.
             Body: empty.
-          x-description-fr: "Introuvable\_:\n- Aucun utilisateur n'a ce courriel.\n- L'utilisateur n'a ni login:{org_id}:rw ni un droit d'administrateur dans cette organisation (un membre en lecture seule, par exemple).\nCorps\_: vide.\n"
+          x-description-fr: "Introuvable\_:\n- Aucun utilisateur de cette organisation n'a ce courriel.\nCorps\_: vide.\n"
         '500':
           $ref: '#/components/responses/ServerError'
 components:
