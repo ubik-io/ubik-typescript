@@ -36,7 +36,18 @@ function isControl(c: string): boolean {
  * differs: it also removes U+FEFF, which the API keeps.
  */
 export function normalizeText(s: string): string {
-  const chars = Array.from(s).filter((c) => !isControl(c));
+  return trimSpaceOf(Array.from(s).filter((c) => !isControl(c)));
+}
+
+/**
+ * Go's strings.TrimSpace: spaces at both ends removed, control characters
+ * kept. For the services that trim a search without removing controls.
+ */
+export function trimSpace(s: string): string {
+  return trimSpaceOf(Array.from(s));
+}
+
+function trimSpaceOf(chars: string[]): string {
   let start = 0;
   let end = chars.length;
   while (start < end && spaces.has(chars[start] as string)) {

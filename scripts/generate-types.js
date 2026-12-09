@@ -167,6 +167,34 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/authentication.yaml",
+    types: "src/user/types.ts",
+    namespace: { file: "src/user/users.ts", name: "Users" },
+    // The token schemas are the AuthClient's (src/auth-client.ts), written by hand.
+    skip: [
+      "GetTokenRequest",
+      "GetTokenSuccessResponse",
+      "GetTokenErrorResponsePayload",
+      "ListUserRequest",
+      "SearchUserRequest",
+      "ListQuery",
+      "Filter",
+      "Operation",
+      "Sort",
+      "Limit",
+    ],
+    enums: {
+      "Operation.field_name": { name: "UserFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "Sort.field_name": { name: "UserFieldName", request: true, allow: [""] },
+      "MFAConfig.method": { name: "MFAMethod" },
+      // The token schemas' enums: checked, not written (the AuthClient's).
+      "GetTokenRequest.grant_type": { plain: true },
+      "GetTokenSuccessResponse.token_type": { plain: true },
+      "GetTokenErrorResponsePayload.error": { plain: true },
+    },
+  },
+  {
     openapi: "test/openapi/webhooks.yaml",
     types: "src/webhook/types.ts",
     namespace: { file: "src/webhook/events.ts", name: "Webhooks" },

@@ -48,6 +48,7 @@ export { Org } from "./org/org.js";
 export { Phones } from "./phone/phones.js";
 export { PhoneNumbers } from "./phone-number/phone-numbers.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
+export { Users } from "./user/users.js";
 export { VERSION } from "./version.js";
 export { cdrAddEvent, type WebhookEvent, type Webhooks } from "./webhook/events.js";
 export { WebhookVerificationError } from "./webhook/webhook-verification-error.js";

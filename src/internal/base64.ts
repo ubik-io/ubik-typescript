@@ -14,13 +14,18 @@
  * limitations under the License.
  */
 
-/** Base64url without padding, as in a JWT. */
-export function base64UrlEncode(bytes: Uint8Array): string {
+/** Standard base64, with = padding. */
+export function base64Encode(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary);
+}
+
+/** Base64url without padding, as in a JWT. */
+export function base64UrlEncode(bytes: Uint8Array): string {
+  return base64Encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 /** Standard base64. Throws on anything else. */
