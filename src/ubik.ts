@@ -23,6 +23,7 @@ import { FetchHttpClient, type HttpClient } from "./http-client.js";
 import { AccessTokenRefresher } from "./internal/access-token-refresher.js";
 import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
+import { Org } from "./org/org.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
 import { VERSION } from "./version.js";
@@ -132,6 +133,11 @@ export class UBIK {
   /** The organization's phones. */
   phones(): Phones {
     return new Phones(transportOf(this));
+  }
+
+  /** The organization itself. */
+  org(): Org {
+    return new Org(transportOf(this));
   }
 
   /**

@@ -38,7 +38,9 @@ const LICENSE = `/*
  *   enum's values: checked against it, not written. `plain`: typed string,
  *   as Java types it (a version string, not a list of kinds). `allow`: values
  *   the file lists that the named enum leaves out (Sort's "", the default
- *   order, which a caller gets by leaving the sort out).
+ *   order, which a caller gets by leaving the sort out). A named enum schema
+ *   (Org's Activation) is keyed by its own name and keeps it, and its
+ *   description.
  * Any schema shape this script can't type exactly stops it.
  * - namespace: the module's class and the file holding it. Its types are
  *   written in types.ts under the file's names, then listed in a namespace of
@@ -131,6 +133,13 @@ const MODULES = [
       "Holiday.type": { name: "HolidayType" },
       "Holiday.incoming_calls.destination_type": { name: "DestinationType" },
     },
+  },
+  {
+    openapi: "test/openapi/organization.yaml",
+    types: "src/org/types.ts",
+    namespace: { file: "src/org/org.ts", name: "Org" },
+    skip: [],
+    enums: { Activation: { name: "Activation" } },
   },
   {
     openapi: "test/openapi/phones.yaml",
@@ -309,7 +318,17 @@ function generate(module) {
     }
     if (schema.type === "string") {
       if (schema.enum !== undefined) {
-        fail(`${name}: a named enum schema isn't handled`);
+        const entry =
+          module.enums[name] ?? fail(`${name}: a named enum schema without its name in MODULES`);
+        if (entry.name !== name) {
+          fail(`${name}: a named enum schema keeps its own name, not ${entry.name}`);
+        }
+        if (entry.plain === true || entry.core !== undefined) {
+          fail(`${name}: a named enum schema is written under its name, never plain or core`);
+        }
+        typeOf(schema, name);
+        enums.get(name).description = schema.description;
+        continue;
       }
       declarations.push(`${comment(schema.description)}export type ${name} = string;\n`);
       continue;
@@ -337,11 +356,16 @@ function generate(module) {
     }
   }
 
-  const enumDeclarations = [...enums].map(([name, { values, request }]) => {
+  const enumDeclarations = [...enums].map(([name, { values, request, description }]) => {
     const union = values.map((value) => JSON.stringify(value)).join(" | ");
-    return request
-      ? `/** The values the API accepts. */\nexport type ${name} = ${union};\n`
-      : `/** The values known to this library; new values can come, as they are. */\nexport type ${name} = ${union} | (string & {});\n`;
+    const known = request
+      ? "The values the API accepts."
+      : "The values known to this library; new values can come, as they are.";
+    const type = request ? union : `${union} | (string & {})`;
+    if (description !== undefined) {
+      return `${comment(`${description.trim()}\n\n${known}`)}export type ${name} = ${type};\n`;
+    }
+    return `/** ${known} */\nexport type ${name} = ${type};\n`;
   });
 
   const typesText = [...enumDeclarations, ...declarations].join("\n");
