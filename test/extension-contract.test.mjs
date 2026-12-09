@@ -186,7 +186,7 @@ test("an update that clears fields with null matches UpdateExtensionRequest", as
 /** The fields of an interface written by hand in a source file. */
 function handFields(file, name) {
   const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
-  const body = source.match(new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`))[1];
+  const body = source.match(new RegExp(`(?:export )?interface ${name} \\{([\\s\\S]*?)\\n\\}`))[1];
   return [...body.matchAll(/^\s*(\w+)(\??): /gm)].map((m) => `${m[1]}${m[2]}`);
 }
 

@@ -23,6 +23,7 @@ import { FetchHttpClient, type HttpClient } from "./http-client.js";
 import { AccessTokenRefresher } from "./internal/access-token-refresher.js";
 import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
+import { PhoneNumbers } from "./phone-number/phone-numbers.js";
 import { VERSION } from "./version.js";
 
 /** The environment variable naming the API key file, read in Node when no credentials are given. */
@@ -120,6 +121,11 @@ export class UBIK {
   /** The organization's extensions. */
   extensions(): Extensions {
     return new Extensions(transportOf(this));
+  }
+
+  /** The organization's phone numbers. */
+  phoneNumbers(): PhoneNumbers {
+    return new PhoneNumbers(transportOf(this));
   }
 
   /**

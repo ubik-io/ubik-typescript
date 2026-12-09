@@ -1,0 +1,2059 @@
+openapi: 3.0.3
+info:
+  title: UBIK API phone numbers
+  x-title-fr: Numéros de téléphone de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/phone-number/search:
+    get:
+      operationId: SearchPhoneNumber
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Search phone numbers
+      x-summary-fr: Chercher des numéros de téléphone
+      description: |
+        Search your organization's phone numbers by their digits, as typed
+        in a search box. You get the first 100 matches and how many match in
+        all. To page through every phone number, use List phone numbers.
+
+        The search itself only needs login:{org_id}:r, but filling in the
+        extensions, phone numbers and automated attendants the calls go to
+        needs login:{org_id}:rw: with only the read right, send
+        X-Flatten-Response: true.
+      x-description-fr: "Cherchez les numéros de téléphone de votre organisation par leurs\nchiffres, comme dans un champ de recherche. Vous recevez les 100\npremiers résultats et le nombre total de résultats. Pour parcourir\ntous les numéros de téléphone page par page, utilisez Lister les\nnuméros de téléphone.\n\nLa recherche elle-même demande seulement login:{org_id}:r, mais\nremplir les numéros de poste, numéros de téléphone et standards\nautomatiques où vont les appels demande login:{org_id}:rw\_: avec\nseulement le droit de lecture, envoyez X-Flatten-Response: true.\n"
+      parameters:
+        - name: org_id
+          in: query
+          required: true
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: true
+          description: The digits to search for. Control characters are removed, then spaces at both ends.
+          x-description-fr: >-
+            Les chiffres à chercher. Les caractères de contrôle sont retirés, puis les espaces aux
+            deux bouts.
+          example: '5550100'
+          schema:
+            type: string
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The first 100 matching phone numbers, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les 100 premiers numéros de téléphone correspondants, et le nombre\ntotal de résultats.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicListPhoneNumberResponse'
+              example:
+                data:
+                  - id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    phone_number_e164: '+15145550100'
+                    type: VOICE
+                    status: ACTIVE
+                    incoming_calls_open:
+                      destination_type: EXTENSION
+                      extension:
+                        id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        number: 200
+                        description: Reception
+                        creation_timestamp_milli: 1793628900000
+                      phone_number: null
+                      ivr: null
+                    incoming_calls_closed:
+                      destination_type: IVR
+                      extension: null
+                      phone_number: null
+                      ivr:
+                        id: 3a9d6f2c-1e8b-4c5a-9f7d-6b2e4a8c1d53
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        description: Main menu
+                        audio_file_id: 6c1f8a3e-2d7b-4e5a-9c4f-8b3d1e7a2f65
+                        language: en
+                        creation_timestamp_milli: 1793628900000
+                    business_hours:
+                      monday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      tuesday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      wednesday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      thursday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      friday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      saturday: []
+                      sunday: []
+                    holidays:
+                      holiday_list:
+                        - description: Christmas Day
+                          type: FIXED
+                          fixed_holiday:
+                            start_timestamp_milli: 1798174800000
+                            end_timestamp_milli: 1798261200000
+                          incoming_calls:
+                            destination_type: VOICEMAIL
+                            extension:
+                              id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                              number: 200
+                              description: Reception
+                              creation_timestamp_milli: 1793628900000
+                            phone_number: null
+                            ivr: null
+                    general_settings:
+                      timezone: America/Montreal
+                      language: fr
+                    creation_timestamp_milli: 1790806400000
+                    order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
+                    emergency_address:
+                      line1: 123 rue Principale
+                      line2: Bureau 200
+                      city: Montréal
+                      zone_code: QC
+                      postal_code: H2X 1Y4
+                      country_code: CA
+                    fax_settings:
+                      notification:
+                        email_list: []
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - q is empty.
+            Body: plain text.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- q est vide.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field org_id cannot be empty
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:r).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:r).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Your access_token does not give you access to this resource
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/phone-number/list:
+    post:
+      operationId: ListPhoneNumber
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List phone numbers
+      x-summary-fr: Lister les numéros de téléphone
+      description: |
+        List your organization's phone numbers, one page at a time, filtered
+        and sorted as you ask. Numbers pending activation are listed too:
+        filter on status to leave them out.
+      x-description-fr: "Listez les numéros de téléphone de votre organisation, une page à la\nfois, filtrés et triés comme vous le demandez. Les numéros en attente\nd'activation sont aussi listés\_: filtrez sur status pour les exclure.\n"
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicListPhoneNumberRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: type
+                      operator: '='
+                      values:
+                        - VOICE
+                sort:
+                  field_name: phone_number_e164
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of phone numbers, and how many phone numbers match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de numéros de téléphone, et le nombre total de numéros de\ntéléphone correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicListPhoneNumberResponse'
+              example:
+                data:
+                  - id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    phone_number_e164: '+15145550100'
+                    type: VOICE
+                    status: ACTIVE
+                    incoming_calls_open:
+                      destination_type: EXTENSION
+                      extension:
+                        id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        number: 200
+                        description: Reception
+                        creation_timestamp_milli: 1793628900000
+                      phone_number: null
+                      ivr: null
+                    incoming_calls_closed:
+                      destination_type: IVR
+                      extension: null
+                      phone_number: null
+                      ivr:
+                        id: 3a9d6f2c-1e8b-4c5a-9f7d-6b2e4a8c1d53
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        description: Main menu
+                        audio_file_id: 6c1f8a3e-2d7b-4e5a-9c4f-8b3d1e7a2f65
+                        language: en
+                        creation_timestamp_milli: 1793628900000
+                    business_hours:
+                      monday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      tuesday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      wednesday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      thursday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      friday:
+                        - start_hours: 8
+                          start_minutes: 30
+                          end_hours: 17
+                          end_minutes: 0
+                      saturday: []
+                      sunday: []
+                    holidays:
+                      holiday_list:
+                        - description: Christmas Day
+                          type: FIXED
+                          fixed_holiday:
+                            start_timestamp_milli: 1798174800000
+                            end_timestamp_milli: 1798261200000
+                          incoming_calls:
+                            destination_type: VOICEMAIL
+                            extension:
+                              id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                              number: 200
+                              description: Reception
+                              creation_timestamp_milli: 1793628900000
+                            phone_number: null
+                            ivr: null
+                    general_settings:
+                      timezone: America/Montreal
+                      language: fr
+                    creation_timestamp_milli: 1790806400000
+                    order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
+                    emergency_address:
+                      line1: 123 rue Principale
+                      line2: Bureau 200
+                      city: Montréal
+                      zone_code: QC
+                      postal_code: H2X 1Y4
+                      country_code: CA
+                    fax_settings:
+                      notification:
+                        email_list: []
+                total: 1
+        '400':
+          description: >
+            Request refused (checked before the access token):
+
+            - The body is not JSON.
+
+            - org_id is empty.
+
+            - list_query is invalid: a field that can't be filtered or sorted on, an unknown
+            operator, a value that is not a number for creation_timestamp_milli with an operator
+            other than = and !=, a page below 1, nb_per_page below 1 or above 100.
+
+            Body: plain text.
+          x-description-fr: "Requête refusée (vérifiée avant le jeton d'accès)\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- list_query est invalide\_: un champ sur lequel on ne peut ni filtrer ni trier, un opérateur inconnu, une valeur qui n'est pas un nombre pour creation_timestamp_milli avec un opérateur autre que = et !=, une page sous 1, nb_per_page sous 1 ou au-dessus de 100.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: nb_per_page cannot be greater than 100
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/phone-number/{id}:
+    get:
+      operationId: GetPhoneNumber
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a phone number
+      x-summary-fr: Lire un numéro de téléphone
+      description: |
+        Read one phone number: where its calls go in and outside business
+        hours and on holidays, its business hours, its time zone and
+        language, its emergency address and, for a fax number, who gets the
+        received faxes.
+      x-description-fr: "Lisez un numéro de téléphone\_: où vont ses appels pendant et hors des\nheures d'ouverture et pendant les congés, ses heures d'ouverture, son\nfuseau horaire et sa langue, son adresse d'urgence et, pour un numéro\nde fax, qui reçoit les fax.\n"
+      parameters:
+        - $ref: '#/components/parameters/PhoneNumberID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The phone number.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le numéro de téléphone.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetPhoneNumberResponse'
+              example:
+                id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                phone_number_e164: '+15145550100'
+                type: VOICE
+                status: ACTIVE
+                incoming_calls_open:
+                  destination_type: EXTENSION
+                  extension:
+                    id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    number: 200
+                    description: Reception
+                    creation_timestamp_milli: 1793628900000
+                  phone_number: null
+                  ivr: null
+                incoming_calls_closed:
+                  destination_type: IVR
+                  extension: null
+                  phone_number: null
+                  ivr:
+                    id: 3a9d6f2c-1e8b-4c5a-9f7d-6b2e4a8c1d53
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    description: Main menu
+                    audio_file_id: 6c1f8a3e-2d7b-4e5a-9c4f-8b3d1e7a2f65
+                    language: en
+                    creation_timestamp_milli: 1793628900000
+                business_hours:
+                  monday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  tuesday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  wednesday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  thursday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  friday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  saturday: []
+                  sunday: []
+                holidays:
+                  holiday_list:
+                    - description: Christmas Day
+                      type: FIXED
+                      fixed_holiday:
+                        start_timestamp_milli: 1798174800000
+                        end_timestamp_milli: 1798261200000
+                      incoming_calls:
+                        destination_type: VOICEMAIL
+                        extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                          number: 200
+                          description: Reception
+                          creation_timestamp_milli: 1793628900000
+                        phone_number: null
+                        ivr: null
+                general_settings:
+                  timezone: America/Montreal
+                  language: fr
+                creation_timestamp_milli: 1790806400000
+                order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
+                emergency_address:
+                  line1: 123 rue Principale
+                  line2: Bureau 200
+                  city: Montréal
+                  zone_code: QC
+                  postal_code: H2X 1Y4
+                  country_code: CA
+                fax_settings:
+                  notification:
+                    email_list: []
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    patch:
+      operationId: UpdatePhoneNumber
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - phone-number:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - phone-number:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Phone numbers: Read / Write'
+          fr: "Numéros de téléphone\_: Lecture / écriture"
+      summary: Update a phone number
+      x-summary-fr: Modifier un numéro de téléphone
+      description: |
+        Change the parts of a phone number you send; every part left out or
+        null stays as it is. An emergency address sent is first checked with
+        the emergency service provider, even when unchanged; a changed one is
+        then registered for 9-1-1 calls. The answer is the phone number after
+        the change.
+      x-description-fr: |
+        Changez les parties d'un numéro de téléphone que vous envoyez ; chaque
+        partie absente ou null reste telle quelle. Une adresse d'urgence
+        envoyée est d'abord vérifiée auprès du fournisseur du service
+        d'urgence, même inchangée ; une adresse changée est ensuite inscrite
+        pour les appels au 9-1-1. La réponse est le numéro de téléphone après
+        le changement.
+      parameters:
+        - $ref: '#/components/parameters/PhoneNumberID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePhoneNumberRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              update:
+                incoming_calls_closed:
+                  destination_type:
+                    value: EXTENSION
+                  destination:
+                    value: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+      responses:
+        '200':
+          description: |
+            The phone number after the change.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le numéro de téléphone après le changement.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetPhoneNumberResponse'
+              example:
+                id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                phone_number_e164: '+15145550100'
+                type: VOICE
+                status: ACTIVE
+                incoming_calls_open:
+                  destination_type: EXTENSION
+                  extension:
+                    id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    number: 200
+                    description: Reception
+                    creation_timestamp_milli: 1793628900000
+                  phone_number: null
+                  ivr: null
+                incoming_calls_closed:
+                  destination_type: EXTENSION
+                  extension:
+                    id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    number: 200
+                    description: Reception
+                    creation_timestamp_milli: 1793628900000
+                  phone_number: null
+                  ivr: null
+                business_hours:
+                  monday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  tuesday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  wednesday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  thursday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  friday:
+                    - start_hours: 8
+                      start_minutes: 30
+                      end_hours: 17
+                      end_minutes: 0
+                  saturday: []
+                  sunday: []
+                holidays:
+                  holiday_list:
+                    - description: Christmas Day
+                      type: FIXED
+                      fixed_holiday:
+                        start_timestamp_milli: 1798174800000
+                        end_timestamp_milli: 1798261200000
+                      incoming_calls:
+                        destination_type: VOICEMAIL
+                        extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                          number: 200
+                          description: Reception
+                          creation_timestamp_milli: 1793628900000
+                        phone_number: null
+                        ivr: null
+                general_settings:
+                  timezone: America/Montreal
+                  language: fr
+                creation_timestamp_milli: 1790806400000
+                order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
+                emergency_address:
+                  line1: 123 rue Principale
+                  line2: Bureau 200
+                  city: Montréal
+                  zone_code: QC
+                  postal_code: H2X 1Y4
+                  country_code: CA
+                fax_settings:
+                  notification:
+                    email_list: []
+        '400':
+          description: >
+            Request refused:
+
+            - The body is not JSON, or org_id is empty (checked before the access token).
+
+            - A destination_type is missing or not allowed there, or the destination it needs is
+            empty.
+
+            - The holidays, the business hours, the time zone or the language are invalid.
+
+            - The emergency address is incomplete or invalid, is outside Canada, or the emergency
+            service provider refuses it (the message is the provider's).
+
+            - fax_settings is invalid, or lists emails for a number that is not a FAX number.
+
+            Body: plain text.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou org_id est vide (vérifié avant le jeton d'accès).\n- Un destination_type est absent ou n'est pas permis à cet endroit, ou la destination qu'il demande est vide.\n- Les congés, les heures d'ouverture, le fuseau horaire ou la langue sont invalides.\n- L'adresse d'urgence est incomplète ou invalide, est hors du Canada, ou le fournisseur du service d'urgence la refuse (le message est celui du fournisseur).\n- fax_settings est invalide, ou liste des courriels pour un numéro qui n'est pas un numéro FAX.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: invalid timezone
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write phone numbers (phone-number:{org_id}:rw).
+            Body: empty.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw).\nCorps\_: vide.\n"
+        '404':
+          description: >
+            Not found:
+
+            - The phone number doesn't exist in this organization (empty body).
+
+            - A destination doesn't exist in this organization (the message names the field; for an
+            automated attendant it says "extension not found").
+
+            - The organization doesn't exist, when a changed emergency address is registered ("org
+            not found").
+
+            Body: plain text, or empty.
+          x-description-fr: "Introuvable\_:\n- Le numéro de téléphone n'existe pas dans cette organisation (corps vide).\n- Une destination n'existe pas dans cette organisation (le message nomme le champ ; pour un standard automatique, il dit «\_extension not found\_»).\n- L'organisation n'existe pas, quand une adresse d'urgence changée est inscrite («\_org not found\_»).\nCorps\_: texte brut, ou vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                unknown_extension:
+                  value: update.incoming_calls_closed.destination extension not found
+                unknown_automated_attendant:
+                  value: update.incoming_calls_closed.destination extension not found
+                unknown_phone_number:
+                  value: update.incoming_calls_closed.destination phone number not found
+                org_not_found:
+                  value: org not found
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/EmergencyUnavailable'
+    delete:
+      operationId: DeletePhoneNumber
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - phone-number:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - phone-number:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Phone numbers: Read / Write'
+          fr: "Numéros de téléphone\_: Lecture / écriture"
+      summary: Remove a phone number
+      x-summary-fr: Retirer un numéro de téléphone
+      description: |
+        Remove a phone number from your organization. Its 9-1-1 registration
+        is removed with it, and your other phone numbers that send calls to
+        it hang up instead, shortly after. Your organization keeps at least
+        one phone number: removing the last one that is active or pending
+        activation is refused. It can't be undone.
+      x-description-fr: "Retirez un numéro de téléphone de votre organisation. Son inscription\nau 9-1-1 est retirée avec lui, et vos autres numéros de téléphone qui\nlui envoient des appels raccrochent plutôt, peu après. Votre\norganisation garde au moins un numéro de téléphone\_: retirer le\ndernier qui est actif ou en attente d'activation est refusé. C'est\nirréversible.\n"
+      parameters:
+        - $ref: '#/components/parameters/PhoneNumberID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Removed.
+            Body: the JSON null, sent with the header Content-Type: text/plain.
+          x-description-fr: "Retiré.\nCorps\_: la valeur JSON null, envoyée avec l'en-tête Content-Type: text/plain.\n"
+          content:
+            application/json:
+              schema:
+                nullable: true
+                enum:
+                  - null
+              example: null
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write phone numbers (phone-number:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_member:
+                  value: Your access_token does not give you access to this org
+                cannot_write_phone_numbers:
+                  value: >-
+                    You need scope 'phone-number:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform
+                    this request
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            Refused:
+            - It is your organization's last phone number that is active or pending activation.
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- C'est le dernier numéro de téléphone de votre organisation qui est actif ou en attente d'activation.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: An organization must keep at least one phone number
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/phone-number/emergency-address/validate:
+    post:
+      operationId: ValidateEmergencyAddress
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Check an emergency address
+      x-summary-fr: Vérifier une adresse d'urgence
+      description: |
+        Ask whether the emergency service provider would accept an address
+        as an emergency address, before you send it. Nothing is stored. An
+        address the provider refuses is still a 200, with valid false and
+        the provider's message.
+      x-description-fr: |
+        Demandez si le fournisseur du service d'urgence accepterait une
+        adresse comme adresse d'urgence, avant de l'envoyer. Rien n'est
+        enregistré. Une adresse que le fournisseur refuse donne quand même
+        un 200, avec valid à false et le message du fournisseur.
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateEmergencyAddressRequest'
+            examples:
+              accepted:
+                value:
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  address:
+                    line1: 123 rue Principale
+                    line2: Bureau 200
+                    city: Montréal
+                    zone_code: QC
+                    postal_code: H2X 1Y4
+                    country_code: CA
+                  phone_number_e164: '+15145550100'
+              refused:
+                value:
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  address:
+                    line1: 123 rue Principale
+                    line2: Bureau 200
+                    city: Laval
+                    zone_code: QC
+                    postal_code: H2X 1Y4
+                    country_code: CA
+                  phone_number_e164: '+15145550100'
+      responses:
+        '200':
+          description: >
+            The provider's answer: valid true, or valid false with its message and, when it offers
+            one, a suggestion.
+
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La réponse du fournisseur\_: valid à true, ou valid à false avec son message et, quand il en offre une, une suggestion.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateEmergencyAddressResponse'
+              examples:
+                accepted:
+                  value:
+                    valid: true
+                refused:
+                  value:
+                    valid: false
+                    message: >-
+                      That postal code does not match the given city, province. Did you mean
+                      (MONTREAL, QC)
+                    suggestion:
+                      city: MONTREAL
+                      province_state: QC
+        '400':
+          description: >
+            Request refused:
+
+            - The body is not JSON, org_id is empty, or the address is incomplete or invalid
+            (checked before the access token).
+
+            - The address is outside Canada (outside Canada and the United States with jurisdiction
+            CA).
+
+            - jurisdiction is not CA (upper or lower case).
+
+            Body: plain text.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, org_id est vide, ou l'adresse est incomplète ou invalide (vérifié avant le jeton d'accès).\n- L'adresse est hors du Canada (hors du Canada et des États-Unis avec jurisdiction CA).\n- jurisdiction n'est pas CA (majuscules ou minuscules).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: 'invalid address: field postal_code is invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/EmergencyUnavailable'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:r: Member of the organization, read only. Never an API key.
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            phone-number:{org_id}:rw: Write the organization's phone numbers.
+          x-scopes-fr:
+            login:{org_id}:r: Membre de l'organisation, en lecture seule. Jamais une clé d'API.
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            phone-number:{org_id}:rw: Écrire les numéros de téléphone de l'organisation.
+  parameters:
+    PhoneNumberID:
+      name: id
+      in: path
+      required: true
+      description: The phone number's id.
+      x-description-fr: L'id du numéro de téléphone.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+    FlattenResponse:
+      name: X-Flatten-Response
+      in: header
+      required: false
+      description: |
+        true: the answer names the extensions, phone numbers and automated
+        attendants calls go to by their id only, without looking them up
+        (faster). Any other value, or absent: they are looked up and
+        described.
+      x-description-fr: "true\_: la réponse nomme les numéros de poste, numéros de téléphone et\nstandards automatiques où vont les appels par leur id seulement, sans\nles chercher (plus rapide). Toute autre valeur, ou absent\_: ils sont\ncherchés et décrits.\n"
+      schema:
+        type: string
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: 'db: public boundary requires a non-empty org_id'
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this org
+    NotFound:
+      description: |
+        Not found:
+        - The phone number doesn't exist in this organization.
+        Body: empty.
+      x-description-fr: "Introuvable\_:\n- Le numéro de téléphone n'existe pas dans cette organisation.\nCorps\_: vide.\n"
+    EmergencyUnavailable:
+      description: >
+        Unavailable:
+
+        - The emergency service provider couldn't be asked about the address. Nothing was changed;
+        try again later.
+
+        Body: plain text.
+      x-description-fr: "Indisponible\_:\n- Le fournisseur du service d'urgence n'a pas pu être interrogé sur l'adresse. Rien n'a été changé ; réessayez plus tard.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Emergency address validation is unavailable
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+  schemas:
+    PublicListPhoneNumberRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/PublicListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    PublicListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/PublicFilter'
+          description: The filters. Left out, every phone number of your organization.
+          x-description-fr: Les filtres. Absents, tous les numéros de téléphone de votre organisation.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/PublicSort'
+          description: The order. Left out, by phone_number_e164, descending.
+          x-description-fr: L'ordre. Absent, par phone_number_e164, en ordre décroissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/PublicLimit'
+          description: The page.
+          x-description-fr: La page.
+    PublicFilter:
+      type: object
+      additionalProperties: false
+      description: The filters. Without any, every phone number of your organization.
+      x-description-fr: Les filtres. Sans filtre, tous les numéros de téléphone de votre organisation.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: All must match; the values of one operation are alternatives, whatever its operator.
+          x-description-fr: >-
+            Toutes doivent correspondre ; les valeurs d'une même opération sont des choix, quel que
+            soit son opérateur.
+          items:
+            $ref: '#/components/schemas/PublicOperation'
+    PublicOperation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. Its values are alternatives: a phone number matches when
+        one of them matches, whatever the operator (so != with two values
+        matches every phone number). With an operator other than = and !=,
+        the values of creation_timestamp_milli must be numbers.
+      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: un numéro de téléphone\ncorrespond quand l'une d'elles correspond, quel que soit l'opérateur\n(donc != avec deux valeurs correspond à tous les numéros de\ntéléphone). Avec un opérateur autre que = et !=, les valeurs de\ncreation_timestamp_milli doivent être des nombres.\n"
+      properties:
+        field_name:
+          type: string
+          enum:
+            - id
+            - org_id
+            - phone_number_e164
+            - creation_timestamp_milli
+            - status
+            - type
+          description: The field compared.
+          x-description-fr: Le champ comparé.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          minItems: 1
+          description: The values, as strings; at least one.
+          x-description-fr: Les valeurs, en chaînes ; au moins une.
+          items:
+            type: string
+    PublicSort:
+      type: object
+      additionalProperties: false
+      description: The order.
+      x-description-fr: L'ordre.
+      properties:
+        field_name:
+          type: string
+          enum:
+            - ''
+            - id
+            - org_id
+            - phone_number_e164
+            - creation_timestamp_milli
+            - status
+            - type
+          description: The field to sort by. Empty sorts by phone_number_e164.
+          x-description-fr: Le champ de tri. Vide trie par phone_number_e164.
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false (or left out) sorts descending.
+          x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+    PublicLimit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Phone numbers per page.
+          x-description-fr: Numéros de téléphone par page.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.
+    PublicListPhoneNumberResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The phone numbers of this page.
+          x-description-fr: Les numéros de téléphone de cette page.
+          items:
+            $ref: '#/components/schemas/GetPhoneNumberResponse'
+        total:
+          type: integer
+          minimum: 0
+          description: How many phone numbers match, all pages together.
+          x-description-fr: Le nombre de numéros de téléphone correspondants, toutes pages confondues.
+    UpdatePhoneNumberRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+      properties:
+        id:
+          type: string
+          description: Ignored; the phone number is the one of the path.
+          x-description-fr: Ignoré ; le numéro de téléphone est celui du chemin.
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        update:
+          allOf:
+            - $ref: '#/components/schemas/DescriptorUpdate'
+          nullable: true
+          description: The parts to change. Absent or null changes nothing.
+          x-description-fr: Les parties à changer. Absent ou null ne change rien.
+    DescriptorUpdate:
+      type: object
+      additionalProperties: false
+      description: The parts to change. Each part left out or null stays as it is.
+      x-description-fr: Les parties à changer. Chaque partie absente ou null reste telle quelle.
+      properties:
+        incoming_calls_open:
+          allOf:
+            - $ref: '#/components/schemas/IncomingCallsUpdate'
+          nullable: true
+          description: Where a call goes during business hours. Not VOICEMAIL.
+          x-description-fr: Où va un appel pendant les heures d'ouverture. Pas VOICEMAIL.
+        incoming_calls_closed:
+          allOf:
+            - $ref: '#/components/schemas/IncomingCallsUpdate'
+          nullable: true
+          description: Where a call goes outside business hours. Not VOICEMAIL.
+          x-description-fr: Où va un appel hors des heures d'ouverture. Pas VOICEMAIL.
+        business_hours:
+          allOf:
+            - $ref: '#/components/schemas/ScheduleUpdate'
+          nullable: true
+          description: The business hours, per weekday.
+          x-description-fr: Les heures d'ouverture, par jour de la semaine.
+        holidays:
+          allOf:
+            - $ref: '#/components/schemas/HolidaysUpdate'
+          nullable: true
+          description: The holidays.
+          x-description-fr: Les congés.
+        general_settings:
+          allOf:
+            - $ref: '#/components/schemas/GeneralSettingsUpdate'
+          nullable: true
+          description: The time zone and the language.
+          x-description-fr: Le fuseau horaire et la langue.
+        emergency_address:
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          nullable: true
+          description: |
+            The new emergency address, in Canada. line1, city, zone_code,
+            postal_code and country_code are required, and the province and
+            postal code must be valid for the country. Control characters are
+            removed from line1, line2 and city, then spaces at both ends. Any
+            address sent is checked with the emergency service provider, even
+            an unchanged one; only a changed address is then registered for
+            9-1-1 calls.
+          x-description-fr: |
+            La nouvelle adresse d'urgence, au Canada. line1, city, zone_code,
+            postal_code et country_code sont requis, et la province et le code
+            postal doivent être valides pour le pays. Les caractères de
+            contrôle sont retirés de line1, line2 et city, puis les espaces aux
+            deux bouts. Toute adresse envoyée est vérifiée auprès du
+            fournisseur du service d'urgence, même inchangée ; seule une
+            adresse changée est ensuite inscrite pour les appels au 9-1-1.
+        fax_settings:
+          allOf:
+            - $ref: '#/components/schemas/FaxSettingsUpdate'
+          nullable: true
+          description: Who gets an email when a fax arrives. A non-empty list only on a FAX number.
+          x-description-fr: >-
+            Qui reçoit un courriel quand un fax arrive. Une liste non vide seulement sur un numéro
+            FAX.
+    IncomingCallsUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - destination_type
+      description: Where a call goes.
+      x-description-fr: Où va un appel.
+      properties:
+        destination_type:
+          allOf:
+            - $ref: '#/components/schemas/StringValue'
+          description: |
+            HANGUP, EXTENSION, PHONE_NUMBER or IVR. VOICEMAIL only on a
+            holiday.
+          x-description-fr: |
+            HANGUP, EXTENSION, PHONE_NUMBER ou IVR. VOICEMAIL seulement pendant
+            un congé.
+        destination:
+          allOf:
+            - $ref: '#/components/schemas/StringValue'
+          nullable: true
+          description: |
+            The id of the extension, phone number or automated attendant of
+            your organization, by destination_type; required except for
+            HANGUP, which clears it.
+          x-description-fr: |
+            L'id du numéro de poste, du numéro de téléphone ou du standard
+            automatique de votre organisation, selon destination_type ; requis
+            sauf pour HANGUP, qui le vide.
+    ScheduleUpdate:
+      type: object
+      additionalProperties: false
+      description: |
+        The business hours, per weekday, in general_settings.timezone. Each
+        day left out or null stays as it is.
+      x-description-fr: |
+        Les heures d'ouverture, par jour de la semaine, dans
+        general_settings.timezone. Chaque jour absent ou null reste tel quel.
+      properties:
+        monday:
+          allOf:
+            - $ref: '#/components/schemas/ArrTimeIntervalValue'
+          nullable: true
+          description: Monday's intervals.
+          x-description-fr: Les intervalles du lundi.
+        tuesday:
+          allOf:
+            - $ref: '#/components/schemas/ArrTimeIntervalValue'
+          nullable: true
+          description: Tuesday's intervals.
+          x-description-fr: Les intervalles du mardi.
+        wednesday:
+          allOf:
+            - $ref: '#/components/schemas/ArrTimeIntervalValue'
+          nullable: true
+          description: Wednesday's intervals.
+          x-description-fr: Les intervalles du mercredi.
+        thursday:
+          allOf:
+            - $ref: '#/components/schemas/ArrTimeIntervalValue'
+          nullable: true
+          description: Thursday's intervals.
+          x-description-fr: Les intervalles du jeudi.
+        friday:
+          allOf:
+            - $ref: '#/components/schemas/ArrTimeIntervalValue'
+          nullable: true
+          description: Friday's intervals.
+          x-description-fr: Les intervalles du vendredi.
+        saturday:
+          allOf:
+            - $ref: '#/components/schemas/ArrTimeIntervalValue'
+          nullable: true
+          description: Saturday's intervals.
+          x-description-fr: Les intervalles du samedi.
+        sunday:
+          allOf:
+            - $ref: '#/components/schemas/ArrTimeIntervalValue'
+          nullable: true
+          description: Sunday's intervals.
+          x-description-fr: Les intervalles du dimanche.
+    ArrTimeIntervalValue:
+      type: object
+      additionalProperties: false
+      required:
+        - value
+      description: One day's intervals.
+      x-description-fr: Les intervalles d'un jour.
+      properties:
+        value:
+          type: array
+          description: |
+            The day's open intervals, in order, without overlap. Each starts
+            before it ends, hours 0 to 23, minutes 0 to 59. Empty: closed all
+            day.
+          x-description-fr: "Les intervalles d'ouverture du jour, en ordre, sans chevauchement.\nChacun commence avant de finir, heures de 0 à 23, minutes de 0 à\n59. Vide\_: fermé toute la journée.\n"
+          items:
+            $ref: '#/components/schemas/TimeInterval'
+    HolidaysUpdate:
+      type: object
+      additionalProperties: false
+      description: The holidays.
+      x-description-fr: Les congés.
+      properties:
+        holiday_list:
+          allOf:
+            - $ref: '#/components/schemas/ArrHolidayValue'
+          nullable: true
+          description: >-
+            The new list of holidays, replacing the whole list. Left out or null, the list stays as
+            it is.
+          x-description-fr: >-
+            La nouvelle liste de congés, qui remplace toute la liste. Absente ou null, la liste
+            reste telle quelle.
+    ArrHolidayValue:
+      type: object
+      additionalProperties: false
+      required:
+        - value
+      description: The list of holidays.
+      x-description-fr: La liste des congés.
+      properties:
+        value:
+          type: array
+          maxItems: 500
+          description: |
+            The holidays, at most 500, without overlap. Each has a
+            description, and a period that starts before it ends. Empty
+            removes every holiday.
+          x-description-fr: |
+            Les congés, au plus 500, sans chevauchement. Chacun a une
+            description, et une période qui commence avant de finir. Vide
+            retire tous les congés.
+          items:
+            $ref: '#/components/schemas/Holiday'
+    GeneralSettingsUpdate:
+      type: object
+      additionalProperties: false
+      description: The time zone and the language. Each part left out or null stays as it is.
+      x-description-fr: Le fuseau horaire et la langue. Chaque partie absente ou null reste telle quelle.
+      properties:
+        timezone:
+          allOf:
+            - $ref: '#/components/schemas/StringValue'
+          nullable: true
+          description: The time zone of the business hours, as a time zone name (America/Montreal).
+          x-description-fr: >-
+            Le fuseau horaire des heures d'ouverture, comme nom de fuseau horaire
+            (America/Montreal).
+        language:
+          allOf:
+            - $ref: '#/components/schemas/StringValue'
+          nullable: true
+          description: The number's language, en or fr.
+          x-description-fr: La langue du numéro, en ou fr.
+    FaxSettingsUpdate:
+      type: object
+      additionalProperties: false
+      description: Who gets an email when a fax arrives. Left out or null stays as it is.
+      x-description-fr: Qui reçoit un courriel quand un fax arrive. Absent ou null reste tel quel.
+      properties:
+        notification:
+          type: object
+          additionalProperties: false
+          nullable: true
+          description: The email notification.
+          x-description-fr: La notification par courriel.
+          properties:
+            email_list:
+              type: array
+              nullable: true
+              maxItems: 10
+              description: |
+                The new list of recipients, at most 10, each email once,
+                replacing the whole list. Emails are trimmed and lowercased.
+                Null keeps the list as it is; empty removes every recipient.
+              x-description-fr: |
+                La nouvelle liste de destinataires, au plus 10, chaque courriel
+                une fois, qui remplace toute la liste. Les courriels sont
+                nettoyés et mis en minuscules. Null garde la liste telle quelle ;
+                vide retire tous les destinataires.
+              items:
+                $ref: '#/components/schemas/FaxNotificationEmail'
+    StringValue:
+      type: object
+      additionalProperties: false
+      description: A text value. Absent means empty.
+      x-description-fr: Une valeur texte. Absente, elle est vide.
+      properties:
+        value:
+          type: string
+          description: The value.
+          x-description-fr: La valeur.
+    GetPhoneNumberResponse:
+      type: object
+      additionalProperties: false
+      description: A phone number.
+      x-description-fr: Un numéro de téléphone.
+      required:
+        - id
+        - org_id
+        - phone_number_e164
+        - type
+        - status
+        - incoming_calls_open
+        - incoming_calls_closed
+        - business_hours
+        - holidays
+        - general_settings
+        - creation_timestamp_milli
+        - order_id
+        - emergency_address
+        - fax_settings
+      properties:
+        id:
+          type: string
+          description: The phone number's id.
+          x-description-fr: L'id du numéro de téléphone.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        phone_number_e164:
+          type: string
+          description: The number, in E.164 format.
+          x-description-fr: Le numéro, au format E.164.
+        type:
+          type: string
+          enum:
+            - VOICE
+            - FAX
+          description: 'VOICE: a number for calls. FAX: a number that receives faxes.'
+          x-description-fr: "VOICE\_: un numéro pour les appels. FAX\_: un numéro qui reçoit des fax."
+        status:
+          type: string
+          enum:
+            - PENDING_ACTIVATION
+            - ACTIVE
+          description: 'PENDING_ACTIVATION: ordered, not active yet. ACTIVE: in service.'
+          x-description-fr: "PENDING_ACTIVATION\_: commandé, pas encore actif. ACTIVE\_: en service."
+        incoming_calls_open:
+          allOf:
+            - $ref: '#/components/schemas/PublicIncomingCalls'
+          description: Where a call goes during business hours.
+          x-description-fr: Où va un appel pendant les heures d'ouverture.
+        incoming_calls_closed:
+          allOf:
+            - $ref: '#/components/schemas/PublicIncomingCalls'
+          description: Where a call goes outside business hours.
+          x-description-fr: Où va un appel hors des heures d'ouverture.
+        business_hours:
+          allOf:
+            - $ref: '#/components/schemas/Schedule'
+          description: The business hours, per weekday, in general_settings.timezone.
+          x-description-fr: Les heures d'ouverture, par jour de la semaine, dans general_settings.timezone.
+        holidays:
+          allOf:
+            - $ref: '#/components/schemas/PublicHolidays'
+          description: The holidays.
+          x-description-fr: Les congés.
+        general_settings:
+          allOf:
+            - $ref: '#/components/schemas/GeneralSettings'
+          description: The time zone and the language.
+          x-description-fr: Le fuseau horaire et la langue.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the phone number was added, in Unix milliseconds.
+          x-description-fr: Quand le numéro de téléphone a été ajouté, en millisecondes Unix.
+        order_id:
+          type: string
+          description: The id of the order the phone number came with.
+          x-description-fr: L'id de la commande avec laquelle le numéro de téléphone est venu.
+        emergency_address:
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          description: The address registered for 9-1-1 calls from this number.
+          x-description-fr: L'adresse inscrite pour les appels au 9-1-1 faits de ce numéro.
+        fax_settings:
+          allOf:
+            - $ref: '#/components/schemas/FaxSettings'
+          description: Who gets an email when a fax arrives; an empty list on a VOICE number.
+          x-description-fr: Qui reçoit un courriel quand un fax arrive ; une liste vide sur un numéro VOICE.
+    PublicIncomingCalls:
+      type: object
+      additionalProperties: false
+      description: |
+        Where a call goes. Exactly one of extension, phone_number and ivr is
+        set, by destination_type; none for HANGUP. When the destination was
+        removed, it is null (without X-Flatten-Response: true), and the
+        number hangs up instead shortly after.
+      x-description-fr: |
+        Où va un appel. Exactement un de extension, phone_number et ivr est
+        rempli, selon destination_type ; aucun pour HANGUP. Quand la
+        destination a été retirée, il est null (sans X-Flatten-Response:
+        true), et le numéro raccroche plutôt peu après.
+      required:
+        - destination_type
+        - extension
+        - phone_number
+        - ivr
+      properties:
+        destination_type:
+          type: string
+          enum:
+            - HANGUP
+            - EXTENSION
+            - PHONE_NUMBER
+            - IVR
+            - VOICEMAIL
+          description: |
+            HANGUP: the call is hung up. EXTENSION: an extension rings.
+            PHONE_NUMBER: the call goes to another phone number of your
+            organization. IVR: an automated attendant answers. VOICEMAIL
+            (holidays only): the extension's mailbox takes the call, without
+            ringing it.
+          x-description-fr: "HANGUP\_: l'appel est raccroché. EXTENSION\_: un numéro de poste\nsonne. PHONE_NUMBER\_: l'appel va à un autre numéro de téléphone de\nvotre organisation. IVR\_: un standard automatique répond.\nVOICEMAIL (congés seulement)\_: la boîte vocale du numéro de poste\nprend l'appel, sans le faire sonner.\n"
+        extension:
+          allOf:
+            - $ref: '#/components/schemas/IncomingCallsExtension'
+          nullable: true
+          description: The extension, for EXTENSION and VOICEMAIL; null otherwise.
+          x-description-fr: Le numéro de poste, pour EXTENSION et VOICEMAIL ; null sinon.
+        phone_number:
+          allOf:
+            - $ref: '#/components/schemas/IncomingCallsPhoneNumber'
+          nullable: true
+          description: The phone number, for PHONE_NUMBER; null otherwise.
+          x-description-fr: Le numéro de téléphone, pour PHONE_NUMBER ; null sinon.
+        ivr:
+          allOf:
+            - $ref: '#/components/schemas/IncomingCallsIVR'
+          nullable: true
+          description: The automated attendant, for IVR; null otherwise.
+          x-description-fr: Le standard automatique, pour IVR ; null sinon.
+    IncomingCallsExtension:
+      type: object
+      additionalProperties: false
+      description: An extension of your organization.
+      x-description-fr: Un numéro de poste de votre organisation.
+      required:
+        - id
+        - org_id
+        - number
+        - description
+        - creation_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The extension's id.
+          x-description-fr: L'id du numéro de poste.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        number:
+          type: integer
+          description: 'The extension''s number; 0 with X-Flatten-Response: true.'
+          x-description-fr: 'Le numéro de poste ; 0 avec X-Flatten-Response: true.'
+        description:
+          type: string
+          description: 'The extension''s description; empty with X-Flatten-Response: true.'
+          x-description-fr: 'La description du numéro de poste ; vide avec X-Flatten-Response: true.'
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: 'When the extension was added, in Unix milliseconds; 0 with X-Flatten-Response: true.'
+          x-description-fr: >-
+            Quand le numéro de poste a été ajouté, en millisecondes Unix ; 0 avec
+            X-Flatten-Response: true.
+    IncomingCallsPhoneNumber:
+      type: object
+      additionalProperties: false
+      description: A phone number of your organization.
+      x-description-fr: Un numéro de téléphone de votre organisation.
+      required:
+        - id
+        - org_id
+        - phone_number_e164
+        - status
+        - creation_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The phone number's id.
+          x-description-fr: L'id du numéro de téléphone.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        phone_number_e164:
+          type: string
+          description: 'The number, in E.164 format; empty with X-Flatten-Response: true.'
+          x-description-fr: 'Le numéro, au format E.164 ; vide avec X-Flatten-Response: true.'
+        status:
+          type: string
+          description: 'PENDING_ACTIVATION or ACTIVE; empty with X-Flatten-Response: true.'
+          x-description-fr: 'PENDING_ACTIVATION ou ACTIVE ; vide avec X-Flatten-Response: true.'
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: 'When the phone number was added, in Unix milliseconds; 0 with X-Flatten-Response: true.'
+          x-description-fr: >-
+            Quand le numéro de téléphone a été ajouté, en millisecondes Unix ; 0 avec
+            X-Flatten-Response: true.
+    IncomingCallsIVR:
+      type: object
+      additionalProperties: false
+      description: An automated attendant of your organization.
+      x-description-fr: Un standard automatique de votre organisation.
+      required:
+        - id
+        - org_id
+        - description
+        - audio_file_id
+        - language
+        - creation_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The automated attendant's id.
+          x-description-fr: L'id du standard automatique.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: string
+          description: 'The automated attendant''s description; empty with X-Flatten-Response: true.'
+          x-description-fr: 'La description du standard automatique ; vide avec X-Flatten-Response: true.'
+        audio_file_id:
+          type: string
+          description: 'The id of its greeting''s audio file; empty with X-Flatten-Response: true.'
+          x-description-fr: 'L''id du fichier audio de son accueil ; vide avec X-Flatten-Response: true.'
+        language:
+          type: string
+          description: 'Its language; empty with X-Flatten-Response: true.'
+          x-description-fr: 'Sa langue ; vide avec X-Flatten-Response: true.'
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: 'When it was added, in Unix milliseconds; 0 with X-Flatten-Response: true.'
+          x-description-fr: 'Quand il a été ajouté, en millisecondes Unix ; 0 avec X-Flatten-Response: true.'
+    PublicHolidays:
+      type: object
+      additionalProperties: false
+      description: The holidays.
+      x-description-fr: Les congés.
+      required:
+        - holiday_list
+      properties:
+        holiday_list:
+          type: array
+          description: The holidays; empty when there is none.
+          x-description-fr: Les congés ; vide s'il n'y en a pas.
+          items:
+            $ref: '#/components/schemas/PublicHoliday'
+    PublicHoliday:
+      type: object
+      additionalProperties: false
+      description: A period when calls go where the holiday says, whatever the business hours.
+      x-description-fr: Une période où les appels vont où le congé l'indique, peu importe les heures d'ouverture.
+      required:
+        - description
+        - type
+        - fixed_holiday
+        - incoming_calls
+      properties:
+        description:
+          type: string
+          description: The holiday's name.
+          x-description-fr: Le nom du congé.
+        type:
+          type: string
+          enum:
+            - FIXED
+          description: 'FIXED: from one moment to another, in fixed_holiday.'
+          x-description-fr: "FIXED\_: d'un moment à un autre, dans fixed_holiday."
+        fixed_holiday:
+          allOf:
+            - $ref: '#/components/schemas/FixedHoliday'
+          description: The period, for FIXED.
+          x-description-fr: La période, pour FIXED.
+        incoming_calls:
+          allOf:
+            - $ref: '#/components/schemas/PublicIncomingCalls'
+          description: Where calls go during the holiday.
+          x-description-fr: Où vont les appels pendant le congé.
+    ValidateEmergencyAddressRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - address
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        address:
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          description: |
+            The address to check; nothing is saved. line1, city, zone_code,
+            postal_code and country_code are required, and the province and
+            postal code must be valid for the country. Control characters are
+            removed from line1, line2 and city, then spaces at both ends.
+          x-description-fr: |
+            L'adresse à vérifier ; rien n'est enregistré. line1, city,
+            zone_code, postal_code et country_code sont requis, et la province
+            et le code postal doivent être valides pour le pays. Les caractères
+            de contrôle sont retirés de line1, line2 et city, puis les espaces
+            aux deux bouts.
+        phone_number_e164:
+          type: string
+          description: >-
+            The phone number the address is for, in E.164 format; empty when the number doesn't
+            exist yet.
+          x-description-fr: >-
+            Le numéro de téléphone auquel l'adresse est destinée, au format E.164 ; vide quand le
+            numéro n'existe pas encore.
+        jurisdiction:
+          type: string
+          description: |
+            Empty: the address is a phone number's emergency address, which
+            must be in Canada. CA: the address is where a device of a Canadian
+            subscriber is, in Canada or the United States.
+          x-description-fr: "Vide\_: l'adresse est l'adresse d'urgence d'un numéro de téléphone,\nqui doit être au Canada. CA\_: l'adresse est l'endroit où se trouve\nun appareil d'un abonné canadien, au Canada ou aux États-Unis.\n"
+    ValidateEmergencyAddressResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - valid
+      properties:
+        valid:
+          type: boolean
+          description: true when the provider accepts the address.
+          x-description-fr: true quand le fournisseur accepte l'adresse.
+        message:
+          type: string
+          description: Why the provider refuses it, in its own words. Left out when valid is true.
+          x-description-fr: Pourquoi le fournisseur la refuse, dans ses mots. Absent quand valid est true.
+        suggestion:
+          allOf:
+            - $ref: '#/components/schemas/Suggestion'
+          description: The correction the provider offers, when it offers one. Left out otherwise.
+          x-description-fr: La correction que le fournisseur propose, quand il en propose une. Absente sinon.
+    Suggestion:
+      type: object
+      additionalProperties: false
+      description: The city and province the provider would accept with this postal code.
+      x-description-fr: La ville et la province que le fournisseur accepterait avec ce code postal.
+      required:
+        - city
+        - province_state
+      properties:
+        city:
+          type: string
+          description: The city, as the provider writes it.
+          x-description-fr: La ville, comme le fournisseur l'écrit.
+        province_state:
+          type: string
+          description: The province or state code, as the provider writes it.
+          x-description-fr: Le code de la province ou de l'État, comme le fournisseur l'écrit.
+    FaxNotificationEmail:
+      type: object
+      additionalProperties: false
+      description: One recipient of the received-fax email.
+      x-description-fr: Un destinataire du courriel de fax reçu.
+      required:
+        - email
+        - language
+      properties:
+        email:
+          type: string
+          description: The email address.
+          x-description-fr: L'adresse courriel.
+        language:
+          type: string
+          description: The email's language, en or fr.
+          x-description-fr: La langue du courriel, en ou fr.
+    FaxSettings:
+      type: object
+      additionalProperties: false
+      description: Who gets an email when a fax arrives on a FAX number; empty on a VOICE number.
+      x-description-fr: Qui reçoit un courriel quand un fax arrive sur un numéro FAX ; vide sur un numéro VOICE.
+      required:
+        - notification
+      properties:
+        notification:
+          type: object
+          additionalProperties: false
+          description: The email notification.
+          x-description-fr: La notification par courriel.
+          required:
+            - email_list
+          properties:
+            email_list:
+              type: array
+              maxItems: 10
+              description: The recipients, at most 10; empty when there is none.
+              x-description-fr: Les destinataires, au plus 10 ; vide s'il n'y en a pas.
+              items:
+                type: object
+                additionalProperties: false
+                description: One recipient of the received-fax email.
+                x-description-fr: Un destinataire du courriel de fax reçu.
+                required:
+                  - email
+                  - language
+                properties:
+                  email:
+                    type: string
+                    description: The email address.
+                    x-description-fr: L'adresse courriel.
+                  language:
+                    type: string
+                    description: The email's language, en or fr.
+                    x-description-fr: La langue du courriel, en ou fr.
+    Schedule:
+      type: object
+      additionalProperties: false
+      description: The business hours, per weekday, in general_settings.timezone.
+      x-description-fr: Les heures d'ouverture, par jour de la semaine, dans general_settings.timezone.
+      required:
+        - monday
+        - tuesday
+        - wednesday
+        - thursday
+        - friday
+        - saturday
+        - sunday
+      properties:
+        monday:
+          allOf:
+            - $ref: '#/components/schemas/Day'
+          description: Monday's open intervals; empty when closed all day.
+          x-description-fr: Les intervalles d'ouverture du lundi ; vide si fermé toute la journée.
+        tuesday:
+          allOf:
+            - $ref: '#/components/schemas/Day'
+          description: Tuesday's open intervals; empty when closed all day.
+          x-description-fr: Les intervalles d'ouverture du mardi ; vide si fermé toute la journée.
+        wednesday:
+          allOf:
+            - $ref: '#/components/schemas/Day'
+          description: Wednesday's open intervals; empty when closed all day.
+          x-description-fr: Les intervalles d'ouverture du mercredi ; vide si fermé toute la journée.
+        thursday:
+          allOf:
+            - $ref: '#/components/schemas/Day'
+          description: Thursday's open intervals; empty when closed all day.
+          x-description-fr: Les intervalles d'ouverture du jeudi ; vide si fermé toute la journée.
+        friday:
+          allOf:
+            - $ref: '#/components/schemas/Day'
+          description: Friday's open intervals; empty when closed all day.
+          x-description-fr: Les intervalles d'ouverture du vendredi ; vide si fermé toute la journée.
+        saturday:
+          allOf:
+            - $ref: '#/components/schemas/Day'
+          description: Saturday's open intervals; empty when closed all day.
+          x-description-fr: Les intervalles d'ouverture du samedi ; vide si fermé toute la journée.
+        sunday:
+          allOf:
+            - $ref: '#/components/schemas/Day'
+          description: Sunday's open intervals; empty when closed all day.
+          x-description-fr: Les intervalles d'ouverture du dimanche ; vide si fermé toute la journée.
+    Day:
+      type: array
+      items:
+        $ref: '#/components/schemas/TimeInterval'
+    TimeInterval:
+      type: object
+      additionalProperties: false
+      description: An open interval, from start to end.
+      x-description-fr: Un intervalle d'ouverture, du début à la fin.
+      required:
+        - start_hours
+        - start_minutes
+        - end_hours
+        - end_minutes
+      properties:
+        start_hours:
+          type: integer
+          description: The start's hour, 0 to 23.
+          x-description-fr: L'heure du début, de 0 à 23.
+        start_minutes:
+          type: integer
+          description: The start's minutes, 0 to 59.
+          x-description-fr: Les minutes du début, de 0 à 59.
+        end_hours:
+          type: integer
+          description: The end's hour, 0 to 23.
+          x-description-fr: L'heure de la fin, de 0 à 23.
+        end_minutes:
+          type: integer
+          description: The end's minutes, 0 to 59.
+          x-description-fr: Les minutes de la fin, de 0 à 59.
+    Holiday:
+      type: object
+      additionalProperties: false
+      description: A period when calls go where the holiday says, whatever the business hours.
+      x-description-fr: Une période où les appels vont où le congé l'indique, peu importe les heures d'ouverture.
+      required:
+        - description
+        - type
+        - fixed_holiday
+        - incoming_calls
+      properties:
+        description:
+          type: string
+          description: The holiday's name, not empty. Control characters are removed, then spaces at both ends.
+          x-description-fr: >-
+            Le nom du congé, non vide. Les caractères de contrôle sont retirés, puis les espaces aux
+            deux bouts.
+        type:
+          type: string
+          enum:
+            - FIXED
+          description: 'FIXED: from one moment to another, in fixed_holiday.'
+          x-description-fr: "FIXED\_: d'un moment à un autre, dans fixed_holiday."
+        fixed_holiday:
+          allOf:
+            - $ref: '#/components/schemas/FixedHoliday'
+          description: The period, for FIXED.
+          x-description-fr: La période, pour FIXED.
+        incoming_calls:
+          type: object
+          additionalProperties: false
+          description: |
+            Where a call goes during the holiday. VOICEMAIL sends it to the
+            mailbox of the extension destination names, without ringing it.
+          x-description-fr: |
+            Où va un appel pendant le congé. VOICEMAIL l'envoie à la boîte
+            vocale du numéro de poste que destination nomme, sans le faire
+            sonner.
+          required:
+            - destination_type
+            - destination
+          properties:
+            destination_type:
+              type: string
+              enum:
+                - HANGUP
+                - EXTENSION
+                - PHONE_NUMBER
+                - IVR
+                - VOICEMAIL
+              description: HANGUP, EXTENSION, PHONE_NUMBER, IVR or VOICEMAIL.
+              x-description-fr: HANGUP, EXTENSION, PHONE_NUMBER, IVR ou VOICEMAIL.
+            destination:
+              type: string
+              description: |
+                The id of the extension (EXTENSION, VOICEMAIL), phone number
+                or automated attendant of your organization; empty for HANGUP.
+              x-description-fr: |
+                L'id du numéro de poste (EXTENSION, VOICEMAIL), du numéro de
+                téléphone ou du standard automatique de votre organisation ;
+                vide pour HANGUP.
+    FixedHoliday:
+      type: object
+      additionalProperties: false
+      description: From start (included) to end (excluded), in Unix milliseconds.
+      x-description-fr: Du début (inclus) à la fin (exclue), en millisecondes Unix.
+      required:
+        - start_timestamp_milli
+        - end_timestamp_milli
+      properties:
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: The start, in Unix milliseconds.
+          x-description-fr: Le début, en millisecondes Unix.
+        end_timestamp_milli:
+          type: integer
+          format: int64
+          description: The end, in Unix milliseconds, after the start.
+          x-description-fr: La fin, en millisecondes Unix, après le début.
+    GeneralSettings:
+      type: object
+      additionalProperties: false
+      description: The time zone and the language.
+      x-description-fr: Le fuseau horaire et la langue.
+      required:
+        - timezone
+        - language
+      properties:
+        timezone:
+          type: string
+          description: An IANA timezone ("America/Toronto", "UTC").
+          x-description-fr: Un fuseau horaire IANA (« America/Toronto », « UTC »).
+        language:
+          type: string
+          description: The number's language, en or fr.
+          x-description-fr: La langue du numéro, en ou fr.
+    Address:
+      type: object
+      additionalProperties: false
+      description: |
+        An address. A phone number's emergency address is the one registered
+        with the emergency call centre for its 9-1-1 calls. country_code
+        (ISO 3166-1 alpha-2) picks the emergency route.
+      x-description-fr: |
+        Une adresse. L'adresse d'urgence d'un numéro de téléphone est celle
+        inscrite auprès du centre d'appels d'urgence pour ses appels au 9-1-1.
+        country_code (ISO 3166-1 alpha-2) choisit l'acheminement d'urgence.
+      required:
+        - line1
+        - city
+        - zone_code
+        - postal_code
+        - country_code
+      properties:
+        line1:
+          type: string
+          description: The street address.
+          x-description-fr: L'adresse civique.
+        line2:
+          type: string
+          description: >-
+            The suite or unit. In a request, it may be left out or empty. Always present in an
+            answer, empty when there is none.
+          x-description-fr: >-
+            Le bureau ou l'appartement. Dans une requête, il peut être absent ou vide. Toujours
+            présent dans une réponse, vide s'il n'y en a pas.
+        city:
+          type: string
+          description: The city.
+          x-description-fr: La ville.
+        zone_code:
+          type: string
+          description: The province or state code (QC).
+          x-description-fr: Le code de la province ou de l'État (QC).
+        postal_code:
+          type: string
+          description: The postal or ZIP code.
+          x-description-fr: Le code postal.
+        country_code:
+          type: string
+          description: The two-letter country code (CA).
+          x-description-fr: Le code de pays à deux lettres (CA).

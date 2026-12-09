@@ -161,7 +161,7 @@ test("GetCDRQualityPageRequest's docs give the file's query parameters, bounds a
   assert.match(query[1].description, /from 100 to 60000\. Default: 250\./);
   // Written by hand in src/cdr/cdrs.ts: its fields and their docs say the same.
   const source = readFileSync(new URL("../src/cdr/cdrs.ts", import.meta.url), "utf8");
-  const type = source.match(/export interface GetCDRQualityPageRequest \{([^}]*)\}/)[1];
+  const type = source.match(/(?:export )?interface GetCDRQualityPageRequest \{([^}]*)\}/)[1];
   assert.deepEqual(
     [...type.matchAll(/^\s*(\w+)\?: number;/gm)].map((m) => m[1]),
     ["page", "bucket_milli"],
