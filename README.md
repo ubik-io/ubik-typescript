@@ -349,6 +349,35 @@ org.fax_enabled; // whether the organization has the fax add-on
 `ACTIVE`, `DELETED`, possibly skipping steps; other values can come. A suspended organization's
 phones can still call 9-1-1.
 
+## Users
+
+Reading needs no right: every API key can. A user is found by email, the email as is: the library
+encodes it for the path.
+
+```ts
+const users = ubik.users();
+
+const found = await users.search("julie"); // the first 100 matches, best first, and found.total
+for await (const user of users.list({
+  filter: {
+    operation_list: [
+      { field_name: "last_activity_timestamp_milli", operator: ">=", values: ["1790000000000"] },
+    ],
+  },
+})) {
+  user.scope_list; // the user's rights in the organization, e.g. "admin:<org_id>:rw"
+}
+
+const user = await users.get("julie.gagnon@example.com");
+user.mfa_config_list; // the second sign-in factors
+```
+
+`list` gives the users by email, ascending, unless `sort` says otherwise, up to 100 per page:
+every user with a right in the organization, invited users who haven't signed in yet included. An
+email no user of the organization has is a `NotFoundError`. An email the API can't take in its
+path (its base64 holds a `/`, only with a `?` or a non-ASCII character) is an `Error` before
+anything is sent.
+
 ## Webhooks
 
 A webhook sends each event to your server, signed with the webhook's secret. Check the signature

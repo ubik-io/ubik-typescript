@@ -26,6 +26,7 @@ import { Transport } from "./internal/transport.js";
 import { Org } from "./org/org.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
+import { Users } from "./user/users.js";
 import { VERSION } from "./version.js";
 
 /** The environment variable naming the API key file, read in Node when no credentials are given. */
@@ -138,6 +139,11 @@ export class UBIK {
   /** The organization itself. */
   org(): Org {
     return new Org(transportOf(this));
+  }
+
+  /** The organization's users. */
+  users(): Users {
+    return new Users(transportOf(this));
   }
 
   /**

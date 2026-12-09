@@ -1,0 +1,903 @@
+openapi: 3.0.3
+info:
+  title: UBIK API authentication
+  x-title-fr: Authentification de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/auth/oauth/token:
+    post:
+      operationId: GetToken
+      security: []
+      x-api-key-scopes: []
+      x-api-key-rights: []
+      summary: Get a token
+      x-summary-fr: Obtenir un jeton
+      description: |
+        Exchange an assertion signed with your API key file for an access
+        token. No access token needed: this request gives you one.
+      x-description-fr: "Échangez une assertion signée avec le fichier de votre clé d'API\ncontre un jeton d'accès. Aucun jeton d'accès requis\_: cette requête\nvous en donne un.\n"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GetTokenRequest'
+            example:
+              grant_type: urn:ietf:params:oauth:grant-type:jwt-bearer
+              assertion: >-
+                eyJhbGciOiJSUzI1NiIsImtpZCI6ImtleS0yIiwidHlwIjoiSldUIn0.eyJpc3MiOiI3YzlkMGUxZi0zYTRiLTRjNWQtOGU2Zi0wYTFiMmMzZDRlNWYiLCJzdWIiOiI3YzlkMGUxZi0zYTRiLTRjNWQtOGU2Zi0wYTFiMmMzZDRlNWYiLCJhdWQiOiJodHRwczovL3ViaWsuaW8vYXBpL3YxL2F1dGgvb2F1dGgvdG9rZW4iLCJpYXQiOjE3OTQyNjg4MDAsImV4cCI6MTc5NDI2ODg2MCwianRpIjoiNWUxYjdkM2EtOWM0Zi00YTJlLThiNmQtMWYzYzVhN2U5ZDIwIn0.ZXhhbXBsZS1hc3NlcnRpb24tc2lnbmF0dXJl
+              scope: >-
+                login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                cdr:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:r
+      responses:
+        '200':
+          description: |
+            The access token. The body is JSON, sent with the header
+            Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le jeton d'accès. Le corps est du JSON, envoyé avec l'en-tête
+            Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetTokenSuccessResponse'
+              example:
+                access_token: >-
+                  eyJhbGciOiJSUzI1NiIsImtpZCI6ImtpZC0xIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL3ViaWsuaW8iLCJzdWIiOiI3YzlkMGUxZi0zYTRiLTRjNWQtOGU2Zi0wYTFiMmMzZDRlNWYiLCJhdWQiOlsiaHR0cHM6Ly91YmlrLmlvIl0sInNjb3BlIjoibG9naW46N2QxZjNhNWMtMmI0ZS00ZjZhLThjOWQtMGUxZjJhM2I0YzVkOnJ3IGNkcjo3ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQ6ciIsImlhdCI6MTc5NDI2ODgwMSwiZXhwIjoxNzk0MjY5NzAxfQ.ZXhhbXBsZS1hY2Nlc3MtdG9rZW4tc2lnbmF0dXJl
+                id_token: ''
+                token_type: Bearer
+                expires_in: 900
+                refresh_token: ''
+        '400':
+          description: |
+            Request refused. Each line is the error code, then the cause:
+            - Plain-text body: the form can't be read.
+            - Plain-text body: grant_type is unknown.
+            - invalid_request: assertion is empty.
+            - invalid_grant: the assertion isn't a JWT.
+            - invalid_grant: iat is missing.
+            - invalid_grant: exp is more than 5 minutes after iat.
+            - invalid_grant: this jti was already used.
+            - invalid_scope: scope asks for a scope the API key doesn't hold.
+          x-description-fr: "Requête refusée. Chaque ligne donne le code d'erreur, puis la cause\_:\n- Corps en texte brut\_: le formulaire est illisible.\n- Corps en texte brut\_: grant_type est inconnu.\n- invalid_request\_: assertion est vide.\n- invalid_grant\_: l'assertion n'est pas un JWT.\n- invalid_grant\_: iat est absent.\n- invalid_grant\_: exp est plus de 5 minutes après iat.\n- invalid_grant\_: ce jti a déjà été utilisé.\n- invalid_scope\_: scope demande une portée que la clé d'API n'a pas.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetTokenErrorResponsePayload'
+              examples:
+                assertion_empty:
+                  value:
+                    error: invalid_request
+                    error_description: field assertion cannot be empty
+                assertion_not_a_jwt:
+                  value:
+                    error: invalid_grant
+                    error_description: assertion is malformed
+                lifetime_too_long:
+                  value:
+                    error: invalid_grant
+                    error_description: assertion lifetime exceeds the allowed maximum
+                jti_reused:
+                  value:
+                    error: invalid_grant
+                    error_description: The provided authorization grant has already been used.
+                scope_not_held:
+                  value:
+                    error: invalid_scope
+                    error_description: Scope phone:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw is forbidden for client
+            text/plain:
+              schema:
+                type: string
+              examples:
+                unknown_grant_type:
+                  value: 'invalid grant_type: password'
+        '401':
+          description: |
+            Assertion refused. Each line is the error code, then the cause:
+            - invalid_grant: the API key doesn't exist.
+            - invalid_grant: the API key was deleted.
+            - invalid_grant: kid isn't one of the API key's files.
+            - invalid_grant: the signature doesn't match the key file.
+            - invalid_grant: aud is wrong.
+            - invalid_grant: exp is missing.
+            - invalid_grant: exp is past.
+            - invalid_grant: sub differs from iss.
+            - invalid_request: scope can't be read.
+          x-description-fr: "Assertion refusée. Chaque ligne donne le code d'erreur, puis la cause\_:\n- invalid_grant\_: la clé d'API n'existe pas.\n- invalid_grant\_: la clé d'API a été supprimée.\n- invalid_grant\_: kid n'est pas un des fichiers de la clé d'API.\n- invalid_grant\_: la signature ne correspond pas au fichier de clé.\n- invalid_grant\_: aud est faux.\n- invalid_grant\_: exp est absent.\n- invalid_grant\_: exp est passé.\n- invalid_grant\_: sub est différent de iss.\n- invalid_request\_: scope est illisible.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetTokenErrorResponsePayload'
+              examples:
+                assertion_refused:
+                  value:
+                    error: invalid_grant
+                    error_description: The provided authorization grant is invalid, expired, or revoked.
+                scope_unreadable:
+                  value:
+                    error: invalid_request
+                    error_description: invalid scope found
+        '500':
+          description: |
+            Server error.
+            - server_error: an error at UBIK; try again later.
+            Body: JSON error and error_description.
+          x-description-fr: "Erreur du serveur.\n- server_error\_: une erreur chez UBIK ; réessayez plus tard.\nCorps\_: JSON error et error_description.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetTokenErrorResponsePayload'
+              example:
+                error: server_error
+                error_description: ''
+  /api/v1/auth/user/search:
+    post:
+      operationId: SearchUser
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Search users
+      x-summary-fr: Chercher des utilisateurs
+      description: |
+        Search your organization's users by text, as typed in a search
+        box. You get the first 100 matches, best first, and
+        how many match in all. To page through every user, use List users.
+      x-description-fr: |
+        Cherchez les utilisateurs de votre organisation par du texte, comme
+        dans une boîte de recherche. Vous recevez les
+        100 premiers résultats, les meilleurs d'abord, et le nombre total de
+        résultats. Pour parcourir tous les utilisateurs page par page,
+        utilisez Lister les utilisateurs.
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchUserRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              q: julie
+      responses:
+        '200':
+          description: |
+            The first 100 matches, best first, and how many users match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les 100 premiers résultats, les meilleurs d'abord, et le nombre\ntotal d'utilisateurs correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListUserResponse'
+              example:
+                data:
+                  - email: julie.gagnon@example.com
+                    fullname: Julie Gagnon
+                    language: fr
+                    timezone: America/Montreal
+                    scope_list:
+                      - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                      - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                    picture_url: ''
+                    last_activity_timestamp_milli: 1793620000000
+                    mfa_config_list:
+                      - id: 3e8a1c5f-9b2d-4f7e-a6c1-8d4b2e9f7a31
+                        method: TOTP
+                        passkey_aaguid: ''
+                        creation_timestamp_milli: 1790806470000
+                        last_activity_timestamp_milli: 0
+                total: 1
+        '400':
+          description: |
+            Request refused (checked before the access token):
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - q is empty, or only spaces.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée (vérifiée avant le jeton d'accès)\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- q est vide, ou seulement des espaces.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                body_not_json:
+                  value: unable to parse request body
+                org_id_empty:
+                  value: field org_id cannot be empty
+                q_empty:
+                  value: q cannot be empty
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/auth/user/list:
+    post:
+      operationId: ListUser
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List users
+      x-summary-fr: Lister les utilisateurs
+      description: |
+        List your organization's users, one page at a time, filtered and
+        sorted as you ask.
+      x-description-fr: |
+        Listez les utilisateurs de votre organisation, une page à la fois,
+        filtrés et triés comme vous le demandez.
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListUserRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: last_activity_timestamp_milli
+                      operator: '>='
+                      values:
+                        - '1790000000000'
+                sort:
+                  field_name: fullname
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of users, and how many users match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page d'utilisateurs, et le nombre total d'utilisateurs\ncorrespondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListUserResponse'
+              example:
+                data:
+                  - email: julie.gagnon@example.com
+                    fullname: Julie Gagnon
+                    language: fr
+                    timezone: America/Montreal
+                    scope_list:
+                      - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                      - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                    picture_url: ''
+                    last_activity_timestamp_milli: 1793620000000
+                    mfa_config_list:
+                      - id: 3e8a1c5f-9b2d-4f7e-a6c1-8d4b2e9f7a31
+                        method: TOTP
+                        passkey_aaguid: ''
+                        creation_timestamp_milli: 1790806470000
+                        last_activity_timestamp_milli: 0
+                total: 12
+        '400':
+          description: >
+            Request refused (checked before the access token):
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - limit is left out.
+
+            - page is less than 1.
+
+            - nb_per_page isn't between 1 and 100.
+
+            - A filter or the sort uses a field that isn't allowed.
+
+            - A filter uses an operator that isn't allowed, or has no value.
+
+            - A filter compares last_activity_timestamp_milli to a value that isn't a number, with
+            an operator other than = and !=.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée (vérifiée avant le jeton d'accès)\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- limit est absent.\n- page est inférieur à 1.\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\n- Un filtre utilise un opérateur non permis, ou n'a aucune valeur.\n- Un filtre compare last_activity_timestamp_milli à une valeur qui n'est pas un nombre, avec un opérateur autre que = et !=.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                body_not_json:
+                  value: unable to parse request body
+                org_id_empty:
+                  value: field org_id is mandatory
+                nb_per_page_zero:
+                  value: nb_per_page must be at least 1
+                sort_field_not_allowed:
+                  value: sort field 'description' is not allowed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/auth/user/{b64Email}:
+    get:
+      operationId: GetUser
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a user
+      x-summary-fr: Lire un utilisateur
+      description: |
+        Get one of your organization's users by email.
+      x-description-fr: |
+        Lisez un utilisateur de votre organisation par son courriel.
+      parameters:
+        - name: b64Email
+          in: path
+          required: true
+          description: |
+            The user's email, encoded in base64 (standard alphabet, with =
+            padding), as is: not percent-encoded. An encoding with a / in it
+            can't be sent.
+          x-description-fr: "Le courriel de l'utilisateur, encodé en base64 (alphabet standard,\navec le remplissage =), tel quel\_: sans encodage en pourcentage.\nUn encodage qui contient un / ne peut pas être envoyé.\n"
+          schema:
+            type: string
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The user.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "L'utilisateur.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetUserResponse'
+              example:
+                email: julie.gagnon@example.com
+                fullname: Julie Gagnon
+                language: fr
+                timezone: America/Montreal
+                scope_list:
+                  - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                  - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                picture_url: ''
+                last_activity_timestamp_milli: 1793620000000
+                mfa_config_list:
+                  - id: 3e8a1c5f-9b2d-4f7e-a6c1-8d4b2e9f7a31
+                    method: TOTP
+                    passkey_aaguid: ''
+                    creation_timestamp_milli: 1790806470000
+                    last_activity_timestamp_milli: 0
+        '400':
+          description: |
+            Request refused (checked before the access token):
+            - b64Email isn't base64.
+            - The email isn't a valid email.
+            - org_id is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée (vérifiée avant le jeton d'accès)\_:\n- b64Email n'est pas du base64.\n- Le courriel n'est pas un courriel valide.\n- org_id est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_base64:
+                  value: unable to decode base64 email from url
+                invalid_email:
+                  value: invalid email
+                org_id_empty:
+                  value: field org_id cannot be empty
+        '401':
+          description: |
+            Access token refused:
+            - The access token is missing.
+            - The access token has expired.
+            - The access token is invalid.
+            Body: plain text.
+          x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Invalid auth token
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            Body: plain text, naming the scope.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut, qui nomme la portée.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+        '404':
+          description: >
+            Not found:
+
+            - No user has this email.
+
+            - The user has neither login:{org_id}:rw nor an administrator right in this organization
+            (a read-only member, for example).
+
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Aucun utilisateur n'a ce courriel.\n- L'utilisateur n'a ni login:{org_id}:rw ni un droit d'administrateur dans cette organisation (un membre en lecture seule, par exemple).\nCorps\_: vide.\n"
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+          x-scopes-fr:
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+  parameters:
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this resource
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+  schemas:
+    GetTokenRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - grant_type
+        - assertion
+      properties:
+        grant_type:
+          type: string
+          enum:
+            - urn:ietf:params:oauth:grant-type:jwt-bearer
+          description: '- urn:ietf:params:oauth:grant-type:jwt-bearer: with an API key.'
+          x-description-fr: "- urn:ietf:params:oauth:grant-type:jwt-bearer\_: avec une clé d'API."
+        assertion:
+          type: string
+          description: >
+            Required. A JWT signed with the private_key of your API key file.
+
+            - Header alg: RS256.
+
+            - Header kid: the key file's key_id.
+
+            - Without kid: the API key's first file is used.
+
+            - iss: the key file's id.
+
+            - sub: the key file's id.
+
+            - aud: https://ubik.io/api/v1/auth/oauth/token.
+
+            - iat: now, in Unix seconds.
+
+            - exp: at most 5 minutes after iat.
+
+            - Clock tolerance on exp: 30 seconds.
+
+            - jti: required in practice; send a new unique id in each assertion.
+
+            - Without jti: every API key shares one empty id, so after one assertion without jti,
+            every other one is refused at least until that one expires, plus 30 seconds.
+          x-description-fr: "Obligatoire. Un JWT signé avec la private_key du fichier de votre clé d'API.\n- En-tête alg\_: RS256.\n- En-tête kid\_: le key_id du fichier de clé.\n- Sans kid\_: le premier fichier de la clé d'API est utilisé.\n- iss\_: l'id du fichier de clé.\n- sub\_: l'id du fichier de clé.\n- aud\_: https://ubik.io/api/v1/auth/oauth/token.\n- iat\_: maintenant, en secondes Unix.\n- exp\_: au plus 5 minutes après iat.\n- Tolérance d'horloge sur exp\_: 30 secondes.\n- jti\_: obligatoire en pratique ; envoyez un nouvel id unique dans chaque assertion.\n- Sans jti\_: toutes les clés d'API partagent un même id vide ; après une assertion sans jti, toute autre est refusée au moins jusqu'à l'expiration de la première, plus 30 secondes.\n"
+        scope:
+          type: string
+          description: >
+            The scopes you need, separated by spaces. Each one is resource:organization:action, for
+            example login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+            cdr:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:r.
+
+            The token holds only the scopes you ask for, and only ones the API key holds.
+          x-description-fr: >
+            Les portées dont vous avez besoin, séparées par des espaces. Chacune est
+            ressource:organisation:action, par exemple login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+            cdr:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:r.
+
+            Le jeton n'a que les portées demandées, et seulement celles que la clé d'API a.
+        subject_token:
+          type: string
+          description: Used by UBIK's own apps.
+          x-description-fr: Utilisé par les applications UBIK.
+        subject_token_type:
+          type: string
+          description: Used by UBIK's own apps.
+          x-description-fr: Utilisé par les applications UBIK.
+        org_id:
+          type: string
+          description: Used by UBIK's own apps.
+          x-description-fr: Utilisé par les applications UBIK.
+    GetTokenSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - access_token
+        - id_token
+        - token_type
+        - expires_in
+        - refresh_token
+      properties:
+        access_token:
+          type: string
+          minLength: 1
+          description: The access token. Send it in the header Authorization, after Bearer and a space.
+          x-description-fr: Le jeton d'accès. Envoyez-le dans l'en-tête Authorization, après Bearer et une espace.
+        id_token:
+          type: string
+          description: Empty for an API key.
+          x-description-fr: Vide pour une clé d'API.
+        token_type:
+          type: string
+          enum:
+            - Bearer
+          description: The token type.
+          x-description-fr: Le type de jeton.
+        expires_in:
+          type: integer
+          minimum: 1
+          description: Seconds until the token expires. Ask for a new one then.
+          x-description-fr: Secondes avant l'expiration du jeton. Demandez-en un nouveau ensuite.
+        refresh_token:
+          type: string
+          description: Empty for an API key.
+          x-description-fr: Vide pour une clé d'API.
+    GetTokenErrorResponsePayload:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+        - error_description
+      properties:
+        error:
+          type: string
+          enum:
+            - invalid_request
+            - invalid_grant
+            - invalid_scope
+            - server_error
+          description: |-
+            - invalid_request: a field is missing or can't be read.
+            - invalid_grant: the assertion is refused.
+            - invalid_scope: a scope the API key doesn't hold.
+            - server_error: an error on UBIK's side.
+          x-description-fr: "- invalid_request\_: un champ est absent ou illisible.\n- invalid_grant\_: l'assertion est refusée.\n- invalid_scope\_: une portée que la clé d'API n'a pas.\n- server_error\_: une erreur du côté d'UBIK."
+        error_description:
+          type: string
+          description: A sentence that explains the error, in English. May be empty.
+          x-description-fr: Une phrase qui explique l'erreur, en anglais. Peut être vide.
+    ListUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/ListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    SearchUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - q
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        q:
+          type: string
+          minLength: 1
+          description: The text to search for. Spaces around it are ignored.
+          x-description-fr: Le texte à chercher. Les espaces autour sont ignorés.
+    ListUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The users of this page.
+          x-description-fr: Les utilisateurs de cette page.
+          items:
+            $ref: '#/components/schemas/GetUserResponse'
+        total:
+          type: integer
+          minimum: 0
+          description: How many users match, all pages together.
+          x-description-fr: Le nombre d'utilisateurs correspondants, toutes pages confondues.
+    GetUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - language
+        - timezone
+        - scope_list
+        - picture_url
+        - last_activity_timestamp_milli
+        - mfa_config_list
+      properties:
+        email:
+          type: string
+          description: The user's email, which identifies them.
+          x-description-fr: Le courriel de l'utilisateur, qui l'identifie.
+        fullname:
+          type: string
+          description: The user's name.
+          x-description-fr: Le nom de l'utilisateur.
+        language:
+          type: string
+          description: The language of the user's emails and screens, en or fr.
+          x-description-fr: La langue des courriels et des écrans de l'utilisateur, en ou fr.
+        timezone:
+          type: string
+          description: The user's time zone, an IANA name such as America/Montreal.
+          x-description-fr: Le fuseau horaire de l'utilisateur, un nom IANA comme America/Montreal.
+        scope_list:
+          type: array
+          description: >-
+            The user's rights in this organization, as scopes (resource:org_id:action).
+            admin:{org_id}:rw is an administrator of the organization.
+          x-description-fr: >-
+            Les droits de l'utilisateur dans cette organisation, en portées
+            (ressource:org_id:action). admin:{org_id}:rw est un administrateur de l'organisation.
+          items:
+            type: string
+        picture_url:
+          type: string
+          description: The URL of the user's picture; empty when none.
+          x-description-fr: L'URL de la photo de l'utilisateur ; vide s'il n'en a pas.
+        last_activity_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the user last signed in or refreshed a session, in Unix milliseconds; 0 if never.
+          x-description-fr: >-
+            La dernière connexion ou le dernier renouvellement de session de l'utilisateur, en
+            millisecondes Unix ; 0 si jamais.
+        mfa_config_list:
+          type: array
+          description: The user's second sign-in factors.
+          x-description-fr: Les seconds facteurs de connexion de l'utilisateur.
+          items:
+            $ref: '#/components/schemas/MFAConfig'
+    MFAConfig:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - method
+        - passkey_aaguid
+        - creation_timestamp_milli
+        - last_activity_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The factor's id.
+          x-description-fr: L'id du facteur.
+        method:
+          type: string
+          enum:
+            - EMAIL
+            - TOTP
+            - PASSKEY
+          description: 'The factor: a code by email, an authenticator app, or a passkey.'
+          x-description-fr: "Le facteur\_: un code par courriel, une application d'authentification, ou une clé d'accès."
+        passkey_aaguid:
+          type: string
+          description: For a passkey, the AAGUID of its authenticator model; empty otherwise.
+          x-description-fr: Pour une clé d'accès, l'AAGUID de son modèle d'authentificateur ; vide sinon.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the factor was added, in Unix milliseconds. For EMAIL, when the user was created.
+          x-description-fr: L'ajout du facteur, en millisecondes Unix. Pour EMAIL, la création de l'utilisateur.
+        last_activity_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            For a passkey, when it was last used (when it was added, if never used), in Unix
+            milliseconds; 0 for EMAIL and TOTP.
+          x-description-fr: >-
+            Pour une clé d'accès, sa dernière utilisation (son ajout, si jamais utilisée), en
+            millisecondes Unix ; 0 pour EMAIL et TOTP.
+    ListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/Filter'
+          description: Which users to keep. Left out, every user.
+          x-description-fr: Les utilisateurs à garder. Absent, tous les utilisateurs.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/Sort'
+          description: The order of the users. Left out, by email, descending.
+          x-description-fr: L'ordre des utilisateurs. Absent, par courriel (email), en ordre décroissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          description: Which page, and how many users per page.
+          x-description-fr: Quelle page, et combien d'utilisateurs par page.
+    Filter:
+      type: object
+      additionalProperties: false
+      description: The filters. Without any, every user.
+      x-description-fr: Les filtres. Sans filtre, tous les utilisateurs.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: |
+            The conditions. A user is kept when they meet every one of them.
+          x-description-fr: |
+            Les conditions. Un utilisateur est gardé s'il les remplit toutes.
+          items:
+            $ref: '#/components/schemas/Operation'
+    Operation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. Its values are alternatives: a user matches when one of
+        them matches, whatever the operator (so != with two values matches
+        every user). The values of last_activity_timestamp_milli are whole
+        numbers. email values compare exactly, and emails are stored in
+        lowercase.
+      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: un utilisateur correspond\nquand l'une d'elles correspond, quel que soit l'opérateur (donc !=\navec deux valeurs correspond à tous les utilisateurs). Les valeurs de\nlast_activity_timestamp_milli sont des nombres entiers. Les valeurs\nde email se comparent exactement, et les courriels sont enregistrés\nen minuscules.\n"
+      properties:
+        field_name:
+          type: string
+          enum:
+            - email
+            - fullname
+            - last_activity_timestamp_milli
+          description: The field to compare.
+          x-description-fr: Le champ à comparer.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: 'The comparison: =, !=, >, >=, < or <=.'
+          x-description-fr: "La comparaison\_: =, !=, >, >=, < ou <=."
+        values:
+          type: array
+          minItems: 1
+          description: |
+            The values to compare with. A user meets the condition when they
+            meet it for any one of them. With an operator other than = and
+            !=, the values of last_activity_timestamp_milli are numbers.
+          x-description-fr: |
+            Les valeurs avec lesquelles comparer. Un utilisateur remplit la
+            condition s'il la remplit pour au moins l'une d'entre elles. Avec
+            un opérateur autre que = et !=, les valeurs de
+            last_activity_timestamp_milli sont des nombres.
+          items:
+            type: string
+    Sort:
+      type: object
+      additionalProperties: false
+      description: The order.
+      x-description-fr: L'ordre.
+      properties:
+        field_name:
+          type: string
+          description: The field to sort by. Empty sorts by email.
+          x-description-fr: Le champ de tri. Vide trie par courriel (email).
+          enum:
+            - ''
+            - email
+            - fullname
+            - last_activity_timestamp_milli
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false (or left out) sorts descending.
+          x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+    Limit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: How many per page, from 1 to 100.
+          x-description-fr: Combien par page, de 1 à 100.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.

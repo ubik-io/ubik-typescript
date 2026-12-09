@@ -2,7 +2,7 @@
 // exactly the searches the API would refuse as empty.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeText } from "../dist/esm/internal/normalize-text.js";
+import { normalizeText, trimSpace } from "../dist/esm/internal/normalize-text.js";
 
 const c = (...codes) => String.fromCodePoint(...codes);
 
@@ -23,5 +23,20 @@ test("control characters are removed, then spaces at both ends, as the API does"
   ];
   for (const [input, expected] of cases) {
     assert.equal(normalizeText(input), expected, JSON.stringify(input));
+  }
+});
+
+test("trimSpace is Go's strings.TrimSpace: spaces at both ends only, controls kept", () => {
+  const cases = [
+    ["", ""],
+    ["  julie  ", "julie"],
+    [c(0x09, 0x0a, 0x20), ""],
+    [c(0x85, 0xa0, 0x3000), ""], // spaces for Go
+    [c(0x01), c(0x01)], // a control, not a space: kept
+    [` ${c(0x01)} `, c(0x01)],
+    [c(0xfeff), c(0xfeff)], // not a space for Go: kept (JS trim() drops it)
+  ];
+  for (const [input, expected] of cases) {
+    assert.equal(trimSpace(input), expected, JSON.stringify(input));
   }
 });
