@@ -378,6 +378,30 @@ email no user of the organization has is a `NotFoundError`. An email the API can
 path (its base64 holds a `/`, only with a `?` or a non-ASCII character) is an `Error` before
 anything is sent.
 
+## Faxes
+
+The API key needs the right "Fax: Read". Faxes are read only: an API key can't send one.
+
+```ts
+const faxes = ubik.faxes();
+
+for await (const fax of faxes.list("SENT", {
+  filter: { operation_list: [{ field_name: "status", operator: "=", values: ["FAILED"] }] },
+})) {
+  fax.failure_reason; // why it wasn't sent, e.g. NO_ANSWER
+  fax.sent_by_user?.fullname; // null for a person who left the organization
+}
+
+const fax = await faxes.get(id);
+const link = await faxes.getPdfLink(fax.id); // link.download_url, valid 5 minutes
+const pdf = await faxes.downloadPdf(fax.id); // the PDF, from a new link
+```
+
+`list` takes `SENT` or `RECEIVED` and gives the faxes newest first unless `sort` says otherwise,
+up to 100 per page. Without a lower bound on `creation_timestamp_milli`, the API gives the 31 days
+before the upper bound (or now); a period is at most 93 days. A received fax is listed once fully
+received. The PDF of a sent fax that was deleted is a `UBIKError` with `statusCode` 409.
+
 ## Webhooks
 
 A webhook sends each event to your server, signed with the webhook's secret. Check the signature

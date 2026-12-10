@@ -1,11 +1,11 @@
-// The API types as an app sees them: test/types/*.ts (CDRs, extensions, phone numbers, phones, organization, users)
+// The API types as an app sees them: test/types/*.ts (CDRs, extensions, phone numbers, phones, organization, users, faxes)
 // compile against the built package, and their @ts-expect-error lines do fail.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-test("an app using the CDR, extension, phone number, phone, org and user types compiles, and what must fail does", () => {
+test("an app using the CDR, extension, phone number, phone, org, user and fax types compiles, and what must fail does", () => {
   const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
   const project = new URL("types/tsconfig.json", import.meta.url).pathname;
   try {

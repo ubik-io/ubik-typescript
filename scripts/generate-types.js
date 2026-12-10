@@ -135,6 +135,19 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/fax.yaml",
+    types: "src/fax/types.ts",
+    namespace: { file: "src/fax/faxes.ts", name: "Faxes" },
+    skip: ["ListFaxRequest", "ListQuery", "Operation"],
+    enums: {
+      "Operation.field_name": { name: "FaxFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      Direction: { name: "Direction" },
+      Status: { name: "Status" },
+      FailureReason: { name: "FailureReason" },
+    },
+  },
+  {
     openapi: "test/openapi/organization.yaml",
     types: "src/org/types.ts",
     namespace: { file: "src/org/org.ts", name: "Org" },

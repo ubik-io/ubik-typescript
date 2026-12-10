@@ -1,0 +1,780 @@
+openapi: 3.0.3
+info:
+  title: UBIK API Fax
+  x-title-fr: Fax de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/fax/list:
+    post:
+      operationId: ListFaxes
+      security:
+        - ubikToken:
+            - fax:{org_id}:r
+        - ubikToken:
+            - fax:{org_id}:rw
+        - ubikToken:
+            - admin:{org_id}:r
+        - ubikToken:
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - fax:{org_id}:r
+      x-api-key-rights:
+        - en: 'Fax: Read'
+          fr: 'Fax : Lecture'
+      summary: List faxes
+      x-summary-fr: Lister les fax
+      description: |
+        List your organization's sent or received faxes over a period, one
+        page at a time, newest first unless you ask for oldest first.
+        Received faxes are listed only once fully received.
+      x-description-fr: |
+        Listez les fax envoyés ou reçus de votre organisation sur une
+        période, une page à la fois, du plus récent au plus ancien sauf si
+        vous demandez l'inverse. Les fax reçus ne sont listés qu'une fois
+        entièrement reçus.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListFaxRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              direction: SENT
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: creation_timestamp_milli
+                  is_ascending: false
+                limit:
+                  nb_per_page: 20
+                  page: 1
+      responses:
+        '200':
+          description: One page of faxes, and how many faxes match in all.
+          x-description-fr: Une page de fax, et le nombre total de fax correspondants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListFaxResponse'
+              example:
+                data:
+                  - id: 3f6a9c2e-5b8d-4e1a-9c7f-4b2d6e8a0c01
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    direction: SENT
+                    phone_number_id: 9c2e4a6b-8d1f-4e3a-b5c7-2d4f6a8b0c11
+                    src: '+15145550123'
+                    dst: '+14185550199'
+                    status: IN_PROGRESS
+                    failure_reason: ''
+                    pages: 30
+                    pages_complete: 12
+                    sent_by_email: roger@acme.example
+                    sent_by_user:
+                      email: roger@acme.example
+                      fullname: Roger Tremblay
+                      picture_url: https://lh3.googleusercontent.com/a/roger-invented
+                    notify_when_done: false
+                    creation_timestamp_milli: 1796742000000
+                    completion_timestamp_milli: 0
+                  - id: 3f6a9c2e-5b8d-4e1a-9c7f-4b2d6e8a0c02
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    direction: SENT
+                    phone_number_id: 9c2e4a6b-8d1f-4e3a-b5c7-2d4f6a8b0c11
+                    src: '+15145550123'
+                    dst: '+16135550142'
+                    status: DONE
+                    failure_reason: ''
+                    pages: 4
+                    pages_complete: 4
+                    sent_by_email: roger@acme.example
+                    sent_by_user:
+                      email: roger@acme.example
+                      fullname: Roger Tremblay
+                      picture_url: https://lh3.googleusercontent.com/a/roger-invented
+                    notify_when_done: false
+                    creation_timestamp_milli: 1796738400000
+                    completion_timestamp_milli: 1796738495000
+                  - id: 3f6a9c2e-5b8d-4e1a-9c7f-4b2d6e8a0c03
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    direction: SENT
+                    phone_number_id: 9c2e4a6b-8d1f-4e3a-b5c7-2d4f6a8b0c11
+                    src: '+15145550123'
+                    dst: '+14165550177'
+                    status: FAILED
+                    failure_reason: NO_ANSWER
+                    pages: 2
+                    pages_complete: 0
+                    sent_by_email: roger@acme.example
+                    sent_by_user:
+                      email: roger@acme.example
+                      fullname: Roger Tremblay
+                      picture_url: https://lh3.googleusercontent.com/a/roger-invented
+                    notify_when_done: false
+                    creation_timestamp_milli: 1796734800000
+                    completion_timestamp_milli: 1796734890000
+                  - id: 3f6a9c2e-5b8d-4e1a-9c7f-4b2d6e8a0c04
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    direction: SENT
+                    phone_number_id: 9c2e4a6b-8d1f-4e3a-b5c7-2d4f6a8b0c11
+                    src: '+15145550123'
+                    dst: '+15145550188'
+                    status: DONE
+                    failure_reason: ''
+                    pages: 1
+                    pages_complete: 1
+                    sent_by_email: julie@acme.example
+                    sent_by_user: null
+                    notify_when_done: false
+                    creation_timestamp_milli: 1796731200000
+                    completion_timestamp_milli: 1796731230000
+                total: 4
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON, or is too large.
+            - org_id is empty.
+            - direction isn't SENT or RECEIVED.
+            - nb_per_page isn't between 1 and 100.
+            - page is less than 1, or too large.
+            - A filter or the sort uses a field that isn't allowed.
+            - A filter uses an operator that isn't allowed.
+            - A creation_timestamp_milli filter doesn't have exactly one value.
+            - A creation_timestamp_milli value isn't a whole number of 0 or more.
+            - The period is longer than 93 days.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou est trop gros.
+            - org_id est vide.
+            - direction ne vaut ni SENT ni RECEIVED.
+            - nb_per_page n'est pas entre 1 et 100.
+            - page est inférieur à 1, ou trop grand.
+            - Un filtre ou le tri utilise un champ non permis.
+            - Un filtre utilise un opérateur non permis.
+            - Un filtre sur creation_timestamp_milli n'a pas exactement une valeur.
+            - Une valeur de creation_timestamp_milli n'est pas un nombre entier de 0 ou plus.
+            - La période dépasse 93 jours.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/fax/{id}:
+    get:
+      operationId: GetFax
+      security:
+        - ubikToken:
+            - fax:{org_id}:r
+        - ubikToken:
+            - fax:{org_id}:rw
+        - ubikToken:
+            - admin:{org_id}:r
+        - ubikToken:
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - fax:{org_id}:r
+      x-api-key-rights:
+        - en: 'Fax: Read'
+          fr: 'Fax : Lecture'
+      summary: Get a fax
+      x-summary-fr: Lire un fax
+      description: |
+        Get one fax of your organization. A received fax is found only once
+        fully received.
+      x-description-fr: |
+        Lisez un fax de votre organisation. Un fax reçu n'est trouvé qu'une
+        fois entièrement reçu.
+      parameters:
+        - $ref: '#/components/parameters/FaxID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: The fax.
+          x-description-fr: Le fax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaxResponse'
+              example:
+                id: 3f6a9c2e-5b8d-4e1a-9c7f-4b2d6e8a0c02
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                direction: SENT
+                phone_number_id: 9c2e4a6b-8d1f-4e3a-b5c7-2d4f6a8b0c11
+                src: '+15145550123'
+                dst: '+16135550142'
+                status: DONE
+                failure_reason: ''
+                pages: 4
+                pages_complete: 4
+                sent_by_email: roger@acme.example
+                sent_by_user:
+                  email: roger@acme.example
+                  fullname: Roger Tremblay
+                  picture_url: https://lh3.googleusercontent.com/a/roger-invented
+                notify_when_done: false
+                creation_timestamp_milli: 1796738400000
+                completion_timestamp_milli: 1796738495000
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/FaxNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/fax/{id}/dl:
+    get:
+      operationId: GetFaxDownload
+      security:
+        - ubikToken:
+            - fax:{org_id}:r
+        - ubikToken:
+            - fax:{org_id}:rw
+        - ubikToken:
+            - admin:{org_id}:r
+        - ubikToken:
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - fax:{org_id}:r
+      x-api-key-rights:
+        - en: 'Fax: Read'
+          fr: 'Fax : Lecture'
+      summary: Fax PDF link
+      x-summary-fr: Lien du PDF du fax
+      description: |
+        Get a link to download a fax's PDF. The link is short-lived: ask for
+        a new one each time.
+      x-description-fr: |
+        Obtenez un lien pour télécharger le PDF d'un fax. Le lien est de
+        courte durée : demandez-en un nouveau à chaque fois.
+      parameters:
+        - $ref: '#/components/parameters/FaxID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: The link.
+          x-description-fr: Le lien.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetFaxDownloadResponse'
+              example:
+                download_url: >-
+                  https://storage.googleapis.com/example-bucket/facture.pdf?X-Goog-Signature=invented
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/FaxNotFound'
+        '409':
+          description: |
+            The fax has no PDF to give:
+            - The PDF of a sent fax was deleted.
+            Body: plain text.
+          x-description-fr: |
+            Le fax n'a pas de PDF à donner :
+            - Le PDF d'un fax envoyé a été supprimé.
+            Corps : texte brut.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: the fax's PDF was deleted
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: |
+        Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.
+        Obtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans
+        scope chaque portée dont la requête a besoin : le jeton n'a que les
+        portées demandées.
+        Le type de flux ci-dessous est un substitut : OpenAPI 3.0 n'a pas de
+        flux jwt-bearer. Demandez le jeton avec
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion
+        signée dans assertion, et les portées dans scope.
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: >-
+              Member of the organization. Every API key has it. With it, the answers name who sent
+              each fax (sent_by_user).
+            fax:{org_id}:r: Read the organization's faxes.
+            fax:{org_id}:rw: Same as fax:{org_id}:r here.
+            admin:{org_id}:r: The organization's administrator. Never an API key.
+            admin:{org_id}:rw: The organization's administrator. Never an API key.
+          x-scopes-fr:
+            login:{org_id}:rw: >-
+              Membre de l'organisation. Toute clé d'API l'a. Avec elle, les réponses nomment qui a
+              envoyé chaque fax (sent_by_user).
+            fax:{org_id}:r: Lire les fax de l'organisation.
+            fax:{org_id}:rw: Comme fax:{org_id}:r ici.
+            admin:{org_id}:r: L'administrateur de l'organisation. Jamais une clé d'API.
+            admin:{org_id}:rw: L'administrateur de l'organisation. Jamais une clé d'API.
+  parameters:
+    FaxID:
+      name: id
+      in: path
+      required: true
+      description: The fax's id.
+      x-description-fr: L'id du fax.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: |
+        Requête refusée :
+        - org_id est vide.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: |
+        Jeton d'accès refusé :
+        - Le jeton d'accès est absent.
+        - Le jeton d'accès a expiré.
+        - Le jeton d'accès est invalide.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+    Forbidden:
+      description: |
+        Refused:
+        - The token lacks a scope this request needs.
+        Body: plain text, naming the missing scope.
+      x-description-fr: |
+        Refusé :
+        - Il manque au jeton une portée dont cette requête a besoin.
+        Corps : texte brut, qui nomme la portée manquante.
+      content:
+        text/plain:
+          schema:
+            type: string
+    FaxNotFound:
+      description: |
+        Not found:
+        - The fax doesn't exist in this organization.
+        - The received fax isn't fully received yet.
+        Body: plain text.
+      x-description-fr: |
+        Introuvable :
+        - Le fax n'existe pas dans cette organisation.
+        - Le fax reçu n'est pas encore entièrement reçu.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: fax not found
+    ServerError:
+      description: |
+        Server error.
+        - Try again later.
+        Body: empty.
+      x-description-fr: |
+        Erreur du serveur.
+        - Réessayez plus tard.
+        Corps : vide.
+  schemas:
+    ListFaxRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - direction
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        direction:
+          $ref: '#/components/schemas/Direction'
+        list_query:
+          $ref: '#/components/schemas/ListQuery'
+    ListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          type: object
+          additionalProperties: false
+          description: |
+            The filters. Without a lower bound on creation_timestamp_milli:
+            the 31 days before the upper bound, or before now when there is
+            none.
+          x-description-fr: |
+            Les filtres. Sans borne inférieure sur creation_timestamp_milli :
+            les 31 jours avant la borne supérieure, ou avant maintenant s'il
+            n'y en a pas.
+          properties:
+            operation_list:
+              type: array
+              description: |
+                All must match. An operation matches when the field matches
+                any one of its values. On RECEIVED, a status filter is
+                ignored: only received faxes are listed.
+              x-description-fr: |
+                Toutes doivent correspondre. Une opération correspond quand
+                le champ correspond à l'une de ses valeurs. Sur RECEIVED, un
+                filtre sur status est ignoré : seuls les fax reçus sont listés.
+              items:
+                $ref: '#/components/schemas/Operation'
+        sort:
+          type: object
+          additionalProperties: false
+          description: The order. Faxes are always sorted by creation_timestamp_milli.
+          x-description-fr: L'ordre. Les fax sont toujours triés par creation_timestamp_milli.
+          properties:
+            field_name:
+              type: string
+              description: Empty, or a filter field; the order stays by creation_timestamp_milli.
+              x-description-fr: Vide, ou un champ de filtre ; l'ordre reste par creation_timestamp_milli.
+            is_ascending:
+              type: boolean
+              description: Oldest first when true; newest first otherwise.
+              x-description-fr: Les plus anciens d'abord si vrai ; les plus récents d'abord sinon.
+        limit:
+          type: object
+          additionalProperties: false
+          required:
+            - nb_per_page
+            - page
+          description: The page.
+          x-description-fr: La page.
+          properties:
+            nb_per_page:
+              type: integer
+              minimum: 1
+              maximum: 100
+              description: Faxes per page.
+              x-description-fr: Fax par page.
+            page:
+              type: integer
+              minimum: 1
+              description: The page number; 1 is the first.
+              x-description-fr: Le numéro de la page ; 1 est la première.
+    Operation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: One filter.
+      x-description-fr: Un filtre.
+      properties:
+        field_name:
+          type: string
+          enum:
+            - creation_timestamp_milli
+            - status
+            - phone_number_id
+            - src
+            - dst
+            - sent_by_email
+          description: |
+            A field of the fax. creation_timestamp_milli takes exactly one
+            value, and the period may span at most 93 days.
+          x-description-fr: |
+            Un champ du fax. creation_timestamp_milli prend exactement une
+            valeur, et la période peut couvrir au plus 93 jours.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          description: The values, as strings.
+          x-description-fr: Les valeurs, en chaînes de caractères.
+          items:
+            type: string
+    ListFaxResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The faxes of this page.
+          x-description-fr: Les fax de cette page.
+          items:
+            $ref: '#/components/schemas/FaxResponse'
+        total:
+          type: integer
+          minimum: 0
+          description: How many faxes match, all pages together.
+          x-description-fr: Le nombre de fax correspondants, toutes pages confondues.
+    FaxResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - direction
+        - phone_number_id
+        - src
+        - dst
+        - status
+        - failure_reason
+        - pages
+        - pages_complete
+        - sent_by_email
+        - sent_by_user
+        - notify_when_done
+        - creation_timestamp_milli
+        - completion_timestamp_milli
+      description: One fax.
+      x-description-fr: Un fax.
+      properties:
+        id:
+          type: string
+          description: The fax's id.
+          x-description-fr: L'id du fax.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        direction:
+          $ref: '#/components/schemas/Direction'
+        phone_number_id:
+          type: string
+          description: The id of your organization's fax number that sent or received it.
+          x-description-fr: L'id du numéro de fax de votre organisation qui l'a envoyé ou reçu.
+        src:
+          type: string
+          description: |
+            The number that sent it, in E.164. Empty on a received fax when
+            the caller's number is hidden or isn't a North American number.
+          x-description-fr: |
+            Le numéro qui l'a envoyé, en E.164. Vide sur un fax reçu quand
+            le numéro de l'appelant est masqué ou n'est pas un numéro
+            nord-américain.
+        dst:
+          type: string
+          description: The number it was sent to, in E.164.
+          x-description-fr: Le numéro auquel il a été envoyé, en E.164.
+        status:
+          $ref: '#/components/schemas/Status'
+        failure_reason:
+          $ref: '#/components/schemas/FailureReason'
+        pages:
+          type: integer
+          minimum: 0
+          description: The fax's page count; 0 until it's known.
+          x-description-fr: Le nombre de pages du fax ; 0 tant qu'il n'est pas connu.
+        pages_complete:
+          type: integer
+          minimum: 0
+          description: How many pages were sent so far; 0 until it's known.
+          x-description-fr: Le nombre de pages transmises jusqu'ici ; 0 tant qu'il n'est pas connu.
+        sent_by_email:
+          type: string
+          description: The email of the person who sent it. Empty on a received fax.
+          x-description-fr: Le courriel de la personne qui l'a envoyé. Vide sur un fax reçu.
+        sent_by_user:
+          description: |
+            The person who sent it. null on a received fax, for a person who
+            left the organization, when the token lacks login:{org_id}:rw,
+            and when the people can't be read in time: ask again later.
+          x-description-fr: |
+            La personne qui l'a envoyé. null sur un fax reçu, pour une
+            personne qui a quitté l'organisation, quand il manque au jeton
+            login:{org_id}:rw, et quand les personnes ne peuvent pas être
+            lues à temps : redemandez plus tard.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/SentByUser'
+        notify_when_done:
+          type: boolean
+          description: |
+            Whether the person who sent it asked for an email when it is sent.
+            They get an email when it fails either way. false on a received fax.
+          x-description-fr: |
+            Si la personne qui l'a envoyé a demandé un courriel quand il est
+            envoyé. Elle reçoit un courriel s'il échoue dans tous les cas. false
+            sur un fax reçu.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When it was sent, or when it was received, in Unix milliseconds.
+          x-description-fr: Le moment de son envoi, ou de sa réception, en millisecondes Unix.
+        completion_timestamp_milli:
+          type: integer
+          format: int64
+          description: When it finished, in Unix milliseconds; 0 while it's in progress.
+          x-description-fr: Le moment où il s'est terminé, en millisecondes Unix ; 0 tant qu'il est en cours.
+    SentByUser:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - picture_url
+      description: The person who sent a fax.
+      x-description-fr: La personne qui a envoyé un fax.
+      properties:
+        email:
+          type: string
+          description: Their email.
+          x-description-fr: Son courriel.
+        fullname:
+          type: string
+          description: Their full name.
+          x-description-fr: Son nom complet.
+        picture_url:
+          type: string
+          description: The link to their picture; empty when they have none.
+          x-description-fr: Le lien de sa photo ; vide s'il n'y en a pas.
+    Direction:
+      type: string
+      enum:
+        - SENT
+        - RECEIVED
+      description: |
+        - SENT: sent by your organization.
+        - RECEIVED: received by your organization.
+      x-description-fr: |
+        - SENT : envoyé par votre organisation.
+        - RECEIVED : reçu par votre organisation.
+    Status:
+      type: string
+      enum:
+        - IN_PROGRESS
+        - DONE
+        - FAILED
+      description: |
+        - IN_PROGRESS: being sent.
+        - DONE: sent, or received.
+        - FAILED: not sent; failure_reason says why.
+      x-description-fr: |
+        - IN_PROGRESS : en cours d'envoi.
+        - DONE : envoyé, ou reçu.
+        - FAILED : non envoyé ; failure_reason dit pourquoi.
+    FailureReason:
+      type: string
+      enum:
+        - ''
+        - BUSY
+        - NO_ANSWER
+        - NOT_A_FAX_MACHINE
+        - NUMBER_INVALID
+        - NUMBER_RESTRICTED
+        - TRANSMISSION_FAILED
+        - DOCUMENT_PROBLEM
+        - OTHER
+        - NOT_SENT_IN_24H
+      description: >
+        Why a FAILED fax wasn't sent; empty otherwise.
+
+        - BUSY: busy.
+
+        - NO_ANSWER: no answer.
+
+        - NOT_A_FAX_MACHINE: the number isn't a fax machine.
+
+        - NUMBER_INVALID: invalid or out-of-service number.
+
+        - NUMBER_RESTRICTED: this number doesn't accept this call.
+
+        - TRANSMISSION_FAILED: transmission failed.
+
+        - DOCUMENT_PROBLEM: unsupported document format.
+
+        - OTHER: other reason.
+
+        - NOT_SENT_IN_24H: not finished 24 hours after it was sent. It may still finish later: it
+        then becomes DONE, or FAILED with another reason.
+      x-description-fr: >
+        Pourquoi un fax FAILED n'a pas été envoyé ; vide sinon.
+
+        - BUSY : occupé.
+
+        - NO_ANSWER : aucune réponse.
+
+        - NOT_A_FAX_MACHINE : le numéro n'est pas un télécopieur.
+
+        - NUMBER_INVALID : numéro invalide ou hors service.
+
+        - NUMBER_RESTRICTED : ce numéro n'accepte pas cet appel.
+
+        - TRANSMISSION_FAILED : échec de la transmission.
+
+        - DOCUMENT_PROBLEM : format de document non pris en charge.
+
+        - OTHER : autre raison.
+
+        - NOT_SENT_IN_24H : non terminé 24 heures après son envoi. Il peut encore se terminer plus
+        tard : il devient alors DONE, ou FAILED avec une autre raison.
+    GetFaxDownloadResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - download_url
+      properties:
+        download_url:
+          type: string
+          description: The link to the PDF, valid for 5 minutes.
+          x-description-fr: Le lien du PDF, valide 5 minutes.
