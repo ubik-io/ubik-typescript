@@ -16,6 +16,13 @@ export async function app(ubik: UBIK): Promise<number> {
     // @ts-expect-error: the list filters on the API's fields only
     filter: { operation_list: [{ field_name: "file_id", operator: "=", values: [] }] },
   };
+  const badSort: Faxes.ListFaxQuery = {
+    // @ts-expect-error: faxes are always sorted by creation_timestamp_milli
+    sort: { field_name: "dst", is_ascending: true },
+  };
+  // @ts-expect-error: list takes SENT or RECEIVED only
+  void faxes.list("BOTH");
+  const direction: Faxes.ListFaxDirection = "RECEIVED";
   let pages = 0;
   for await (const fax of faxes.list("SENT", query)) {
     pages += fax.pages;
@@ -32,6 +39,6 @@ export async function app(ubik: UBIK): Promise<number> {
   // @ts-expect-error: get takes the fax's id, a string
   await faxes.get({ id: fax.id });
 
-  void [badFilter, sender, known, reason, link, pdf];
+  void [badFilter, badSort, direction, sender, known, reason, link, pdf];
   return pages;
 }

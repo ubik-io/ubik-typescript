@@ -389,7 +389,7 @@ for await (const fax of faxes.list("SENT", {
   filter: { operation_list: [{ field_name: "status", operator: "=", values: ["FAILED"] }] },
 })) {
   fax.failure_reason; // why it wasn't sent, e.g. NO_ANSWER
-  fax.sent_by_user?.fullname; // null for a person who left the organization
+  fax.sent_by_user?.fullname; // null when the sender can't be named: see the type
 }
 
 const fax = await faxes.get(id);
@@ -397,8 +397,8 @@ const link = await faxes.getPdfLink(fax.id); // link.download_url, valid 5 minut
 const pdf = await faxes.downloadPdf(fax.id); // the PDF, from a new link
 ```
 
-`list` takes `SENT` or `RECEIVED` and gives the faxes newest first unless `sort` says otherwise,
-up to 100 per page. Without a lower bound on `creation_timestamp_milli`, the API gives the 31 days
+`list` takes `SENT` or `RECEIVED` and gives the faxes newest first, or oldest first with `sort`
+(always by `creation_timestamp_milli`), up to 100 per page. Without a lower bound on `creation_timestamp_milli`, the API gives the 31 days
 before the upper bound (or now); a period is at most 93 days. A received fax is listed once fully
 received. The PDF of a sent fax that was deleted is a `UBIKError` with `statusCode` 409.
 

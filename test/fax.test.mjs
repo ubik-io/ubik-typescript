@@ -59,12 +59,31 @@ test("list keeps the caller's filter, sort and limit as given", async () => {
   });
 });
 
-test("list: a direction other than SENT or RECEIVED is refused before any call", () => {
+test("list: a direction other than SENT or RECEIVED rejects before any call, also with for await", async () => {
   const { ubik, httpClient } = client();
   for (const direction of [undefined, "", "sent", "BOTH"]) {
-    assert.throws(() => ubik.faxes().list(direction), /direction must be SENT or RECEIVED/);
+    await assert.rejects(ubik.faxes().list(direction), /direction must be SENT or RECEIVED/);
+    await assert.rejects(async () => {
+      for await (const fax of ubik.faxes().list(direction)) {
+        assert.fail(`no fax expected, got ${fax.id}`);
+      }
+    }, /direction must be SENT or RECEIVED/);
   }
   assert.equal(httpClient.requests.length, 0);
+});
+
+test("list keeps the default order, newest first, when the query has only a filter or a limit", async () => {
+  for (const query of [
+    { filter: { operation_list: [{ field_name: "status", operator: "=", values: ["DONE"] }] } },
+    { limit: { nb_per_page: 10, page: 2 } },
+  ]) {
+    const { ubik, httpClient } = client(jsonResponse(200, { data: [], total: 0 }));
+    await ubik.faxes().list("SENT", query);
+    assert.deepEqual(JSON.parse(httpClient.requests[0].body).list_query.sort, {
+      field_name: "creation_timestamp_milli",
+      is_ascending: false,
+    });
+  }
 });
 
 test("for await walks every page, then stops", async () => {
@@ -141,6 +160,26 @@ test("downloadPdf gets a new link, then the file without the token", async () =>
   assert.equal(file.url, "https://storage.test/f.pdf?sig=1");
   assert.equal(file.headers.Authorization, undefined);
   assert.equal(file.headers["UBIK-Req-Id"], undefined);
+});
+
+test("downloadPdf asks for a new link on every call", async () => {
+  const { ubik, httpClient } = client(
+    jsonResponse(200, { download_url: "https://storage.test/1.pdf" }),
+    response(200, "one"),
+    jsonResponse(200, { download_url: "https://storage.test/2.pdf" }),
+    response(200, "two"),
+  );
+  assert.equal(await readAll(await ubik.faxes().downloadPdf("f1")), "one");
+  assert.equal(await readAll(await ubik.faxes().downloadPdf("f1")), "two");
+  assert.deepEqual(
+    httpClient.requests.map((r) => r.url),
+    [
+      "https://api.test/api/v1/fax/f1/dl?org_id=org-1",
+      "https://storage.test/1.pdf",
+      "https://api.test/api/v1/fax/f1/dl?org_id=org-1",
+      "https://storage.test/2.pdf",
+    ],
+  );
 });
 
 test("the module has no way to send a fax", () => {

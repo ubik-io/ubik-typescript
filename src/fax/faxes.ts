@@ -18,10 +18,9 @@ import { UBIKError } from "../errors.js";
 import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
-import type { ListQuery, PagePromise } from "../list.js";
+import type { Filter, Limit, PagePromise, Sort } from "../list.js";
 import type * as Types from "./types.js";
 import type {
-  Direction,
   FaxFieldName,
   FaxResponse,
   GetFaxDownloadResponse,
@@ -32,10 +31,18 @@ import type {
  * What ubik.faxes().list() takes after the direction: the filters, the order
  * and the page. Every part is optional. Without a lower bound on
  * creation_timestamp_milli, the API gives the 31 days before the upper bound
- * (or now); a period is at most 93 days. Default: newest first, 100 per page
- * (the most), page 1.
+ * (or now); a period is at most 93 days.
  */
-type ListFaxQuery = ListQuery<FaxFieldName>;
+interface ListFaxQuery {
+  filter?: Filter<FaxFieldName>;
+  /** Faxes are always sorted by when they were sent or received. Default: newest first. */
+  sort?: Sort<"creation_timestamp_milli">;
+  /** Default: 100 per page (the most), page 1. */
+  limit?: Limit;
+}
+
+/** The faxes ubik.faxes().list() gives: SENT or RECEIVED. */
+type ListFaxDirection = "SENT" | "RECEIVED";
 
 /**
  * The scopes to read faxes. login names who sent each fax (sent_by_user);
@@ -59,21 +66,22 @@ export class Faxes {
 
   /**
    * The organization's sent or received faxes, newest first unless
-   * query.sort says otherwise. A received fax is listed once fully received.
+   * query.sort asks for oldest first. A received fax is listed once fully received.
    * Returns the first page; `for await` walks every page.
    *
-   * @param direction SENT or RECEIVED
+   * @param direction SENT or RECEIVED; any other value is refused before
+   *   sending (the promise rejects)
    */
-  list(direction: Direction, query: ListFaxQuery = {}): PagePromise<FaxResponse> {
-    if (direction !== "SENT" && direction !== "RECEIVED") {
-      throw new Error("direction must be SENT or RECEIVED");
-    }
+  list(direction: ListFaxDirection, query: ListFaxQuery = {}): PagePromise<FaxResponse> {
     const transport = this.#transport;
     const sorted: ListFaxQuery = {
       ...query,
       sort: query.sort ?? { field_name: "creation_timestamp_milli", is_ascending: false },
     };
     return listPages<FaxResponse>(async (list_query) => {
+      if (direction !== "SENT" && direction !== "RECEIVED") {
+        throw new Error("direction must be SENT or RECEIVED");
+      }
       const answer = await transport.request<ListFaxResponse>({
         method: "POST",
         path: "/api/v1/fax/list",
@@ -137,7 +145,7 @@ export class Faxes {
  * names them.
  */
 export declare namespace Faxes {
-  export type { ListFaxQuery };
+  export type { ListFaxDirection, ListFaxQuery };
 }
 
 // generate-types:namespace:start
