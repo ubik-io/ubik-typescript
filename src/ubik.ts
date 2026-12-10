@@ -19,6 +19,7 @@ import type { AuthClient } from "./auth-client.js";
 import { Cdrs } from "./cdr/cdrs.js";
 import { Recordings } from "./cdr/recordings.js";
 import { Extensions } from "./extension/extensions.js";
+import { Faxes } from "./fax/faxes.js";
 import { FetchHttpClient, type HttpClient } from "./http-client.js";
 import { AccessTokenRefresher } from "./internal/access-token-refresher.js";
 import { nodeProcess } from "./internal/runtime.js";
@@ -134,6 +135,11 @@ export class UBIK {
   /** The organization's phones. */
   phones(): Phones {
     return new Phones(transportOf(this));
+  }
+
+  /** The organization's faxes, sent and received: read only. */
+  faxes(): Faxes {
+    return new Faxes(transportOf(this));
   }
 
   /** The organization itself. */

@@ -33,6 +33,7 @@ export {
   UBIKError,
 } from "./errors.js";
 export { Extensions } from "./extension/extensions.js";
+export { Faxes } from "./fax/faxes.js";
 export type { HttpClient, HttpClientRequest, HttpClientResponse } from "./http-client.js";
 export type {
   Filter,
