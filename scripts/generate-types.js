@@ -31,8 +31,12 @@ const LICENSE = `/*
  * - skip: request schemas (written by hand on the core's list types) and the
  *   list answer (the module turns it into pages).
  * - enums: the name of each enum, by "Schema.field" (the OpenAPI file has
- *   them inline). Names are the Java library's; CDRFieldName (Java has none)
- *   is the file's Operation.field_name for this list. A response enum is
+ *   them inline). Names are the Java library's. Where Java has none, the name
+ *   comes from the schema that holds the enum: CDRFieldName is the file's
+ *   Operation.field_name for this list; TotalsResourceType,
+ *   OutboundTotalsResourceType, TotalsFieldName, TotalsOperator and
+ *   OutboundResourceType come from TotalsRequest, OutboundTotalsRequest,
+ *   TotalsOperation and OutboundResourceRef. A response enum is
  *   open: new values can come. A request enum is closed: the API refuses
  *   other values. `core` names a type of src/list.ts that already has the
  *   enum's values: checked against it, not written. `plain`: typed string,
@@ -57,10 +61,30 @@ const MODULES = [
     types: "src/cdr/types.ts",
     namespace: { file: "src/cdr/cdrs.ts", name: "Cdrs" },
     snapshotHelpers: "src/cdr/snapshots.ts",
-    skip: ["ListCDRRequest", "ListQuery", "Operation", "ListCDRResponse"],
+    // The totals requests are typed by hand without org_id, which the client
+    // sends: their list_query and filters are generated.
+    skip: [
+      "ListCDRRequest",
+      "ListQuery",
+      "Operation",
+      "ListCDRResponse",
+      "TotalsRequest",
+      "OutboundTotalsRequest",
+    ],
     enums: {
       "Operation.field_name": { name: "CDRFieldName", request: true },
       "Operation.operator": { core: "Operator" },
+      // "" is the same as leaving resource_type out.
+      "TotalsRequest.resource_type": { name: "TotalsResourceType", request: true, allow: [""] },
+      "OutboundTotalsRequest.resource_type": {
+        name: "OutboundTotalsResourceType",
+        request: true,
+        allow: [""],
+      },
+      "TotalsOperation.field_name": { name: "TotalsFieldName", request: true },
+      // Not src/list.ts's Operator: the totals filters take only =, >= and <.
+      "TotalsOperation.operator": { name: "TotalsOperator", request: true },
+      "OutboundResourceRef.resource_type": { name: "OutboundResourceType" },
       "CDRItem.direction": { name: "Direction" },
       "CDRDetail.direction": { name: "Direction" },
       "CDRItem.answered_by": { name: "AnsweredBy" },

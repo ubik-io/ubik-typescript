@@ -214,6 +214,47 @@ as the API sent it. A step's resource keeps how it was during the call in `snaps
 with `phoneSnapshot(resource)`, `phoneNumberSnapshot(resource)`, `extensionSnapshot(resource)` or
 `ivrSnapshot(resource)`, which give `undefined` for a resource of another type.
 
+### Call totals
+
+The totals of the calls with outside numbers, per half-hour (UTC), over a period of at most 366
+days. Add the half-hours up in your own time zone.
+
+```ts
+import type { Cdrs } from "@ubik-io/ubik";
+
+const period: Cdrs.TotalsOperation[] = [
+  { field_name: "start_timestamp_milli", operator: ">=", values: ["1790827200000"] },
+  { field_name: "start_timestamp_milli", operator: "<", values: ["1790913600000"] },
+];
+
+// Incoming calls: how each one ended, the waits, the holds, the callbacks of missed calls.
+const incoming = await ubik
+  .cdrs()
+  .getTotals({ list_query: { filter: { operation_list: period } } });
+for (const row of incoming.total_list) {
+  row.start_timestamp_milli; // the half-hour
+  row.answered_count;
+  row.wait_count_list; // one count per band of incoming.wait_band_list_milli
+}
+
+// Outgoing calls, here those one user placed: also added up per user and per phone.
+const outgoing = await ubik.cdrs().getOutboundTotals({
+  resource_type: "USER",
+  list_query: {
+    filter: {
+      operation_list: [...period, { field_name: "resource_id", operator: "=", values: [userId] }],
+    },
+  },
+});
+outgoing.user_total_list[0]?.resource.user?.fullname;
+```
+
+Both filters on `start_timestamp_milli` are required. With `resource_type` (incoming:
+`PHONE_NUMBER`, `EXTENSION` or `USER`; outgoing: `USER` or `PHONE`), add a `resource_id` filter
+with its id; the API refuses one without the other with a 400. The incoming totals need the right
+"Call history: Read" only; the outgoing totals need it too, with the login scope every API key has.
+Internal calls are never counted, nor emergency calls in the outgoing totals.
+
 ## Extensions
 
 Reading needs no right: every API key can. Adding, updating and removing need the right

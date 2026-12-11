@@ -308,3 +308,107 @@ test("the quality and recording routes refuse empty, '.' and '..' ids before any
   }
   assert.equal(httpClient.requests.length, 0);
 });
+
+// The totals: the period filters every request needs, and a resource filter.
+const PERIOD = [
+  { field_name: "start_timestamp_milli", operator: ">=", values: ["1790827200000"] },
+  { field_name: "start_timestamp_milli", operator: "<", values: ["1790913600000"] },
+];
+const resourceFilter = (id) => ({ field_name: "resource_id", operator: "=", values: [id] });
+
+test("getTotals for the organization: POST /api/v1/cdr/totals, org_id and list_query only, cdr:r only", async () => {
+  const totals = { wait_band_list_milli: [0], callback_delay_band_list_milli: [0], total_list: [] };
+  const { ubik, httpClient, authClient } = client(jsonResponse(200, totals));
+  const list_query = { filter: { operation_list: PERIOD } };
+  assert.deepEqual(await ubik.cdrs().getTotals({ list_query }), totals);
+  const [request] = httpClient.requests;
+  assert.equal(request.method, "POST");
+  assert.equal(request.url, "https://api.test/api/v1/cdr/totals");
+  assert.deepEqual(bodyOf(request), { org_id: ORG, list_query });
+  assert.deepEqual(authClient.calls, [[`cdr:${ORG}:r`]]);
+});
+
+test("getTotals for one resource: resource_type and its resource_id filter are sent as given", async () => {
+  for (const resource_type of ["PHONE_NUMBER", "EXTENSION", "USER"]) {
+    const { ubik, httpClient, authClient } = client(
+      jsonResponse(200, {
+        wait_band_list_milli: [],
+        callback_delay_band_list_milli: [],
+        total_list: [],
+      }),
+    );
+    const list_query = { filter: { operation_list: [...PERIOD, resourceFilter("r-1")] } };
+    await ubik.cdrs().getTotals({ resource_type, list_query });
+    assert.deepEqual(bodyOf(httpClient.requests[0]), { org_id: ORG, resource_type, list_query });
+    assert.deepEqual(authClient.calls, [[`cdr:${ORG}:r`]]);
+  }
+});
+
+test("getOutboundTotals: POST /api/v1/cdr/outbound/totals with the login and cdr:r scopes, no flatten header", async () => {
+  const answer = {
+    billable_band_list_milli: [0],
+    total_list: [],
+    user_total_list: [],
+    phone_total_list: [],
+  };
+  const shapes = [
+    { list_query: { filter: { operation_list: PERIOD } } },
+    {
+      resource_type: "USER",
+      list_query: { filter: { operation_list: [...PERIOD, resourceFilter("u-1")] } },
+    },
+    {
+      resource_type: "PHONE",
+      list_query: { filter: { operation_list: [...PERIOD, resourceFilter("p-1")] } },
+    },
+  ];
+  for (const shape of shapes) {
+    const { ubik, httpClient, authClient } = client(jsonResponse(200, answer));
+    assert.deepEqual(await ubik.cdrs().getOutboundTotals(shape), answer);
+    const [request] = httpClient.requests;
+    assert.equal(request.method, "POST");
+    assert.equal(request.url, "https://api.test/api/v1/cdr/outbound/totals");
+    assert.deepEqual(bodyOf(request), { org_id: ORG, ...shape });
+    assert.deepEqual(authClient.calls, [SCOPES]);
+    assert.deepEqual(
+      Object.keys(request.headers).filter((name) => name.toLowerCase() === "x-flatten-response"),
+      [],
+    );
+  }
+});
+
+test("the totals answers are read as JSON when the API sends them as text/plain", async () => {
+  const totals = {
+    wait_band_list_milli: [0, 5000],
+    callback_delay_band_list_milli: [0],
+    total_list: [],
+  };
+  const outbound = {
+    billable_band_list_milli: [0],
+    total_list: [],
+    user_total_list: [],
+    phone_total_list: [],
+  };
+  const plain = (value) =>
+    response(200, JSON.stringify(value), { "content-type": "text/plain; charset=utf-8" });
+  const { ubik } = client(plain(totals), plain(outbound));
+  const list_query = { filter: { operation_list: PERIOD } };
+  assert.deepEqual(await ubik.cdrs().getTotals({ list_query }), totals);
+  assert.deepEqual(await ubik.cdrs().getOutboundTotals({ list_query }), outbound);
+});
+
+test("the totals: a 400 is a UBIKError with the API's message, a 403 a PermissionDeniedError", async () => {
+  const list_query = { filter: { operation_list: PERIOD.slice(0, 1) } };
+  for (const call of [
+    (ubik) => ubik.cdrs().getTotals({ list_query }),
+    (ubik) => ubik.cdrs().getOutboundTotals({ list_query }),
+  ]) {
+    const { ubik } = client(response(400, "the start_timestamp_milli < filter is missing"));
+    const error = await call(ubik).catch((e) => e);
+    assert.ok(error instanceof UBIKError);
+    assert.equal(error.statusCode, 400);
+    assert.equal(error.message, "the start_timestamp_milli < filter is missing");
+    const denied = client(response(403, ""));
+    await assert.rejects(call(denied.ubik), PermissionDeniedError);
+  }
+});

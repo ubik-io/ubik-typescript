@@ -72,6 +72,42 @@ export async function app(ubik: UBIK): Promise<string> {
   const recording: Cdrs.Recording = await ubik.recordings().get(cdr.id, "session");
   const ready: boolean = recording.state === "PROCESSED";
 
+  const period: Cdrs.TotalsOperation[] = [
+    { field_name: "start_timestamp_milli", operator: ">=", values: ["1790827200000"] },
+    { field_name: "start_timestamp_milli", operator: "<", values: ["1790913600000"] },
+  ];
+  const totalsRequest: Cdrs.TotalsRequest = {
+    resource_type: "EXTENSION",
+    list_query: {
+      filter: {
+        operation_list: [...period, { field_name: "resource_id", operator: "=", values: ["e"] }],
+      },
+    },
+  };
+  const totals: Cdrs.TotalsResponse = await ubik.cdrs().getTotals(totalsRequest);
+  const row: Cdrs.TotalRow | undefined = totals.total_list[0];
+  const held: number = row?.hold_call_count ?? 0;
+  const badTotals: Cdrs.TotalsRequest = {
+    // @ts-expect-error: the incoming totals take PHONE_NUMBER, EXTENSION or USER only
+    resource_type: "PHONE",
+    list_query: totalsRequest.list_query,
+  };
+  const badOperator: Cdrs.TotalsOperation = {
+    field_name: "resource_id",
+    // @ts-expect-error: the totals filters take =, >= and < only
+    operator: "!=",
+    values: [],
+  };
+  // @ts-expect-error: list_query, with the period, is required
+  const noPeriod: Cdrs.OutboundTotalsRequest = { resource_type: "USER" };
+  const outbound: Cdrs.OutboundTotalsResponse = await ubik.cdrs().getOutboundTotals({
+    resource_type: "PHONE",
+    list_query: { filter: { operation_list: period } },
+  });
+  const caller: Cdrs.OutboundResourceRef | undefined = outbound.user_total_list[0]?.resource;
+  // A resource type this library doesn't know yet is still an OutboundResourceType.
+  const callerType: Cdrs.OutboundResourceType = caller?.resource_type ?? "SOMETHING_NEW";
+
   // The README's webhook line compiles as written.
   const verifier = WebhookVerifier.fromSecret(process.env.UBIK_WEBHOOK_SECRET);
   const event = await verifier.verify("{}", {});
@@ -90,6 +126,11 @@ export async function app(ubik: UBIK): Promise<string> {
     network,
     ready,
     eventType,
+    held,
+    badTotals,
+    badOperator,
+    noPeriod,
+    callerType,
   ];
   return `${label(cdr.direction)} ${description ?? ""}`;
 }

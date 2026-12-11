@@ -20,6 +20,21 @@
 /** The values the API accepts. */
 export type CDRFieldName = "resource_id" | "start_timestamp_milli" | "direction";
 
+/** The values the API accepts. */
+export type TotalsResourceType = "PHONE_NUMBER" | "EXTENSION" | "USER";
+
+/** The values the API accepts. */
+export type OutboundTotalsResourceType = "USER" | "PHONE";
+
+/** The values the API accepts. */
+export type TotalsFieldName = "resource_id" | "start_timestamp_milli";
+
+/** The values the API accepts. */
+export type TotalsOperator = "=" | ">=" | "<";
+
+/** The values known to this library; new values can come, as they are. */
+export type OutboundResourceType = "USER" | "PHONE" | (string & {});
+
 /** The values known to this library; new values can come, as they are. */
 export type Direction =
   | "INBOUND_PSTN"
@@ -68,6 +83,307 @@ export type QualityState = "AVAILABLE" | "EXPIRED" | "NONE" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
 export type QualityLegSide = "CALLER" | "CALLEE" | (string & {});
+
+/**
+ * The period, and the resource of resource_type.
+ */
+export interface TotalsListQuery {
+  /**
+   * The filters.
+   */
+  filter: {
+    /**
+     * Each filter once.
+     * - start_timestamp_milli >=: the period's start, in Unix milliseconds. Required.
+     * - start_timestamp_milli <: the period's end, in Unix milliseconds, at most 366 days after its start. Required.
+     * - resource_id =: the id of the resource of resource_type. Only with resource_type. An empty value is the same as no resource_id filter.
+     */
+    operation_list: TotalsOperation[];
+  };
+}
+
+/**
+ * One filter.
+ */
+export interface TotalsOperation {
+  /**
+   * The field.
+   */
+  field_name: TotalsFieldName;
+  /**
+   * = for resource_id; >= or < for start_timestamp_milli.
+   */
+  operator: TotalsOperator;
+  /**
+   * The value, as a string.
+   */
+  values: string[];
+}
+
+export interface TotalsResponse {
+  /**
+   * The wait bands, by their lower edge in milliseconds, in increasing
+   * order. A band holds the waits from its edge up to the next one; the
+   * last band holds every longer wait. wait_count_list and
+   * hold_hangup_wait_count_list have one count per band, in this order.
+   */
+  wait_band_list_milli: number[];
+  /**
+   * The callback delay bands, by their lower edge in milliseconds, in
+   * increasing order, as wait_band_list_milli. callback_delay_count_list
+   * has one count per band, in this order.
+   */
+  callback_delay_band_list_milli: number[];
+  /**
+   * One row per half-hour that had calls, oldest first. Empty when the
+   * period had no call.
+   */
+  total_list: TotalRow[];
+}
+
+/**
+ * The incoming calls that started in one half-hour. Each call is in
+ * exactly one of answered_count, answered_by_other_count,
+ * voicemail_count, caller_hangup_count and other_unanswered_count. Each
+ * missed call (voicemail_count, caller_hangup_count and
+ * other_unanswered_count) is in exactly one of callback_reached_count,
+ * callback_unreached_count, caller_called_again_count,
+ * not_called_back_count and hidden_number_count. A missed call is called
+ * back when anyone in your organization calls the caller's number within
+ * 7 days after it. With a phone number, an extension or a user, the
+ * missed calls are its own, and the callbacks can come from anyone in
+ * your organization. A missed call less than 7 days old can still be
+ * called back: read the totals again later.
+ */
+export interface TotalRow {
+  /**
+   * The half-hour's start, in Unix milliseconds: on the hour or the
+   * half-hour, in UTC.
+   */
+  start_timestamp_milli: number;
+  /**
+   * The incoming calls from outside numbers.
+   */
+  call_count: number;
+  /**
+   * The calls a person answered: a phone of your organization, or the
+   * outside number an extension forwards to. With an extension or a
+   * user, only its own phones and the extension's forward count.
+   */
+  answered_count: number;
+  /**
+   * The calls that went to voicemail, no person having answered.
+   */
+  voicemail_count: number;
+  /**
+   * The calls whose caller hung up before anyone answered. Calls from
+   * before October 1, 2026 don't record who hung up: such a call is in
+   * other_unanswered_count.
+   */
+  caller_hangup_count: number;
+  /**
+   * With an extension or a user: the calls another phone of your
+   * organization answered (a colleague). Always 0 otherwise.
+   */
+  answered_by_other_count: number;
+  /**
+   * The other calls no person answered: ended on your organization's
+   * side, or forwarded to a number of another organization on UBIK
+   * (whether a person, a voicemail or an automated attendant answered
+   * there can't be told).
+   */
+  other_unanswered_count: number;
+  /**
+   * The answered calls' total wait, in milliseconds: from the call
+   * reaching the extension or the user (the call's start otherwise) to
+   * a person answering. 0 when no call was answered.
+   */
+  wait_duration_milli: number;
+  /**
+   * The answered calls by wait, one count per band of
+   * wait_band_list_milli. All 0 when no call was answered.
+   */
+  wait_count_list: number[];
+  /**
+   * The calls your organization's phones put on hold at least once
+   * (with an extension or a user: its own phones). Calls from before
+   * October 1, 2026 don't record holds: for them, hold_call_count,
+   * hold_duration_milli and hold_hangup_count are 0 and
+   * hold_hangup_wait_count_list has only zeros.
+   */
+  hold_call_count: number;
+  /**
+   * Those calls' total time on hold, in milliseconds. 0 when no call
+   * was put on hold.
+   */
+  hold_duration_milli: number;
+  /**
+   * The calls whose caller hung up while on hold. A hold ended by a
+   * transfer doesn't count.
+   */
+  hold_hangup_count: number;
+  /**
+   * Those calls by their total time on hold, one count per band of
+   * wait_band_list_milli. All 0 when there is none.
+   */
+  hold_hangup_wait_count_list: number[];
+  /**
+   * The missed calls called back where at least one callback within 7
+   * days was answered (a voicemail included).
+   */
+  callback_reached_count: number;
+  /**
+   * The missed calls called back where no callback within 7 days was answered.
+   */
+  callback_unreached_count: number;
+  /**
+   * The missed calls whose caller called again within 7 days and
+   * reached a person before any callback.
+   */
+  caller_called_again_count: number;
+  /**
+   * The missed calls not called back within 7 days, their caller not
+   * having reached a person by calling again first.
+   */
+  not_called_back_count: number;
+  /**
+   * The missed calls whose caller's number is hidden or isn't a full
+   * international number (+ then digits): they can't be called back.
+   */
+  hidden_number_count: number;
+  /**
+   * The total delay from each called-back missed call
+   * (callback_reached_count and callback_unreached_count) to its first
+   * callback, in milliseconds, from start to start. 0 when none was
+   * called back.
+   */
+  callback_delay_duration_milli: number;
+  /**
+   * Those called-back missed calls by delay to their first callback,
+   * one count per band of callback_delay_band_list_milli. All 0 when
+   * none was called back.
+   */
+  callback_delay_count_list: number[];
+}
+
+export interface OutboundTotalsResponse {
+  /**
+   * The call length bands, by their lower edge in milliseconds, in
+   * increasing order. A band holds the lengths from its edge up to the
+   * next one; the last band holds every longer call.
+   * billable_count_list has one count per band, in this order.
+   */
+  billable_band_list_milli: number[];
+  /**
+   * One row per half-hour that had calls, oldest first. Empty when the
+   * period had no call.
+   */
+  total_list: OutboundTotalRow[];
+  /**
+   * The same calls added up per user who placed them, most calls
+   * first. Empty when the period had no call, or when none of its
+   * calls had a user on its caller side. A call from a phone without
+   * a user is in no row.
+   */
+  user_total_list: OutboundResourceRow[];
+  /**
+   * The same calls added up per phone that placed them, most calls
+   * first. Empty when the period had no call, or when none of its
+   * calls had a phone of your organization on its caller side. A call
+   * with no phone of your organization on its caller side is in
+   * total_list but in no row.
+   */
+  phone_total_list: OutboundResourceRow[];
+}
+
+/**
+ * The calls to outside numbers that started in one half-hour.
+ */
+export interface OutboundTotalRow {
+  /**
+   * The half-hour's start, in Unix milliseconds: on the hour or the
+   * half-hour, in UTC.
+   */
+  start_timestamp_milli: number;
+  /**
+   * The calls.
+   */
+  call_count: number;
+  /**
+   * The calls the called number answered: a person, a voicemail or an
+   * automated attendant (they can't be told apart).
+   */
+  answered_count: number;
+  /**
+   * The answered calls' total length, from the answer to the end, in
+   * milliseconds. 0 when no call was answered.
+   */
+  billable_duration_milli: number;
+  /**
+   * The answered calls by length, one count per band of
+   * billable_band_list_milli. All 0 when no call was answered.
+   */
+  billable_count_list: number[];
+}
+
+/**
+ * The calls one user or one phone placed in the period.
+ */
+export interface OutboundResourceRow {
+  /**
+   * The user or the phone that placed the calls, looked up as it is
+   * now unless X-Flatten-Response is true.
+   */
+  resource: OutboundResourceRef;
+  /**
+   * The calls it placed.
+   */
+  call_count: number;
+  /**
+   * Those the called number answered: a person, a voicemail or an
+   * automated attendant.
+   */
+  answered_count: number;
+  /**
+   * Their total length, from the answer to the end, in milliseconds. 0
+   * when none was answered.
+   */
+  billable_duration_milli: number;
+}
+
+export interface OutboundResourceRef {
+  /**
+   * - USER: a user, in user_total_list.
+   * - PHONE: a phone, in phone_total_list.
+   */
+  resource_type: OutboundResourceType;
+  /**
+   * The user's or the phone's id.
+   */
+  resource_id: string;
+  /**
+   * Its name at its latest call in the period.
+   */
+  label_snapshot: string;
+  /**
+   * True when the user or the phone no longer exists: user and phone
+   * are then absent. Always false when X-Flatten-Response is true, or
+   * when it couldn't be looked up.
+   */
+  deleted: boolean;
+  /**
+   * The phone as it is now, with its user, when resource_type is
+   * PHONE. Absent when X-Flatten-Response is true, when the phone no
+   * longer exists, or when it couldn't be looked up.
+   */
+  phone?: PhoneView;
+  /**
+   * The user as it is now, when resource_type is USER. Absent when
+   * X-Flatten-Response is true, when the user no longer exists, or
+   * when it couldn't be looked up.
+   */
+  user?: UserView;
+}
 
 /**
  * One CDR, without the call's steps.
@@ -274,6 +590,9 @@ export interface CDRDetail {
    * - CALLER: the caller.
    * - CALLEE: the person called.
    * - SYSTEM: UBIK.
+   * Absent when it is unknown: for calls from before October 1, 2026,
+   * which don't record it, and when the call's signalling shows no
+   * hang-up and no refusal.
    */
   hangup_by?: HangupBy;
   /**
@@ -343,6 +662,9 @@ export interface TimelineEntry {
    * - ANNOUNCEMENT: an announcement is played.
    * - RECORDING_START: a recording starts.
    * - RECORDING_STOP: a recording stops.
+   * - HOLD: the caller or the person called put the call on hold;
+   *   attributes.held_by says who: CALLER or CALLEE (other values can
+   *   appear). Calls from before October 1, 2026 have no HOLD steps.
    */
   type: string;
   /**
@@ -356,6 +678,8 @@ export interface TimelineEntry {
   /**
    * How the step ended. Other values can appear.
    * - ANSWERED: the step answered the call.
+   * - RETRIEVED: a HOLD step: the call was taken off hold.
+   * - NOT_RETRIEVED: a HOLD step: never taken off hold (the call ended or was transferred while on hold).
    */
   outcome?: string;
   /**
