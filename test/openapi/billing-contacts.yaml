@@ -1,0 +1,330 @@
+openapi: 3.0.3
+info:
+  title: UBIK API billing contacts
+  x-title-fr: Contacts de facturation de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/billing/notification/contact/{org_id}:
+    get:
+      operationId: GetContact
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get the billing contacts
+      x-summary-fr: Lire les contacts de facturation
+      description: |
+        Get your organization's billing contacts: the email addresses that
+        receive its billing emails (invoices, receipts, payment reminders),
+        each with the language those emails are written in, and who made the
+        last change. An organization whose list was never set gets an empty
+        list.
+      x-description-fr: "Obtenez les contacts de facturation de votre organisation\_: les\nadresses courriel qui reçoivent ses courriels de facturation\n(factures, reçus, rappels de paiement), chacune avec la langue de ces\ncourriels, et qui a fait la dernière modification. Une organisation\ndont la liste n'a jamais été établie obtient une liste vide.\n"
+      responses:
+        '200':
+          description: |
+            The billing contacts.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les contacts de facturation.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+              example:
+                contact_list:
+                  - email: comptabilite@example.com
+                    language: fr
+                  - email: marc.tremblay@example.com
+                    language: en
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                source: CUSTOMER
+                updated_by: julie.gagnon@example.com
+                updated_timestamp_milli: 1793718900000
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBillingRead'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    parameters:
+      - $ref: '#/components/parameters/OrgIDPath'
+    put:
+      operationId: PutContact
+      security:
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Billing: Read / Write'
+          fr: "Facturation\_: Lecture / écriture"
+      summary: Replace the billing contacts
+      x-summary-fr: Remplacer les contacts de facturation
+      description: |
+        Replace your organization's billing contacts with the list you send:
+        1 to 10 email addresses, each with the language of its billing emails.
+        The list replaces the whole current one: a contact you don't send is
+        removed. Each email is saved trimmed and in lowercase; an entry whose
+        email is empty is skipped, and an email sent twice is kept once, with
+        its first language. The next billing emails go to the new list. The
+        change is recorded in your organization's activity log, and its
+        administrators receive an email when the list changes. The answer is
+        the list as saved, which Get the billing contacts then returns.
+      x-description-fr: "Remplacez les contacts de facturation de votre organisation par la\nliste envoyée\_: de 1 à 10 adresses courriel, chacune avec la langue de\nses courriels de facturation. La liste remplace toute la liste\nactuelle\_: un contact que vous n'envoyez pas est retiré. Chaque\ncourriel est enregistré sans espaces autour et en minuscules ; une\nentrée dont le courriel est vide est ignorée, et un courriel envoyé\ndeux fois est gardé une fois, avec sa première langue. Les prochains\ncourriels de facturation vont à la nouvelle liste. La modification est\ninscrite au journal d'activité de votre organisation, et ses\nadministrateurs reçoivent un courriel quand la liste change. La\nréponse est la liste enregistrée, que renvoie ensuite Lire les\ncontacts de facturation.\n"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutContactRequest'
+            example:
+              contact_list:
+                - email: comptabilite@example.com
+                  language: fr
+                - email: marc.tremblay@example.com
+                  language: en
+                - email: factures@example.com
+                  language: fr
+      responses:
+        '200':
+          description: |
+            The billing contacts as saved.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les contacts de facturation enregistrés.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+              example:
+                contact_list:
+                  - email: comptabilite@example.com
+                    language: fr
+                  - email: marc.tremblay@example.com
+                    language: en
+                  - email: factures@example.com
+                    language: fr
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                source: CUSTOMER
+                updated_by: 6f1c2a8e-4b7d-4e3a-9c5f-2d8b1e7a4c90
+                updated_timestamp_milli: 1796913000000
+        '400':
+          description: >
+            Request refused, and nothing is saved:
+
+            - The body isn't JSON, or a field has the wrong type (contact_list not a list, an email
+            or a language not text) (checked before the access token).
+
+            - contact_list holds no contact (missing, empty, or only empty emails).
+
+            - contact_list holds more than 10 different emails.
+
+            - An email is longer than 254 bytes once encoded in UTF-8 (254 characters for an address
+            without accents).
+
+            - An email isn't one valid address (no name around it, as in "Name <address>").
+
+            - A kept contact's language isn't en or fr (the language of an entry skipped for an
+            empty or repeated email isn't checked).
+
+            Body: plain text, naming the problem and, for a contact, its position in contact_list
+            (from 0).
+          x-description-fr: "Requête refusée, et rien n'est enregistré\_:\n- Le corps n'est pas du JSON, ou un champ n'a pas le bon type (contact_list n'est pas une liste, un courriel ou une langue n'est pas du texte) (vérifié avant le jeton d'accès).\n- contact_list n'a aucun contact (absente, vide, ou seulement des courriels vides).\n- contact_list a plus de 10 courriels différents.\n- Un courriel a plus de 254 octets une fois encodé en UTF-8 (254 caractères pour une adresse sans accents).\n- Un courriel n'est pas une seule adresse valide (sans nom autour, comme dans « Nom <adresse> »).\n- La langue d'un contact gardé n'est ni en ni fr (la langue d'une entrée ignorée pour un courriel vide ou répété n'est pas vérifiée).\nCorps\_: texte brut, qui nomme le problème et, pour un contact, sa position dans contact_list (à partir de 0).\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: 'invalid billing contacts: address is not a valid email address (contact_list[1])'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused, and nothing is saved:
+            - The token can't change this organization's billing (it lacks billing:{org_id}:rw).
+            Body: plain text, which doesn't name the missing scope.
+          x-description-fr: "Refusé, et rien n'est enregistré\_:\n- Le jeton ne peut pas modifier la facturation de cette organisation (il n'a pas billing:{org_id}:rw).\nCorps\_: texte brut, qui ne nomme pas la portée manquante.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            billing:{org_id}:r: Read the organization's billing.
+            billing:{org_id}:rw: Read and change the organization's billing.
+          x-scopes-fr:
+            billing:{org_id}:r: Lire la facturation de l'organisation.
+            billing:{org_id}:rw: Lire et modifier la facturation de l'organisation.
+  parameters:
+    OrgIDPath:
+      name: org_id
+      in: path
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenBillingRead:
+      description: |
+        Refused:
+        - The token can't read this organization's billing (it lacks billing:{org_id}:r).
+        Body: plain text, which doesn't name the missing scope.
+      x-description-fr: "Refusé\_:\n- Le jeton ne peut pas lire la facturation de cette organisation (il n'a pas billing:{org_id}:r).\nCorps\_: texte brut, qui ne nomme pas la portée manquante.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+  schemas:
+    Language:
+      type: string
+      description: The language of the contact's billing emails, en (English) or fr (French).
+      x-description-fr: La langue des courriels de facturation du contact, en (anglais) ou fr (français).
+      enum:
+        - en
+        - fr
+    Source:
+      type: string
+      description: >
+        Who made the last change:
+
+        - CUSTOMER: a person of your organization or one of its API keys (also UBIK's support team,
+        when it acts in your organization at your request).
+
+        - SEEDED: the list UBIK set up from your organization's administrators or from the addresses
+        given when it was activated; nobody has changed it since.
+
+        - STAFF: UBIK, at your request or when your account on UBIK's former platform moved to your
+        organization.
+
+        - Empty: the list was never set.
+      x-description-fr: "Qui a fait la dernière modification\_:\n- CUSTOMER\_: une personne de votre organisation ou une de ses clés d'API (aussi l'équipe de soutien d'UBIK, quand elle agit dans votre organisation à votre demande).\n- SEEDED\_: la liste établie par UBIK à partir des administrateurs de votre organisation ou des adresses données à son activation ; personne ne l'a modifiée depuis.\n- STAFF\_: UBIK, à votre demande ou quand votre compte sur l'ancienne plateforme d'UBIK a été transféré à votre organisation.\n- Vide\_: la liste n'a jamais été établie.\n"
+      enum:
+        - ''
+        - SEEDED
+        - CUSTOMER
+        - STAFF
+    Contact:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - language
+      properties:
+        email:
+          type: string
+          description: >-
+            An email address that receives the billing emails. At most 254 bytes once encoded in
+            UTF-8 (254 characters for an address without accents). Answers give it trimmed and in
+            lowercase.
+          x-description-fr: >-
+            Une adresse courriel qui reçoit les courriels de facturation. Au plus 254 octets une
+            fois encodé en UTF-8 (254 caractères pour une adresse sans accents). Les réponses la
+            donnent sans espaces autour et en minuscules.
+        language:
+          $ref: '#/components/schemas/Language'
+    PutContactRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - contact_list
+      properties:
+        contact_list:
+          type: array
+          minItems: 1
+          description: The new list, in the order to keep. 1 to 10 different emails.
+          x-description-fr: La nouvelle liste, dans l'ordre à garder. De 1 à 10 courriels différents.
+          items:
+            $ref: '#/components/schemas/Contact'
+    ContactResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - contact_list
+        - source
+        - updated_by
+        - updated_timestamp_milli
+      properties:
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        contact_list:
+          type: array
+          maxItems: 10
+          description: >-
+            The billing contacts, in their saved order. Empty only when the list was never set
+            (source empty).
+          x-description-fr: >-
+            Les contacts de facturation, dans leur ordre enregistré. Vide seulement quand la liste
+            n'a jamais été établie (source vide).
+          items:
+            $ref: '#/components/schemas/Contact'
+        source:
+          $ref: '#/components/schemas/Source'
+        updated_by:
+          type: string
+          description: >-
+            Who made the last change. A person's email; an API key's id when an API key made it;
+            with STAFF, a UBIK employee's email, or an id when UBIK's systems made the change. Empty
+            when source is SEEDED or empty.
+          x-description-fr: >-
+            Qui a fait la dernière modification. Le courriel d'une personne ; l'id d'une clé d'API
+            quand une clé d'API l'a faite ; avec STAFF, le courriel d'un employé d'UBIK, ou un id
+            quand les systèmes d'UBIK ont fait la modification. Vide quand source est SEEDED ou
+            vide.
+        updated_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the last change was made, in milliseconds since 1970-01-01 UTC. 0 when the list was
+            never set.
+          x-description-fr: >-
+            Quand la dernière modification a été faite, en millisecondes depuis le 1970-01-01 UTC. 0
+            quand la liste n'a jamais été établie.

@@ -1,0 +1,1159 @@
+openapi: 3.0.3
+info:
+  title: UBIK API payments
+  x-title-fr: Paiements de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/billing/payment/state:
+    get:
+      operationId: GetPaymentState
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get the payment state
+      x-summary-fr: Lire l'état des paiements
+      description: |
+        Whether your organization's card payments need attention: its latest
+        card charge when it was declined, and a card charge the bank is still
+        processing. Each is null when there is none.
+      x-description-fr: "Si les paiements par carte de votre organisation demandent votre\nattention\_: son dernier prélèvement par carte s'il a été refusé, et un\nprélèvement par carte que la banque traite encore. Chacun vaut null\ns'il n'y en a pas.\n"
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The payment state.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "L'état des paiements.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentState'
+              example:
+                declined_charge:
+                  charge_id: 5e7a9c1b-3d5f-4b7d-9f1b-c3e5a7d9f107
+                  trigger_kind: INVOICE_RECORDED
+                  trigger_ref: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e418
+                  amount_cents: 13797
+                  currency: CAD
+                  decline_code: insufficient_funds
+                  card_brand: visa
+                  card_last4: '4417'
+                  declined_timestamp_milli: 1796117400000
+                processing_charge:
+                  charge_id: 7c9e1b3d-5f7b-4d9f-b1d3-e5a7c9f1b329
+                  amount_cents: 13797
+                  currency: CAD
+                  card_brand: mastercard
+                  card_last4: '8210'
+                  processing_timestamp_milli: 1796206500000
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBillingEmpty'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/payment/receipt/list:
+    post:
+      operationId: ListReceipt
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: List receipts
+      x-summary-fr: Lister les reçus
+      description: |
+        List the receipts of your organization's payments (card payments,
+        bank transfers and cheques), one page at a time, all of them or
+        those of some payments, with whether each one's PDF is ready in a
+        language. Download a ready PDF with Receipt PDF link.
+      x-description-fr: |
+        Listez les reçus des paiements de votre organisation (paiements par
+        carte, virements bancaires et chèques), une page à la fois, tous ou
+        ceux de certains paiements, avec l'état du PDF de chacun dans une
+        langue. Téléchargez un PDF prêt avec Lien du PDF d'un reçu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListReceiptRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              language: fr
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: ''
+                  is_ascending: true
+                limit:
+                  nb_per_page: 20
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of receipts, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de reçus, et leur nombre total.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListReceiptResponse'
+              example:
+                data:
+                  - receipt_number: R261102-5H2K9-0007
+                    entry_id: 6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9b1d42
+                    charge_id: 9d2f4b6a-8c0e-4a2c-b4e6-8f0a2c4e6b51
+                    status: DONE
+                    cancelled_timestamp_milli: 0
+                  - receipt_number: R261116-5H2K9-0008
+                    entry_id: c4e6a8b0-2d4f-4b6d-8f0a-5c7e9a1b3d63
+                    charge_id: ''
+                    status: DONE
+                    cancelled_timestamp_milli: 0
+                  - receipt_number: R261124-5H2K9-0009
+                    entry_id: e8a0c2e4-6f8b-4d0f-a2c4-7e9b1d3f5a74
+                    charge_id: ''
+                    status: DONE
+                    cancelled_timestamp_milli: 1795700700000
+                  - receipt_number: R261128-5H2K9-0010
+                    entry_id: f0b2d4f6-8a0c-4e2a-b4d6-9f1c3e5a7b85
+                    charge_id: 2a4c6e8f-0b2d-4f6b-8d0f-a1c3e5b7d996
+                    status: PROCESSING
+                    cancelled_timestamp_milli: 0
+                total: 4
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or is too large (checked before the access token).
+
+            - org_id is empty (checked before the access token).
+
+            - language isn't fr or en (checked before the access token).
+
+            - nb_per_page isn't between 1 and 100 (checked before the access token).
+
+            - page is less than 1 (checked before the access token).
+
+            - A filter or the sort uses a field other than entry_id or charge_id (checked before the
+            access token).
+
+            - A filter uses an operator other than = (checked before the access token).
+
+            - A filter has more than 100 values (checked before the access token).
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- language ne vaut ni fr ni en (vérifié avant le jeton d'accès).\n- nb_per_page n'est pas entre 1 et 100 (vérifié avant le jeton d'accès).\n- page est inférieur à 1 (vérifié avant le jeton d'accès).\n- Un filtre ou le tri utilise un autre champ que entry_id ou charge_id (vérifié avant le jeton d'accès).\n- Un filtre utilise un autre opérateur que = (vérifié avant le jeton d'accès).\n- Un filtre a plus de 100 valeurs (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field language must be one of [fr en]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBillingEmpty'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/payment/receipt/{id}/pdf:
+    get:
+      operationId: GetReceiptPDF
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Receipt PDF link
+      x-summary-fr: Lien du PDF d'un reçu
+      description: |
+        Get a link to download the PDF of a payment's receipt, in French or
+        English. The link is short-lived: ask for a new one each time. The
+        PDF of a cancelled receipt is its cancelled version.
+      x-description-fr: "Obtenez un lien pour télécharger le PDF du reçu d'un paiement, en\nfrançais ou en anglais. Le lien est de courte durée\_: demandez-en un\nnouveau à chaque fois. Le PDF d'un reçu annulé est sa version\nannulée.\n"
+      parameters:
+        - $ref: '#/components/parameters/PaymentID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/Language'
+      responses:
+        '200':
+          description: |
+            The link, and when it stops working.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le lien, et le moment où il cesse de fonctionner.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDownload'
+              example:
+                download_url: >-
+                  https://storage.googleapis.com/example-bucket/R261102-5H2K9-0007-fr.pdf?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Date=20261210T150000Z&X-Goog-Expires=300&X-Goog-Signature=invented
+                expires_timestamp_milli: 1796915100000
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty (checked before the access token).
+            - language isn't fr or en (checked before the access token).
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\n- language ne vaut ni fr ni en (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field language must be one of [fr en]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBillingEmpty'
+        '404':
+          description: >
+            Not found:
+
+            - Your organization has no receipt for this payment: the id isn't one of its payments,
+            or the payment has no receipt.
+
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Votre organisation n'a pas de reçu pour ce paiement\_: l'id n'est pas celui d'un de ses paiements, ou le paiement n'a pas de reçu.\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: >
+            The PDF isn't ready:
+
+            - The receipt's PDF in this language is still being made. Try again in a few moments;
+            the receipt list shows it as PROCESSING until then.
+
+            Body: plain text.
+          x-description-fr: "Le PDF n'est pas prêt\_:\n- Le PDF du reçu dans cette langue est encore en préparation. Réessayez dans quelques instants ; la liste des reçus l'indique PROCESSING d'ici là.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: not ready
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/payment-method/list:
+    post:
+      operationId: ListPaymentMethod
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: List payment methods
+      x-summary-fr: Lister les modes de paiement
+      description: |
+        List your organization's payment methods, one page at a time, newest
+        first unless you ask for oldest first. For a card, the answer gives
+        its brand, its last 4 digits and its expiry date, never its number.
+      x-description-fr: |
+        Listez les modes de paiement de votre organisation, une page à la
+        fois, du plus récent au plus ancien sauf si vous demandez l'inverse.
+        Pour une carte, la réponse donne sa marque, ses 4 derniers chiffres
+        et sa date d'expiration, jamais son numéro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListPaymentMethodRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: creation_timestamp_milli
+                  is_ascending: false
+                limit:
+                  nb_per_page: 20
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of payment methods, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de modes de paiement, et leur nombre total.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListPaymentMethodResponse'
+              example:
+                data:
+                  - id: 3c9e1f7a-5b2d-4e8f-a6c4-1d3f5b7e9a20
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    type: AUTOMATIC_CREDIT_CARD
+                    is_default: true
+                    credit_card_info:
+                      brand: visa
+                      last4: '4417'
+                      expiration_month: 8
+                      expiration_year: 2028
+                    creation_timestamp_milli: 1791728400000
+                  - id: a1f3c5e7-9b2d-4f6a-8c0e-2b4d6f8a0c35
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    type: MANUAL
+                    is_default: false
+                    credit_card_info: null
+                    creation_timestamp_milli: 1790859600000
+                total: 2
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or is too large (checked before the access token).
+
+            - org_id is empty (checked before the access token).
+
+            - nb_per_page isn't between 1 and 100 (checked before the access token).
+
+            - page is less than 1 (checked before the access token).
+
+            - A filter or the sort uses a field that isn't allowed (checked before the access
+            token).
+
+            - A filter uses an operator that isn't allowed (checked before the access token).
+
+            - A creation_timestamp_milli value given with >, >=, < or <= isn't a number (checked
+            before the access token).
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- nb_per_page n'est pas entre 1 et 100 (vérifié avant le jeton d'accès).\n- page est inférieur à 1 (vérifié avant le jeton d'accès).\n- Un filtre ou le tri utilise un champ non permis (vérifié avant le jeton d'accès).\n- Un filtre utilise un opérateur non permis (vérifié avant le jeton d'accès).\n- Une valeur de creation_timestamp_milli donnée avec >, >=, < ou <= n'est pas un nombre (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: 'field list_query is invalid: ''nb_per_page cannot be greater than 100'''
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '500':
+          description: >
+            Server error:
+
+            - The payment methods or a card's details couldn't be read. Try again later.
+
+            - A creation_timestamp_milli value given with >, >=, < or <= is a number but not a whole
+            one (such as 1.5).
+
+            Body: empty.
+          x-description-fr: "Erreur du serveur\_:\n- Les modes de paiement ou les détails d'une carte n'ont pas pu être lus. Réessayez plus tard.\n- Une valeur de creation_timestamp_milli donnée avec >, >=, < ou <= est un nombre, mais pas un nombre entier (comme 1.5).\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/v1/billing/payment-method/{id}:
+    get:
+      operationId: GetPaymentMethod
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get a payment method
+      x-summary-fr: Lire un mode de paiement
+      description: |
+        Get one of your organization's payment methods. For a card, the
+        answer gives its brand, its last 4 digits and its expiry date, never
+        its number.
+      x-description-fr: |
+        Obtenez l'un des modes de paiement de votre organisation. Pour une
+        carte, la réponse donne sa marque, ses 4 derniers chiffres et sa date
+        d'expiration, jamais son numéro.
+      parameters:
+        - $ref: '#/components/parameters/PaymentMethodID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The payment method.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le mode de paiement.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodResponse'
+              example:
+                id: 3c9e1f7a-5b2d-4e8f-a6c4-1d3f5b7e9a20
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                type: AUTOMATIC_CREDIT_CARD
+                is_default: true
+                credit_card_info:
+                  brand: visa
+                  last4: '4417'
+                  expiration_month: 8
+                  expiration_year: 2028
+                creation_timestamp_milli: 1791728400000
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBillingEmpty'
+        '404':
+          description: |
+            Not found:
+            - Your organization has no payment method with this id.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Votre organisation n'a pas de mode de paiement avec cet id.\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          description: |
+            Server error:
+            - The payment method or its card's details couldn't be read. Try again later.
+            - The payment processor no longer has this card.
+            Body: empty.
+          x-description-fr: "Erreur du serveur\_:\n- Le mode de paiement ou les détails de sa carte n'ont pas pu être lus. Réessayez plus tard.\n- Le processeur de paiement n'a plus cette carte.\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            billing:{org_id}:r: Read the organization's billing.
+            billing:{org_id}:rw: >-
+              Read and change the organization's billing. Same as billing:{org_id}:r on these
+              routes.
+          x-scopes-fr:
+            billing:{org_id}:r: Lire la facturation de l'organisation.
+            billing:{org_id}:rw: >-
+              Lire et modifier la facturation de l'organisation. Comme billing:{org_id}:r sur ces
+              routes.
+  parameters:
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+        minLength: 1
+    PaymentMethodID:
+      name: id
+      in: path
+      required: true
+      description: The payment method's id.
+      x-description-fr: L'id du mode de paiement.
+      schema:
+        type: string
+    PaymentID:
+      name: id
+      in: path
+      required: true
+      description: The payment's id, as entry_id in the receipt list.
+      x-description-fr: L'id du paiement, comme entry_id dans la liste des reçus.
+      schema:
+        type: string
+    Language:
+      name: language
+      in: query
+      required: true
+      description: The PDF's language.
+      x-description-fr: La langue du PDF.
+      schema:
+        $ref: '#/components/schemas/Language'
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty (checked before the access token).
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenBilling:
+      description: |
+        Refused:
+        - The token can't read this organization's billing (it lacks billing:{org_id}:r).
+        Body: plain text, naming the missing scope.
+      x-description-fr: "Refusé\_:\n- Le jeton ne peut pas lire la facturation de cette organisation (il n'a pas billing:{org_id}:r).\nCorps\_: texte brut, qui nomme la portée manquante.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: You need scope 'billing:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:r' to perform this request
+    ForbiddenBillingEmpty:
+      description: |
+        Refused:
+        - The token can't read this organization's billing (it lacks billing:{org_id}:r).
+        Body: empty.
+      x-description-fr: "Refusé\_:\n- Le jeton ne peut pas lire la facturation de cette organisation (il n'a pas billing:{org_id}:r).\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+  schemas:
+    TriggerKind:
+      type: string
+      description: >
+        What started the charge:
+
+        - INVOICE_RECORDED: an invoice was issued; trigger_ref is its id.
+
+        - CARD_UPDATED: a card was saved or made the default after a declined charge.
+
+        - PAY_NOW: a person paid with Pay now.
+
+        - LEGACY_PAY: a payment on UBIK's payment page for accounts of its former platform.
+
+        - EQUIPMENT_ORDER: an equipment order was paid on UBIK's payment page; trigger_ref is the
+        order's id.
+
+        Other values can appear.
+      x-description-fr: "Ce qui a déclenché le prélèvement\_:\n- INVOICE_RECORDED\_: une facture a été émise ; trigger_ref est son id.\n- CARD_UPDATED\_: une carte a été enregistrée ou mise par défaut après un prélèvement refusé.\n- PAY_NOW\_: une personne a payé avec Payer maintenant.\n- LEGACY_PAY\_: un paiement sur la page de paiement d'UBIK pour les comptes de son ancienne plateforme.\n- EQUIPMENT_ORDER\_: une commande d'équipement a été payée sur la page de paiement d'UBIK ; trigger_ref est l'id de la commande.\nD'autres valeurs peuvent apparaître.\n"
+      enum:
+        - INVOICE_RECORDED
+        - CARD_UPDATED
+        - PAY_NOW
+        - LEGACY_PAY
+        - EQUIPMENT_ORDER
+    Language:
+      type: string
+      description: 'A language: fr (French) or en (English).'
+      x-description-fr: "Une langue\_: fr (français) ou en (anglais)."
+      enum:
+        - fr
+        - en
+    ReceiptStatus:
+      type: string
+      description: |
+        Whether the receipt's PDF in the language asked is ready:
+        - DONE: ready; Receipt PDF link gives it.
+        - PROCESSING: still being made; Receipt PDF link answers 409 until it is ready.
+      x-description-fr: "Si le PDF du reçu dans la langue demandée est prêt\_:\n- DONE\_: prêt ; Lien du PDF d'un reçu le donne.\n- PROCESSING\_: encore en préparation ; Lien du PDF d'un reçu répond 409 jusqu'à ce qu'il soit prêt.\n"
+      enum:
+        - DONE
+        - PROCESSING
+    Operator:
+      type: string
+      description: 'The comparison: = (equal to one of the values).'
+      x-description-fr: "La comparaison\_: = (égal à une des valeurs)."
+      enum:
+        - '='
+    Currency:
+      type: string
+      description: The currency's three-letter code (CAD).
+      x-description-fr: Le code à trois lettres de la devise (CAD).
+    CardBrand:
+      type: string
+      description: >-
+        The card's brand, in lower case (visa, mastercard, amex); other values can appear. Empty
+        when unknown.
+      x-description-fr: >-
+        La marque de la carte, en minuscules (visa, mastercard, amex) ; d'autres valeurs peuvent
+        apparaître. Vide si elle est inconnue.
+    CardLast4:
+      type: string
+      description: The card's last 4 digits. Empty when unknown.
+      x-description-fr: Les 4 derniers chiffres de la carte. Vide s'ils sont inconnus.
+    PaymentState:
+      type: object
+      description: Your organization's card charges that need attention.
+      x-description-fr: Les prélèvements par carte de votre organisation qui demandent votre attention.
+      additionalProperties: false
+      required:
+        - declined_charge
+        - processing_charge
+      properties:
+        declined_charge:
+          nullable: true
+          description: >-
+            The organization's latest card charge, when it was declined or waits for the
+            cardholder's authentication (no later charge succeeded); null otherwise.
+          x-description-fr: >-
+            Le dernier prélèvement par carte de l'organisation, s'il a été refusé ou attend
+            l'authentification du titulaire de la carte (aucun prélèvement réussi depuis) ; null
+            sinon.
+          allOf:
+            - $ref: '#/components/schemas/DeclinedCharge'
+        processing_charge:
+          nullable: true
+          description: A card charge the bank has taken but not yet answered; null when there is none.
+          x-description-fr: >-
+            Un prélèvement par carte que la banque a reçu mais pas encore accepté ni refusé ; null
+            s'il n'y en a pas.
+          allOf:
+            - $ref: '#/components/schemas/ProcessingCharge'
+    DeclinedCharge:
+      type: object
+      description: A card charge the bank declined, or that waits for the cardholder's authentication.
+      x-description-fr: >-
+        Un prélèvement par carte que la banque a refusé, ou qui attend l'authentification du
+        titulaire de la carte.
+      additionalProperties: false
+      required:
+        - charge_id
+        - trigger_kind
+        - trigger_ref
+        - amount_cents
+        - currency
+        - decline_code
+        - card_brand
+        - card_last4
+        - declined_timestamp_milli
+      properties:
+        charge_id:
+          type: string
+          description: The charge's id.
+          x-description-fr: L'id du prélèvement.
+        trigger_kind:
+          $ref: '#/components/schemas/TriggerKind'
+        trigger_ref:
+          type: string
+          description: >-
+            The invoice's id for INVOICE_RECORDED, the order's id for EQUIPMENT_ORDER; for the other
+            kinds, an opaque reference, possibly empty.
+          x-description-fr: >-
+            L'id de la facture pour INVOICE_RECORDED, l'id de la commande pour EQUIPMENT_ORDER ;
+            pour les autres types, une référence opaque, possiblement vide.
+        amount_cents:
+          type: integer
+          format: int64
+          description: The amount, in cents of the currency.
+          x-description-fr: Le montant, en cents de la devise.
+        currency:
+          $ref: '#/components/schemas/Currency'
+        decline_code:
+          type: string
+          description: >-
+            Why the card was declined, as the payment processor gives it (insufficient_funds,
+            authentication_required); other values can appear. Empty when none was given.
+          x-description-fr: >-
+            Pourquoi la carte a été refusée, tel que le processeur de paiement le donne
+            (insufficient_funds, authentication_required) ; d'autres valeurs peuvent apparaître.
+            Vide si aucune raison n'a été donnée.
+        card_brand:
+          $ref: '#/components/schemas/CardBrand'
+        card_last4:
+          $ref: '#/components/schemas/CardLast4'
+        declined_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the charge was declined, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où le prélèvement a été refusé, en millisecondes depuis le 1970-01-01 UTC.
+    ProcessingCharge:
+      type: object
+      description: A card charge the bank is processing.
+      x-description-fr: Un prélèvement par carte que la banque traite.
+      additionalProperties: false
+      required:
+        - charge_id
+        - amount_cents
+        - currency
+        - card_brand
+        - card_last4
+        - processing_timestamp_milli
+      properties:
+        charge_id:
+          type: string
+          description: The charge's id.
+          x-description-fr: L'id du prélèvement.
+        amount_cents:
+          type: integer
+          format: int64
+          description: The amount, in cents of the currency.
+          x-description-fr: Le montant, en cents de la devise.
+        currency:
+          $ref: '#/components/schemas/Currency'
+        card_brand:
+          $ref: '#/components/schemas/CardBrand'
+        card_last4:
+          $ref: '#/components/schemas/CardLast4'
+        processing_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the bank started processing it, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: >-
+            Le moment où la banque a commencé à le traiter, en millisecondes depuis le 1970-01-01
+            UTC.
+    ListPaymentMethodRequest:
+      type: object
+      description: Your organization, and the page of payment methods to list.
+      x-description-fr: Votre organisation, et la page de modes de paiement à lister.
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          type: object
+          description: Which payment methods, in which order, and which page.
+          x-description-fr: Quels modes de paiement, dans quel ordre, et quelle page.
+          additionalProperties: false
+          required:
+            - limit
+          properties:
+            filter:
+              type: object
+              description: The conditions a payment method must meet; none lists them all.
+              x-description-fr: >-
+                Les conditions qu'un mode de paiement doit remplir ; sans condition, ils sont tous
+                listés.
+              additionalProperties: false
+              properties:
+                operation_list:
+                  type: array
+                  description: The conditions, all of which must be met.
+                  x-description-fr: Les conditions, qui doivent toutes être remplies.
+                  items:
+                    type: object
+                    description: One condition.
+                    x-description-fr: Une condition.
+                    additionalProperties: false
+                    required:
+                      - field_name
+                      - operator
+                      - values
+                    properties:
+                      field_name:
+                        type: string
+                        description: The field compared, creation_timestamp_milli.
+                        x-description-fr: Le champ comparé, creation_timestamp_milli.
+                        enum:
+                          - creation_timestamp_milli
+                      operator:
+                        type: string
+                        description: 'The comparison: =, !=, >, >=, < or <=.'
+                        x-description-fr: "La comparaison\_: =, !=, >, >=, < ou <=."
+                        enum:
+                          - '='
+                          - '!='
+                          - '>'
+                          - '>='
+                          - <
+                          - <=
+                      values:
+                        type: array
+                        description: >-
+                          Times in milliseconds since 1970-01-01 UTC, as strings (1790859600000).
+                          With several values, a payment method meets the condition if it meets it
+                          for one of them.
+                        x-description-fr: >-
+                          Des moments en millisecondes depuis le 1970-01-01 UTC, en chaînes
+                          (1790859600000). Avec plusieurs valeurs, un mode de paiement remplit la
+                          condition s'il la remplit pour l'une d'elles.
+                        minItems: 1
+                        items:
+                          type: string
+            sort:
+              type: object
+              description: The order of the list.
+              x-description-fr: L'ordre de la liste.
+              additionalProperties: false
+              properties:
+                field_name:
+                  type: string
+                  description: creation_timestamp_milli, or empty, which is the same.
+                  x-description-fr: creation_timestamp_milli, ou vide, ce qui revient au même.
+                  enum:
+                    - ''
+                    - creation_timestamp_milli
+                is_ascending:
+                  type: boolean
+                  description: true for oldest first; false or left out for newest first.
+                  x-description-fr: >-
+                    true pour le plus ancien en premier ; false ou absent pour le plus récent en
+                    premier.
+            limit:
+              type: object
+              description: The page.
+              x-description-fr: La page.
+              additionalProperties: false
+              required:
+                - nb_per_page
+                - page
+              properties:
+                nb_per_page:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: How many payment methods per page, 1 to 100.
+                  x-description-fr: Le nombre de modes de paiement par page, de 1 à 100.
+                page:
+                  type: integer
+                  minimum: 1
+                  description: The page, from 1.
+                  x-description-fr: La page, à partir de 1.
+    ListPaymentMethodResponse:
+      type: object
+      description: One page of payment methods.
+      x-description-fr: Une page de modes de paiement.
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The page's payment methods; empty when none.
+          x-description-fr: Les modes de paiement de la page ; vide s'il n'y en a pas.
+          items:
+            $ref: '#/components/schemas/PaymentMethodResponse'
+        total:
+          type: integer
+          description: How many payment methods match, over every page.
+          x-description-fr: Le nombre de modes de paiement correspondants, toutes pages comprises.
+    PaymentMethodResponse:
+      type: object
+      description: A payment method of the organization.
+      x-description-fr: Un mode de paiement de l'organisation.
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - type
+        - is_default
+        - credit_card_info
+        - creation_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The payment method's id.
+          x-description-fr: L'id du mode de paiement.
+        org_id:
+          type: string
+          description: The organization's id.
+          x-description-fr: L'id de l'organisation.
+        type:
+          type: string
+          description: >
+            How the organization pays:
+
+            - AUTOMATIC_CREDIT_CARD: a card, charged automatically for the invoices when it is the
+            default.
+
+            - MANUAL: by bank transfer or cheque; nothing is charged automatically when it is the
+            default.
+          x-description-fr: "Comment l'organisation paie\_:\n- AUTOMATIC_CREDIT_CARD\_: une carte, prélevée automatiquement pour les factures quand elle est le mode par défaut.\n- MANUAL\_: par virement bancaire ou par chèque ; rien n'est prélevé automatiquement quand il est le mode par défaut.\n"
+          enum:
+            - AUTOMATIC_CREDIT_CARD
+            - MANUAL
+        is_default:
+          type: boolean
+          description: true for the organization's default payment method.
+          x-description-fr: true pour le mode de paiement par défaut de l'organisation.
+        credit_card_info:
+          nullable: true
+          description: >-
+            The card's details, for AUTOMATIC_CREDIT_CARD. null for MANUAL, and for a card whose
+            details the payment processor doesn't give; in a list, also for a card the payment
+            processor no longer has.
+          x-description-fr: >-
+            Les détails de la carte, pour AUTOMATIC_CREDIT_CARD. null pour MANUAL, et pour une carte
+            dont le processeur de paiement ne donne pas les détails ; dans une liste, aussi pour une
+            carte que le processeur de paiement n'a plus.
+          allOf:
+            - $ref: '#/components/schemas/CreditCardInfo'
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the payment method was added, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: >-
+            Le moment où le mode de paiement a été ajouté, en millisecondes depuis le 1970-01-01
+            UTC.
+    CreditCardInfo:
+      type: object
+      description: A card's details, never its number.
+      x-description-fr: Les détails d'une carte, jamais son numéro.
+      additionalProperties: false
+      required:
+        - brand
+        - last4
+        - expiration_month
+        - expiration_year
+      properties:
+        brand:
+          type: string
+          description: >-
+            The card's brand, as the payment processor names it, usually in lower case (visa,
+            mastercard, amex); some older cards give Visa, MasterCard or American Express. Other
+            values can appear.
+          x-description-fr: >-
+            La marque de la carte, telle que le processeur de paiement la nomme, habituellement en
+            minuscules (visa, mastercard, amex) ; certaines anciennes cartes donnent Visa,
+            MasterCard ou American Express. D'autres valeurs peuvent apparaître.
+        last4:
+          type: string
+          description: The card's last 4 digits.
+          x-description-fr: Les 4 derniers chiffres de la carte.
+        expiration_month:
+          type: integer
+          description: The expiry month, 1 to 12.
+          x-description-fr: Le mois d'expiration, de 1 à 12.
+        expiration_year:
+          type: integer
+          description: The expiry year, four digits (2028).
+          x-description-fr: L'année d'expiration, en quatre chiffres (2028).
+    DocumentDownload:
+      type: object
+      description: A link to download a PDF.
+      x-description-fr: Un lien pour télécharger un PDF.
+      additionalProperties: false
+      required:
+        - download_url
+        - expires_timestamp_milli
+      properties:
+        download_url:
+          type: string
+          description: The link. It needs no token; it works only until expires_timestamp_milli.
+          x-description-fr: >-
+            Le lien. Il ne demande pas de jeton ; il ne fonctionne que jusqu'à
+            expires_timestamp_milli.
+        expires_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the link stops working, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où le lien cesse de fonctionner, en millisecondes depuis le 1970-01-01 UTC.
+    ListReceiptRequest:
+      type: object
+      description: Your organization, the language of the PDFs, and the page of receipts to list.
+      x-description-fr: Votre organisation, la langue des PDF, et la page de reçus à lister.
+      additionalProperties: false
+      required:
+        - org_id
+        - language
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        language:
+          $ref: '#/components/schemas/Language'
+        list_query:
+          type: object
+          description: Which receipts, in which order, and which page.
+          x-description-fr: Quels reçus, dans quel ordre, et quelle page.
+          additionalProperties: false
+          required:
+            - limit
+          properties:
+            filter:
+              type: object
+              description: The conditions a receipt must meet; none lists every receipt.
+              x-description-fr: Les conditions qu'un reçu doit remplir ; sans condition, tous les reçus sont listés.
+              additionalProperties: false
+              properties:
+                operation_list:
+                  type: array
+                  description: The conditions, all of which must be met.
+                  x-description-fr: Les conditions, qui doivent toutes être remplies.
+                  items:
+                    type: object
+                    description: One condition.
+                    x-description-fr: Une condition.
+                    additionalProperties: false
+                    required:
+                      - field_name
+                      - operator
+                      - values
+                    properties:
+                      field_name:
+                        type: string
+                        description: The payment's id (entry_id), or its card charge's (charge_id).
+                        x-description-fr: >-
+                          L'id du paiement (entry_id), ou celui de son prélèvement par carte
+                          (charge_id).
+                        enum:
+                          - entry_id
+                          - charge_id
+                      operator:
+                        $ref: '#/components/schemas/Operator'
+                      values:
+                        type: array
+                        description: The ids, 1 to 100; a receipt matches one of them.
+                        x-description-fr: Les id, de 1 à 100 ; un reçu correspond à l'un d'eux.
+                        minItems: 1
+                        maxItems: 100
+                        items:
+                          type: string
+            sort:
+              type: object
+              description: The order of the list.
+              x-description-fr: L'ordre de la liste.
+              additionalProperties: false
+              properties:
+                field_name:
+                  type: string
+                  description: entry_id or charge_id; empty sorts by when the receipt was made, oldest first.
+                  x-description-fr: >-
+                    entry_id ou charge_id ; vide trie selon le moment où le reçu a été fait, du plus
+                    ancien au plus récent.
+                  enum:
+                    - ''
+                    - entry_id
+                    - charge_id
+                is_ascending:
+                  type: boolean
+                  description: >-
+                    With a field_name, true for ascending, false or left out for descending. Without
+                    one, it has no effect.
+                  x-description-fr: >-
+                    Avec un field_name, true pour l'ordre croissant, false ou absent pour l'ordre
+                    décroissant. Sans field_name, il n'a pas d'effet.
+            limit:
+              type: object
+              description: The page.
+              x-description-fr: La page.
+              additionalProperties: false
+              required:
+                - nb_per_page
+                - page
+              properties:
+                nb_per_page:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: How many receipts per page, 1 to 100.
+                  x-description-fr: Le nombre de reçus par page, de 1 à 100.
+                page:
+                  type: integer
+                  minimum: 1
+                  description: The page, from 1.
+                  x-description-fr: La page, à partir de 1.
+    ListReceiptResponse:
+      type: object
+      description: One page of receipts.
+      x-description-fr: Une page de reçus.
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The page's receipts; empty when none.
+          x-description-fr: Les reçus de la page ; vide s'il n'y en a pas.
+          items:
+            $ref: '#/components/schemas/ListedReceipt'
+        total:
+          type: integer
+          description: How many receipts match, over every page.
+          x-description-fr: Le nombre de reçus correspondants, toutes pages comprises.
+    ListedReceipt:
+      type: object
+      description: The receipt of a payment.
+      x-description-fr: Le reçu d'un paiement.
+      additionalProperties: false
+      required:
+        - receipt_number
+        - entry_id
+        - charge_id
+        - status
+        - cancelled_timestamp_milli
+      properties:
+        receipt_number:
+          type: string
+          description: The receipt's number, as printed on it.
+          x-description-fr: Le numéro du reçu, tel qu'il y est imprimé.
+        entry_id:
+          type: string
+          description: >-
+            The payment's id, to give to Receipt PDF link. Empty for some older card receipts, whose
+            PDF can't be downloaded with this API until UBIK fills it in.
+          x-description-fr: >-
+            L'id du paiement, à donner à Lien du PDF d'un reçu. Vide pour certains anciens reçus de
+            paiement par carte, dont le PDF ne peut pas être téléchargé avec cette API tant qu'UBIK
+            ne l'a pas rempli.
+        charge_id:
+          type: string
+          description: The card charge's id for a card payment; empty for a bank transfer or a cheque.
+          x-description-fr: >-
+            L'id du prélèvement par carte pour un paiement par carte ; vide pour un virement
+            bancaire ou un chèque.
+        status:
+          $ref: '#/components/schemas/ReceiptStatus'
+        cancelled_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the receipt was cancelled, in milliseconds since 1970-01-01 UTC; 0 when it isn't
+            cancelled.
+          x-description-fr: >-
+            Le moment où le reçu a été annulé, en millisecondes depuis le 1970-01-01 UTC ; 0 s'il
+            n'est pas annulé.

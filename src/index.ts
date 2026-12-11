@@ -16,6 +16,8 @@
 
 export { ApiKeyCredentials } from "./api-key-credentials.js";
 export type { AuthClient } from "./auth-client.js";
+export { BillingAccount } from "./billing-account/billing-account.js";
+export { BillingContacts } from "./billing-contact/billing-contacts.js";
 export { Cdrs } from "./cdr/cdrs.js";
 export { RecordingNotReadyError, RecordingUnavailableError } from "./cdr/recording-errors.js";
 export { Recordings } from "./cdr/recordings.js";
@@ -35,6 +37,7 @@ export {
 export { Extensions } from "./extension/extensions.js";
 export { Faxes } from "./fax/faxes.js";
 export type { HttpClient, HttpClientRequest, HttpClientResponse } from "./http-client.js";
+export { Invoices } from "./invoice/invoices.js";
 export type {
   Filter,
   Limit,
@@ -46,6 +49,7 @@ export type {
   Sort,
 } from "./list.js";
 export { Org } from "./org/org.js";
+export { Payments } from "./payment/payments.js";
 export { Phones } from "./phone/phones.js";
 export { PhoneNumbers } from "./phone-number/phone-numbers.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";

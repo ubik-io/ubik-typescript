@@ -16,6 +16,8 @@
 
 import { ApiKeyCredentials } from "./api-key-credentials.js";
 import type { AuthClient } from "./auth-client.js";
+import { BillingAccount } from "./billing-account/billing-account.js";
+import { BillingContacts } from "./billing-contact/billing-contacts.js";
 import { Cdrs } from "./cdr/cdrs.js";
 import { Recordings } from "./cdr/recordings.js";
 import { Extensions } from "./extension/extensions.js";
@@ -24,7 +26,9 @@ import { FetchHttpClient, type HttpClient } from "./http-client.js";
 import { AccessTokenRefresher } from "./internal/access-token-refresher.js";
 import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
+import { Invoices } from "./invoice/invoices.js";
 import { Org } from "./org/org.js";
+import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
 import { Users } from "./user/users.js";
@@ -140,6 +144,29 @@ export class UBIK {
   /** The organization's faxes, sent and received: read only. */
   faxes(): Faxes {
     return new Faxes(transportOf(this));
+  }
+
+  /** The organization's billing account: its balance, entries and payment proofs. */
+  billingAccount(): BillingAccount {
+    return new BillingAccount(transportOf(this));
+  }
+
+  /**
+   * The organization's invoices and credit notes, and what its billing costs:
+   * current period, billing schedule, cost history, rates.
+   */
+  invoices(): Invoices {
+    return new Invoices(transportOf(this));
+  }
+
+  /** The organization's payments: payment state, receipts, payment methods. */
+  payments(): Payments {
+    return new Payments(transportOf(this));
+  }
+
+  /** The emails that receive the organization's billing emails. */
+  billingContacts(): BillingContacts {
+    return new BillingContacts(transportOf(this));
   }
 
   /** The organization itself. */
