@@ -31,8 +31,12 @@ const LICENSE = `/*
  * - skip: request schemas (written by hand on the core's list types) and the
  *   list answer (the module turns it into pages).
  * - enums: the name of each enum, by "Schema.field" (the OpenAPI file has
- *   them inline). Names are the Java library's; CDRFieldName (Java has none)
- *   is the file's Operation.field_name for this list. A response enum is
+ *   them inline). Names are the Java library's. Where Java has none, the name
+ *   comes from the schema that holds the enum: CDRFieldName is the file's
+ *   Operation.field_name for this list; TotalsResourceType,
+ *   OutboundTotalsResourceType, TotalsFieldName, TotalsOperator and
+ *   OutboundResourceType come from TotalsRequest, OutboundTotalsRequest,
+ *   TotalsOperation and OutboundResourceRef. A response enum is
  *   open: new values can come. A request enum is closed: the API refuses
  *   other values. `core` names a type of src/list.ts that already has the
  *   enum's values: checked against it, not written. `plain`: typed string,
