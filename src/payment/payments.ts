@@ -85,7 +85,7 @@ export class Payments {
    * charge when it was declined (declined_charge), and a card charge the bank
    * is still processing (processing_charge). Each is null when there is none.
    */
-  async getPaymentState(): Promise<PaymentState> {
+  async getState(): Promise<PaymentState> {
     const transport = this.#transport;
     return transport.request<PaymentState>({
       method: "GET",

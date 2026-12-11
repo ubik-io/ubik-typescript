@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { billingReadScopes, billingWriteScopes } from "../internal/billing.js";
 import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
 import type * as Types from "./types.js";
@@ -42,7 +43,7 @@ export class BillingContacts {
     return transport.request<ContactResponse>({
       method: "GET",
       path: contactPath(transport.orgId),
-      scopes: [`billing:${transport.orgId}:r`],
+      scopes: billingReadScopes(transport.orgId),
     });
   }
 
@@ -65,7 +66,7 @@ export class BillingContacts {
       method: "PUT",
       path: contactPath(transport.orgId),
       body: request,
-      scopes: [`billing:${transport.orgId}:rw`],
+      scopes: billingWriteScopes(transport.orgId),
     });
   }
 }

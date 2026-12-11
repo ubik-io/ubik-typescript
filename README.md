@@ -421,8 +421,8 @@ for await (const invoice of invoices.list({
   invoice.total_cents - invoice.amount_paid_cents; // what is left to pay, in cents
 }
 
-const link = await invoices.getPdfLink(invoiceId, "fr"); // link.download_url, short-lived
-const pdf = await invoices.downloadPdf(invoiceId, "fr"); // the PDF, from a new link
+const link = await invoices.getPdfLink(id, "fr"); // link.download_url, short-lived
+const pdf = await invoices.downloadPdf(id, "fr"); // the PDF, from a new link
 
 // Replaces the WHOLE list: a contact you don't send is removed.
 const saved = await ubik.billingContacts().replace({

@@ -192,7 +192,7 @@ const calls = [
   ["GET /api/v1/billing/schedule", (ubik) => ubik.invoices().getBillingSchedule()],
   ["GET /api/v1/billing/cost-history", (ubik) => ubik.invoices().getCostHistory({ offset: 12 })],
   ["GET /api/v1/billing/rate/{code}", (ubik) => ubik.invoices().getRate("CALL_RECORDING")],
-  ["GET /api/v1/billing/payment/state", (ubik) => ubik.payments().getPaymentState()],
+  ["GET /api/v1/billing/payment/state", (ubik) => ubik.payments().getState()],
   [
     RECEIPT_LIST,
     (ubik) => {

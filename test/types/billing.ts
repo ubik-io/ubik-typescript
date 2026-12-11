@@ -64,7 +64,7 @@ export async function app(ubik: UBIK): Promise<number> {
   const rate: Invoices.Rate = await invoices.getRate("CALL_RECORDING");
 
   const payments = ubik.payments();
-  const state: Payments.PaymentState = await payments.getPaymentState();
+  const state: Payments.PaymentState = await payments.getState();
   const declined: Payments.DeclinedCharge | null = state.declined_charge;
   const receipts: Payments.ListReceiptQuery = {
     filter: { operation_list: [{ field_name: "entry_id", operator: "=", values: ["e1"] }] },

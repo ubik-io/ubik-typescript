@@ -393,10 +393,10 @@ test("invoices() has its list, get, document, PDF links and downloads, period, s
 
 // Payments
 
-test("payments().getPaymentState sends GET /api/v1/billing/payment/state?org_id=", async () => {
+test("payments().getState sends GET /api/v1/billing/payment/state?org_id=", async () => {
   const state = { declined_charge: null, processing_charge: null };
   const { ubik, httpClient, authClient } = client(jsonResponse(200, state));
-  assert.deepEqual(await ubik.payments().getPaymentState(), state);
+  assert.deepEqual(await ubik.payments().getState(), state);
   assert.equal(
     httpClient.requests[0].url,
     "https://api.test/api/v1/billing/payment/state?org_id=org-1",
@@ -459,8 +459,8 @@ test("payments() has the payment state, receipts and payment methods only", () =
     "constructor",
     "downloadReceiptPdf",
     "getPaymentMethod",
-    "getPaymentState",
     "getReceiptPdfLink",
+    "getState",
     "listPaymentMethods",
     "listReceipts",
   ]);

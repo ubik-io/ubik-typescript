@@ -48,3 +48,8 @@ export function checkDownloadLink<T extends BillingDownload>(link: T | undefined
 export function billingReadScopes(orgId: string): string[] {
   return [`billing:${orgId}:r`];
 }
+
+/** The scope to change the organization's billing (the billing contacts). */
+export function billingWriteScopes(orgId: string): string[] {
+  return [`billing:${orgId}:rw`];
+}

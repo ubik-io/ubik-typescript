@@ -105,14 +105,16 @@ export class Invoices {
    * One invoice in full: its amounts, taxes, lines, payment status and what
    * has been settled on it.
    *
+   * @param id the invoice's id (InvoiceSummary.id); the PDF and web page
+   *   methods take the same id
    * @throws NotFoundError when the organization has no invoice with this id,
    *   or it isn't issued yet
    */
-  async get(invoiceId: string): Promise<InvoiceResponse> {
+  async get(id: string): Promise<InvoiceResponse> {
     const transport = this.#transport;
     return transport.request<InvoiceResponse>({
       method: "GET",
-      path: `/api/v1/billing/invoice/${segment(invoiceId, "invoiceId")}`,
+      path: `/api/v1/billing/invoice/${segment(id, "id")}`,
       query: { org_id: transport.orgId },
       scopes: billingReadScopes(transport.orgId),
     });
@@ -126,9 +128,9 @@ export class Invoices {
    * @throws NotFoundError when the organization has no invoice with this id,
    *   or it isn't issued yet
    */
-  async getDocument(invoiceId: string, lang: Language): Promise<DocumentResponse> {
+  async getDocument(id: string, lang: Language): Promise<DocumentResponse> {
     const transport = this.#transport;
-    const path = `/api/v1/billing/invoice/${segment(invoiceId, "invoiceId")}/document`;
+    const path = `/api/v1/billing/invoice/${segment(id, "id")}/document`;
     checkBillingLanguage(lang, "lang");
     return transport.request<DocumentResponse>({
       method: "GET",
@@ -148,8 +150,8 @@ export class Invoices {
    * @throws UBIKError with statusCode 409 when the PDF in this language is
    *   still being made: try again in a few moments
    */
-  async getPdfLink(invoiceId: string, language: Language): Promise<DocumentDownload> {
-    const path = `/api/v1/billing/invoice/${segment(invoiceId, "invoiceId")}/pdf`;
+  async getPdfLink(id: string, language: Language): Promise<DocumentDownload> {
+    const path = `/api/v1/billing/invoice/${segment(id, "id")}/pdf`;
     return this.#getLink(path, language);
   }
 
@@ -157,8 +159,8 @@ export class Invoices {
    * The invoice's PDF, from a new link. In Node, save it with
    * `pipeline(Readable.fromWeb(stream), createWriteStream(path))`.
    */
-  async downloadPdf(invoiceId: string, language: Language): Promise<ReadableStream<Uint8Array>> {
-    const link = await this.getPdfLink(invoiceId, language);
+  async downloadPdf(id: string, language: Language): Promise<ReadableStream<Uint8Array>> {
+    const link = await this.getPdfLink(id, language);
     return this.#transport.download(link.download_url);
   }
 
