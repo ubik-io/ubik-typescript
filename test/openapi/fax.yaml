@@ -326,7 +326,7 @@ components:
               Member of the organization. Every API key has it. With it, the answers name who sent
               each fax (sent_by_user).
             fax:{org_id}:r: Read the organization's faxes.
-            fax:{org_id}:rw: Same as fax:{org_id}:r here.
+            fax:{org_id}:rw: Same as fax:{org_id}:r here. Never an API key.
             admin:{org_id}:r: The organization's administrator. Never an API key.
             admin:{org_id}:rw: The organization's administrator. Never an API key.
           x-scopes-fr:
@@ -334,7 +334,7 @@ components:
               Membre de l'organisation. Toute clé d'API l'a. Avec elle, les réponses nomment qui a
               envoyé chaque fax (sent_by_user).
             fax:{org_id}:r: Lire les fax de l'organisation.
-            fax:{org_id}:rw: Comme fax:{org_id}:r ici.
+            fax:{org_id}:rw: Comme fax:{org_id}:r ici. Jamais une clé d'API.
             admin:{org_id}:r: L'administrateur de l'organisation. Jamais une clé d'API.
             admin:{org_id}:rw: L'administrateur de l'organisation. Jamais une clé d'API.
   parameters:

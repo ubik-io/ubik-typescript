@@ -21,8 +21,3 @@ this library sends, and every webhook it reads, against them.
 
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
-
-The four `billing-*.yaml` files are not on the developer site yet: they are the files the site's
-`check-developers.mjs --write` generates at ubik-www commit 06988367. Once the site publishes them,
-re-pin them from <https://ubik.io/developers/openapi/> and review the diff. Until then, the API
-drift workflow can't download them and fails.
