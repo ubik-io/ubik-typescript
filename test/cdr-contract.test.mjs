@@ -1,6 +1,6 @@
 // The CDR module against the pinned OpenAPI file (test/openapi/call-history.yaml):
 // every route is called with the file's method, path, org_id and scopes; the
-// list body and the file's examples match its schemas; the snapshot helpers
+// list body, every totals body and the file's examples match its schemas; the snapshot helpers
 // read the shape the file gives for each resource type.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -62,6 +62,14 @@ function example(key) {
   return Object.values(content)[0].example;
 }
 
+/** The file's request example of an operation, without the org_id the client sends. */
+function requestExample(key) {
+  const { org_id, ...request } =
+    operations.get(key).operation.requestBody.content["application/json"].example;
+  assert.equal(org_id, ORG);
+  return request;
+}
+
 function parameters(operation) {
   return (operation.parameters ?? []).map((p) =>
     p.$ref === undefined ? p : openapi.components.parameters[p.$ref.split("/").pop()],
@@ -102,6 +110,14 @@ const calls = [
     "GET /api/v1/cdr/{id}/recording/dl/channel/{file_id}",
     (ubik) => ubik.recordings().getChannelFileLink("cdr-1", "file-1"),
   ],
+  [
+    "POST /api/v1/cdr/totals",
+    (ubik) => ubik.cdrs().getTotals(requestExample("POST /api/v1/cdr/totals")),
+  ],
+  [
+    "POST /api/v1/cdr/outbound/totals",
+    (ubik) => ubik.cdrs().getOutboundTotals(requestExample("POST /api/v1/cdr/outbound/totals")),
+  ],
 ];
 
 test("the SDK calls every route of the file, and only those", () => {
@@ -129,6 +145,13 @@ for (const [key, call] of calls) {
     );
     if (query.some((p) => p.name === "org_id")) {
       assert.equal(url.searchParams.get("org_id"), ORG);
+    }
+    // The file's headers (X-Flatten-Response) are optional, and never sent:
+    // answers always come looked up and described.
+    const sent = Object.keys(request.headers).map((name) => name.toLowerCase());
+    for (const header of parameters(operation).filter((p) => p.in === "header")) {
+      assert.equal(header.required, false, `${header.name} is optional`);
+      assert.ok(!sent.includes(header.name.toLowerCase()), `${header.name} isn't sent`);
     }
     const bodySchema = operation.requestBody?.content?.["application/json"]?.schema;
     if (bodySchema === undefined) {
@@ -184,6 +207,84 @@ test("the list body with every option matches ListCDRRequest", async () => {
     },
   });
   validate("ListCDRRequest", JSON.parse(httpClient.requests[0].body));
+});
+
+/** The totals' period filters, which every request has. */
+const PERIOD = [
+  { field_name: "start_timestamp_milli", operator: ">=", values: ["1790827200000"] },
+  { field_name: "start_timestamp_milli", operator: "<", values: ["1790913600000"] },
+];
+const RESOURCE = { field_name: "resource_id", operator: "=", values: ["r-1"] };
+
+/** The body the SDK sends for a request, validated strictly against the file's schema. */
+async function checkTotalsBody(method, schemaName, request) {
+  const httpClient = new FakeHttpClient(jsonResponse(200, {}));
+  const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
+  await ubik.cdrs()[method](request);
+  const body = JSON.parse(httpClient.requests[0].body);
+  assert.deepEqual(body, { org_id: ORG, ...request });
+  validate(schemaName, body);
+}
+
+test("every incoming totals body the SDK can send matches TotalsRequest", async () => {
+  const types = openapi.components.schemas.TotalsRequest.properties.resource_type.enum;
+  assert.deepEqual(types, ["", "PHONE_NUMBER", "EXTENSION", "USER"]);
+  // The organization's calls: no resource_type.
+  await checkTotalsBody("getTotals", "TotalsRequest", {
+    list_query: { filter: { operation_list: PERIOD } },
+  });
+  // One resource of each type, with its resource_id filter.
+  for (const resource_type of types.filter((type) => type !== "")) {
+    await checkTotalsBody("getTotals", "TotalsRequest", {
+      resource_type,
+      list_query: { filter: { operation_list: [...PERIOD, RESOURCE] } },
+    });
+  }
+});
+
+test("every outgoing totals body the SDK can send matches OutboundTotalsRequest", async () => {
+  const types = openapi.components.schemas.OutboundTotalsRequest.properties.resource_type.enum;
+  assert.deepEqual(types, ["", "USER", "PHONE"]);
+  await checkTotalsBody("getOutboundTotals", "OutboundTotalsRequest", {
+    list_query: { filter: { operation_list: PERIOD } },
+  });
+  for (const resource_type of types.filter((type) => type !== "")) {
+    // With its resource_id filter, and without (the schema takes it; the API
+    // then answers 400, as the file says).
+    for (const operation_list of [[...PERIOD, RESOURCE], PERIOD]) {
+      await checkTotalsBody("getOutboundTotals", "OutboundTotalsRequest", {
+        resource_type,
+        list_query: { filter: { operation_list } },
+      });
+    }
+  }
+});
+
+test("the totals schemas are strict: a misspelled field is refused", () => {
+  for (const schemaName of ["TotalsRequest", "OutboundTotalsRequest"]) {
+    const check = ajv.getSchema(`call-history#/components/schemas/${schemaName}`);
+    assert.equal(
+      check({ org_id: ORG, list_query: { filter: { operation_list: PERIOD } }, resource: "USER" }),
+      false,
+    );
+    assert.equal(
+      check({ org_id: ORG, list_query: { filters: { operation_list: PERIOD } } }),
+      false,
+    );
+  }
+});
+
+test("TotalsRequest and OutboundTotalsRequest, typed by hand, have the file's fields but org_id", () => {
+  const source = readFileSync(new URL("../src/cdr/cdrs.ts", import.meta.url), "utf8");
+  for (const name of ["TotalsRequest", "OutboundTotalsRequest"]) {
+    const type = source.match(new RegExp(`\\ninterface ${name} \\{([\\s\\S]*?)\\n\\}`))[1];
+    const fields = [...type.matchAll(/^ {2}(\w+)(\??):/gm)].map((m) => `${m[1]}${m[2]}`);
+    const schema = openapi.components.schemas[name];
+    const expected = Object.keys(schema.properties)
+      .filter((field) => field !== "org_id")
+      .map((field) => (schema.required.includes(field) ? field : `${field}?`));
+    assert.deepEqual(fields, expected);
+  }
 });
 
 const helpers = {

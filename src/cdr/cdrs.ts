@@ -19,7 +19,18 @@ import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
 import type { Filter, Limit, PagePromise, Sort } from "../list.js";
 import type * as Types from "./types.js";
-import type { CDRDetail, CDRFieldName, CDRItem, Quality, QualityPage } from "./types.js";
+import type {
+  CDRDetail,
+  CDRFieldName,
+  CDRItem,
+  OutboundTotalsResourceType,
+  OutboundTotalsResponse,
+  Quality,
+  QualityPage,
+  TotalsListQuery,
+  TotalsResourceType,
+  TotalsResponse,
+} from "./types.js";
 
 /**
  * What ubik.cdrs().getQualityPage() takes. Every field is optional; a value
@@ -61,9 +72,58 @@ interface ListCDRResponse {
   total: number;
 }
 
-/** The scopes every CDR call needs. */
+/**
+ * What ubik.cdrs().getTotals() takes: the file's TotalsRequest, without the
+ * org_id the client sends.
+ */
+interface TotalsRequest {
+  /**
+   * Which calls. With a type, add a resource_id filter with its id.
+   * - Absent: every incoming call of the organization.
+   * - PHONE_NUMBER: the calls to one of your organization's phone numbers.
+   * - EXTENSION: the calls that reached an extension.
+   * - USER: the calls that reached a user's phones: one of them rang, or the
+   *   call reached an extension whose phones include one of them, even if it
+   *   didn't ring.
+   */
+  resource_type?: TotalsResourceType;
+  /**
+   * The period (start_timestamp_milli >= and <, both required, at most 366
+   * days), and the resource of resource_type (resource_id =).
+   */
+  list_query: TotalsListQuery;
+}
+
+/**
+ * What ubik.cdrs().getOutboundTotals() takes: the file's
+ * OutboundTotalsRequest, without the org_id the client sends.
+ */
+interface OutboundTotalsRequest {
+  /**
+   * Which calls. With a type, add a resource_id filter with its id.
+   * - Absent: every call of the organization to an outside number.
+   * - USER: the calls a user placed.
+   * - PHONE: the calls a phone placed.
+   */
+  resource_type?: OutboundTotalsResourceType;
+  /**
+   * The period (start_timestamp_milli >= and <, both required, at most 366
+   * days), and the resource of resource_type (resource_id =).
+   */
+  list_query: TotalsListQuery;
+}
+
+/**
+ * The scopes of the CDR, quality, recording and outgoing totals calls: the
+ * login scope every API key has, and reading the call history.
+ */
 export function cdrScopes(orgId: string): string[] {
   return [`login:${orgId}:rw`, `cdr:${orgId}:r`];
+}
+
+/** The scope of the incoming totals: reading the call history, and only that. */
+export function cdrReadScopes(orgId: string): string[] {
+  return [`cdr:${orgId}:r`];
 }
 
 /**
@@ -167,6 +227,65 @@ export class Cdrs {
       return { data: answer.data, total: answer.total };
     }, query);
   }
+
+  /**
+   * The totals of the organization's incoming calls from outside numbers, per
+   * half-hour (UTC), over a period of at most 366 days: how many calls, how
+   * each one ended, how long callers waited for a person to answer, the calls
+   * put on hold, and whether the missed calls were called back. Internal calls
+   * are not counted. Every call, or only those of one phone number, extension
+   * or user (resource_type and a resource_id filter). Add the half-hours up in
+   * your own time zone. The API key needs the right "Call history: Read".
+   *
+   * @throws UBIKError with statusCode 400 when the request is refused, e.g. a
+   *   missing start_timestamp_milli >= or < filter, a period longer than 366
+   *   days, or resource_type without a resource_id filter (or the reverse)
+   */
+  async getTotals(request: TotalsRequest): Promise<TotalsResponse> {
+    const transport = this.#transport;
+    const body: Record<string, unknown> = { org_id: transport.orgId };
+    if (request.resource_type !== undefined) {
+      body.resource_type = request.resource_type;
+    }
+    body.list_query = request.list_query;
+    return transport.request<TotalsResponse>({
+      method: "POST",
+      path: "/api/v1/cdr/totals",
+      body,
+      scopes: cdrReadScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * The totals of the organization's calls to outside numbers, per half-hour
+   * (UTC), over a period of at most 366 days: how many calls, how many were
+   * answered, and how long the answered calls lasted; the same calls are also
+   * added up per user and per phone that placed them. Calls to numbers of
+   * other organizations on UBIK are counted; internal and emergency calls are
+   * not. Every call, or only those one user or one phone placed (resource_type
+   * and a resource_id filter). Add the half-hours up in your own time zone.
+   * Each user and phone row's resource is looked up and described as it is
+   * now. The API key needs the right "Call history: Read"; the call also asks
+   * login:{org_id}:rw, which every API key has.
+   *
+   * @throws UBIKError with statusCode 400 when the request is refused, e.g. a
+   *   missing start_timestamp_milli >= or < filter, a period longer than 366
+   *   days, or resource_type without a resource_id filter (or the reverse)
+   */
+  async getOutboundTotals(request: OutboundTotalsRequest): Promise<OutboundTotalsResponse> {
+    const transport = this.#transport;
+    const body: Record<string, unknown> = { org_id: transport.orgId };
+    if (request.resource_type !== undefined) {
+      body.resource_type = request.resource_type;
+    }
+    body.list_query = request.list_query;
+    return transport.request<OutboundTotalsResponse>({
+      method: "POST",
+      path: "/api/v1/cdr/outbound/totals",
+      body,
+      scopes: cdrScopes(transport.orgId),
+    });
+  }
 }
 
 /**
@@ -174,7 +293,13 @@ export class Cdrs {
  * take and give, as the API names them.
  */
 export declare namespace Cdrs {
-  export type { GetCDRQualityPageRequest, ListCDRQuery, ListCDRRequest };
+  export type {
+    GetCDRQualityPageRequest,
+    ListCDRQuery,
+    ListCDRRequest,
+    OutboundTotalsRequest,
+    TotalsRequest,
+  };
 }
 
 // generate-types:namespace:start
