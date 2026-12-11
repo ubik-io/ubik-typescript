@@ -148,6 +148,103 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/billing-account.yaml",
+    types: "src/billing-account/types.ts",
+    namespace: { file: "src/billing-account/billing-account.ts", name: "BillingAccount" },
+    skip: ["CustomerListEntriesRequest", "CustomerOperator"],
+    enums: {
+      "CustomerListEntriesRequest.list_query.filter.operation_list[].field_name": {
+        name: "EntryFieldName",
+        request: true,
+      },
+      "CustomerListEntriesRequest.list_query.sort.field_name": {
+        name: "EntryFieldName",
+        request: true,
+        allow: [""],
+      },
+      CustomerOperator: { core: "Operator" },
+      Language: { name: "Language", request: true },
+      CustomerKind: { name: "CustomerKind" },
+      InvoiceKind: { name: "InvoiceKind" },
+      CustomerLineType: { name: "CustomerLineType" },
+      ReceiptStatus: { name: "ReceiptStatus" },
+      ProofKind: { name: "ProofKind" },
+      ProofStatus: { name: "ProofStatus" },
+    },
+  },
+  {
+    openapi: "test/openapi/billing-invoices.yaml",
+    types: "src/invoice/types.ts",
+    namespace: { file: "src/invoice/invoices.ts", name: "Invoices" },
+    skip: ["CustomerListInvoiceRequest"],
+    enums: {
+      "CustomerListInvoiceRequest.list_query.filter.operation_list[].field_name": {
+        name: "InvoiceFieldName",
+        request: true,
+      },
+      "CustomerListInvoiceRequest.list_query.filter.operation_list[].operator": {
+        core: "Operator",
+      },
+      // The sort takes every field of the filter but status.
+      "CustomerListInvoiceRequest.list_query.sort.field_name": {
+        name: "InvoiceSortFieldName",
+        request: true,
+        allow: [""],
+      },
+      Language: { name: "Language", request: true },
+      InvoiceStatus: { name: "InvoiceStatus" },
+      InvoiceLineKind: { name: "InvoiceLineKind" },
+      InvoiceTaxBasis: { name: "InvoiceTaxBasis" },
+      "PeriodDay.kind": { name: "PeriodDayKind" },
+      "PeriodChange.subject_type": { name: "SubjectType" },
+      "PeriodChange.change": { name: "Change" },
+      "CostPeriod.kind": { name: "CostPeriodKind" },
+    },
+  },
+  {
+    openapi: "test/openapi/billing-payments.yaml",
+    types: "src/payment/types.ts",
+    namespace: { file: "src/payment/payments.ts", name: "Payments" },
+    skip: ["ListPaymentMethodRequest", "ListReceiptRequest"],
+    enums: {
+      "ListPaymentMethodRequest.list_query.filter.operation_list[].field_name": {
+        name: "PaymentMethodFieldName",
+        request: true,
+      },
+      "ListPaymentMethodRequest.list_query.filter.operation_list[].operator": { core: "Operator" },
+      "ListPaymentMethodRequest.list_query.sort.field_name": {
+        name: "PaymentMethodFieldName",
+        request: true,
+        allow: [""],
+      },
+      "ListReceiptRequest.list_query.filter.operation_list[].field_name": {
+        name: "ReceiptFieldName",
+        request: true,
+      },
+      "ListReceiptRequest.list_query.sort.field_name": {
+        name: "ReceiptFieldName",
+        request: true,
+        allow: [""],
+      },
+      // The receipt list's filters take = only: the file's own Operator, not src/list.ts's.
+      Operator: { name: "Operator", request: true },
+      Language: { name: "Language", request: true },
+      TriggerKind: { name: "TriggerKind" },
+      ReceiptStatus: { name: "ReceiptStatus" },
+      "PaymentMethodResponse.type": { name: "PaymentMethodType" },
+    },
+  },
+  {
+    openapi: "test/openapi/billing-contacts.yaml",
+    types: "src/billing-contact/types.ts",
+    namespace: { file: "src/billing-contact/billing-contacts.ts", name: "BillingContacts" },
+    skip: [],
+    enums: {
+      Language: { name: "Language", request: true },
+      Source: { name: "Source" },
+    },
+  },
+  {
     openapi: "test/openapi/organization.yaml",
     types: "src/org/types.ts",
     namespace: { file: "src/org/org.ts", name: "Org" },

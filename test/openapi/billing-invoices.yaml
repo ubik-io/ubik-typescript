@@ -1,0 +1,2694 @@
+openapi: 3.0.3
+info:
+  title: UBIK API invoices
+  x-title-fr: Factures de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/billing/invoice/list:
+    post:
+      operationId: ListInvoice
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: List invoices
+      x-summary-fr: Lister les factures
+      description: |
+        List your organization's invoices, one page at a time, the latest
+        issued first unless you sort otherwise. Each invoice comes with its
+        payment status and what has been settled on it; filter on status to
+        list only the invoices to pay, for example. An invoice is listed once
+        issued.
+      x-description-fr: |
+        Listez les factures de votre organisation, une page à la fois, la
+        dernière émise en premier sauf si vous triez autrement. Chaque facture
+        vient avec son statut de paiement et ce qui a été réglé ; filtrez sur
+        status pour lister seulement les factures à payer, par exemple. Une
+        facture est listée dès son émission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerListInvoiceRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: ''
+                  is_ascending: false
+                limit:
+                  nb_per_page: 20
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of invoices, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de factures, et leur nombre total.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerListInvoiceResponse'
+              example:
+                data:
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e403
+                    invoice_number: 261130-5H2K9-0004
+                    period_start_timestamp_milli: 1793422800000
+                    period_end_timestamp_milli: 1796014800000
+                    issued_timestamp_milli: 1796015160000
+                    due_timestamp_milli: 1798607160000
+                    currency: CAD
+                    total_cents: 10250
+                    amount_paid_cents: 0
+                    status: DUE
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e404
+                    invoice_number: 261112-5H2K9-0003
+                    period_start_timestamp_milli: 1794511920000
+                    period_end_timestamp_milli: 1794511920000
+                    issued_timestamp_milli: 1794511920000
+                    due_timestamp_milli: 1794511920000
+                    currency: CAD
+                    total_cents: 29779
+                    amount_paid_cents: 29779
+                    status: PAID
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e402
+                    invoice_number: 261031-5H2K9-0002
+                    period_start_timestamp_milli: 1790830800000
+                    period_end_timestamp_milli: 1793422800000
+                    issued_timestamp_milli: 1793423160000
+                    due_timestamp_milli: 1796015160000
+                    currency: CAD
+                    total_cents: 10337
+                    amount_paid_cents: 10337
+                    status: PAID
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e401
+                    invoice_number: 261001-5H2K9-0001
+                    period_start_timestamp_milli: 1788238800000
+                    period_end_timestamp_milli: 1790830800000
+                    issued_timestamp_milli: 1790831160000
+                    due_timestamp_milli: 1793423160000
+                    currency: CAD
+                    total_cents: 10080
+                    amount_paid_cents: 10080
+                    status: PAID
+                total: 4
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or is too large (checked before the access token).
+
+            - org_id is empty (checked before the access token).
+
+            - nb_per_page isn't between 1 and 100.
+
+            - page isn't between 1 and 100000.
+
+            - A filter or the sort uses a field that isn't allowed, or the sort uses status.
+
+            - A filter uses an operator that isn't allowed, or filters status with an operator other
+            than = or !=.
+
+            - A filter has no values.
+
+            - A value of a number field isn't a whole number, or a status value isn't a payment
+            status.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- nb_per_page n'est pas entre 1 et 100.\n- page n'est pas entre 1 et 100 000.\n- Un filtre ou le tri utilise un champ non permis, ou le tri utilise status.\n- Un filtre utilise un opérateur non permis, ou filtre status avec un autre opérateur que = ou !=.\n- Un filtre n'a pas de valeur.\n- Une valeur d'un champ numérique n'est pas un nombre entier, ou une valeur de status n'est pas un statut de paiement.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: nb_per_page cannot be greater than 100
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/invoice/{invoice_id}:
+    get:
+      operationId: GetInvoice
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get an invoice
+      x-summary-fr: Lire une facture
+      description: |
+        Get one of your organization's invoices in full: its amounts, its
+        taxes, each of its lines, its payment status and what has been
+        settled on it.
+      x-description-fr: "Obtenez une des factures de votre organisation au complet\_: ses\nmontants, ses taxes, chacune de ses lignes, son statut de paiement et\nce qui a été réglé.\n"
+      parameters:
+        - $ref: '#/components/parameters/InvoiceID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The invoice.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La facture.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceResponse'
+              example:
+                id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e403
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                invoice_number: 261130-5H2K9-0004
+                status: DUE
+                period_start_timestamp_milli: 1793422800000
+                period_end_timestamp_milli: 1796014800000
+                issued_timestamp_milli: 1796015160000
+                due_timestamp_milli: 1798607160000
+                currency: CAD
+                subtotal_cents: 9805
+                discount_total_cents: 1000
+                total_cents: 10250
+                amount_paid_cents: 0
+                taxes:
+                  - code: CA_E911_QC
+                    jurisdiction: QC
+                    type: E911_MUNICIPAL_TAX
+                    basis: PER_UNIT
+                    registration_number: ''
+                    rate_per_100k: 0
+                    base_cents: 0
+                    unit_amount_cents: 55
+                    quantity: 2
+                    amount_cents: 110
+                  - code: CA_GST
+                    jurisdiction: QC
+                    type: GST
+                    basis: PERCENTAGE
+                    registration_number: '851192807'
+                    rate_per_100k: 5000
+                    base_cents: 8915
+                    unit_amount_cents: 0
+                    quantity: 0
+                    amount_cents: 446
+                  - code: CA_QST_QC
+                    jurisdiction: QC
+                    type: QST
+                    basis: PERCENTAGE
+                    registration_number: '1216709728'
+                    rate_per_100k: 9975
+                    base_cents: 8915
+                    unit_amount_cents: 0
+                    quantity: 0
+                    amount_cents: 889
+                line_items:
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e410
+                    kind: CHARGE
+                    line_type: BASE_FEE
+                    description: ''
+                    quantity: 2592000000
+                    unit: millisecond
+                    amount_cents: 6000
+                    source_ref: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    tax_jurisdiction: QC
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e411
+                    kind: CHARGE
+                    line_type: USER
+                    description: Julie Gagnon
+                    quantity: 2592000000
+                    unit: millisecond
+                    amount_cents: 1000
+                    source_ref: 4b6d8f0a-2c4e-4a6c-8e0a-1b3d5f7a9c11
+                    tax_jurisdiction: QC
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e412
+                    kind: CHARGE
+                    line_type: USER
+                    description: Marc Tremblay
+                    quantity: 2592000000
+                    unit: millisecond
+                    amount_cents: 1000
+                    source_ref: 4b6d8f0a-2c4e-4a6c-8e0a-1b3d5f7a9c12
+                    tax_jurisdiction: QC
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e413
+                    kind: CHARGE
+                    line_type: PHONE_NUMBER
+                    description: '+15145550142'
+                    quantity: 2592000000
+                    unit: millisecond
+                    amount_cents: 500
+                    source_ref: 9c1e3a5b-7d9f-4b1d-a3c5-e7f9b1d3f521
+                    tax_jurisdiction: QC
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e414
+                    kind: CHARGE
+                    line_type: PHONE_NUMBER
+                    description: '+15145550177'
+                    quantity: 2592000000
+                    unit: millisecond
+                    amount_cents: 500
+                    source_ref: 9c1e3a5b-7d9f-4b1d-a3c5-e7f9b1d3f522
+                    tax_jurisdiction: QC
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e415
+                    kind: CHARGE
+                    line_type: CALL_RECORDING
+                    description: Julie Gagnon
+                    quantity: 2592000000
+                    unit: millisecond
+                    amount_cents: 500
+                    source_ref: 4b6d8f0a-2c4e-4a6c-8e0a-1b3d5f7a9c11
+                    tax_jurisdiction: QC
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e416
+                    kind: CHARGE
+                    line_type: CALL_OUTGOING
+                    description: CA LANDLINE
+                    quantity: 305
+                    unit: minute
+                    amount_cents: 305
+                    source_ref: CA:LANDLINE
+                    tax_jurisdiction: QC
+                  - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e417
+                    kind: REDUCTION
+                    line_type: DISCOUNT
+                    description: ''
+                    quantity: 1
+                    unit: promotion
+                    amount_cents: -1000
+                    source_ref: e1c3a5b7-9d1f-4e3a-b5c7-d9f1b3d5e7a2
+                    tax_jurisdiction: QC
+        '400':
+          $ref: '#/components/responses/BadRequestInvoiceOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '404':
+          $ref: '#/components/responses/InvoiceNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/invoice/{invoice_id}/document:
+    get:
+      operationId: GetInvoiceDocument
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get an invoice as a web page
+      x-summary-fr: Lire une facture en page web
+      description: |
+        Get one of your organization's invoices as a web page, in French or
+        English, made when you ask from the invoice as issued. A monthly
+        invoice's page is the invoice, then the detail of its charges (each
+        user, phone number and add-on, with the days it was active). An
+        equipment order's invoice's page is the invoice with its order, and
+        one section per delivery (its address and items).
+      x-description-fr: |
+        Obtenez une des factures de votre organisation en page web, en
+        français ou en anglais, produite à la demande à partir de la facture
+        telle qu'émise. La page d'une facture mensuelle est la facture, puis
+        le détail de ses frais (chaque utilisateur, numéro de téléphone et
+        option, avec ses jours d'activité). La page de la facture d'une
+        commande d'équipement est la facture avec sa commande, et une
+        section par livraison (son adresse et ses articles).
+      parameters:
+        - $ref: '#/components/parameters/InvoiceID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/DocumentLang'
+      responses:
+        '200':
+          description: |
+            The web page.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La page web.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+              example:
+                id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e403
+                lang: fr
+                html: "<!DOCTYPE html>\n<html lang=\"fr\" style=\"background-color: #fff; margin: 0; padding: 0;\">\n\n<head>\n\t<meta charset=\"UTF-8\">\n\t<title>Facture 261130-5H2K9-0004</title>\n\t…\n</body>\n\n</html>\n"
+        '400':
+          description: |
+            Request refused:
+            - lang isn't fr or en (checked before the access token).
+            - org_id is empty (checked before the access token).
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- lang ne vaut ni fr ni en (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field lang must be one of en, fr
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '404':
+          $ref: '#/components/responses/InvoiceNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/invoice/{invoice_id}/pdf:
+    get:
+      operationId: GetInvoicePDF
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Invoice PDF link
+      x-summary-fr: Lien du PDF d'une facture
+      description: |
+        Get a link to download the PDF of one of your organization's
+        invoices, in French or English. The link is short-lived: ask for a
+        new one each time.
+      x-description-fr: "Obtenez un lien pour télécharger le PDF d'une des factures de votre\norganisation, en français ou en anglais. Le lien est de courte durée\_:\ndemandez-en un nouveau à chaque fois.\n"
+      parameters:
+        - $ref: '#/components/parameters/InvoiceID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/Language'
+      responses:
+        '200':
+          description: |
+            The link, and when it stops working.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le lien, et le moment où il cesse de fonctionner.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDownload'
+              example:
+                download_url: >-
+                  https://storage.googleapis.com/example-bucket/261130-5H2K9-0004-fr.pdf?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Date=20261210T150000Z&X-Goog-Expires=300&X-Goog-Signature=invented
+                expires_timestamp_milli: 1796915100000
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty (checked before the access token).
+            - language isn't fr or en (checked before the access token).
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\n- language ne vaut ni fr ni en (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field language must be one of [fr en]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '404':
+          $ref: '#/components/responses/InvoiceNotFound'
+        '409':
+          $ref: '#/components/responses/PDFNotReady'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/invoice/{invoice_id}/credit-note/{credit_note_id}/pdf:
+    get:
+      operationId: GetCreditNotePDF
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Credit note PDF link
+      x-summary-fr: Lien du PDF d'une note de crédit
+      description: |
+        Get a link to download the PDF of a credit note on one of your
+        organization's invoices, in French or English. The link is
+        short-lived: ask for a new one each time. If your organization's
+        account was moved from UBIK's former platform, the credit notes of
+        that former account are yours too.
+      x-description-fr: "Obtenez un lien pour télécharger le PDF d'une note de crédit sur une\ndes factures de votre organisation, en français ou en anglais. Le lien\nest de courte durée\_: demandez-en un nouveau à chaque fois. Si le\ncompte de votre organisation a été transféré de l'ancienne plateforme\nd'UBIK, les notes de crédit de cet ancien compte sont aussi les\nvôtres.\n"
+      parameters:
+        - $ref: '#/components/parameters/CreditNoteInvoiceID'
+        - $ref: '#/components/parameters/CreditNoteID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/Language'
+      responses:
+        '200':
+          description: |
+            The link, and when it stops working.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le lien, et le moment où il cesse de fonctionner.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDownload'
+              example:
+                download_url: >-
+                  https://storage.googleapis.com/example-bucket/NC-261105-5H2K9-0001-fr.pdf?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Date=20261210T150000Z&X-Goog-Expires=300&X-Goog-Signature=invented
+                expires_timestamp_milli: 1796915100000
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty (checked before the access token).
+            - language isn't fr or en (checked before the access token).
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\n- language ne vaut ni fr ni en (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: fields org_id, invoice_id and credit_note_id cannot be empty
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '404':
+          description: |
+            Not found:
+            - The credit note isn't one of your organization's, or isn't on that invoice.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- La note de crédit n'est pas une de celles de votre organisation, ou n'est pas sur cette facture.\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          $ref: '#/components/responses/PDFNotReady'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/rate/{code}:
+    get:
+      operationId: GetRate
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+        - ubikToken:
+            - admin:{org_id}:r
+        - ubikToken:
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get a rate
+      x-summary-fr: Lire un tarif
+      description: |
+        Your organization's rate for one charge, in its billing currency,
+        such as the call recording add-on's price per user. The base fee is
+        your organization's own when it has one. Taxes are not included.
+      x-description-fr: |
+        Le tarif de votre organisation pour des frais, dans sa devise de
+        facturation, comme le prix par utilisateur de l'option
+        d'enregistrement des appels. Les frais de base sont ceux propres à
+        votre organisation, s'il y a lieu. Les taxes ne sont pas incluses.
+      parameters:
+        - $ref: '#/components/parameters/RateCode'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The rate, in the list of its kind; the other two lists are empty.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le tarif, dans la liste de son type ; les deux autres listes sont vides.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rate'
+              example:
+                version: 11
+                currency: CAD
+                billing_period_days: 30
+                recurring:
+                  - code: CALL_RECORDING
+                    amount_cents: 500
+                    suspendable: true
+                per_unit: []
+                metered: []
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBillingOrAdmin'
+        '404':
+          description: |
+            Not found:
+            - No rate has this code. Codes are in capitals, as written here.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Aucun tarif n'a ce code. Les codes sont en majuscules, comme écrits ici.\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/schedule:
+    get:
+      operationId: GetBillingSchedule
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get the billing schedule
+      x-summary-fr: Lire le calendrier de facturation
+      description: |
+        When your organization's billing started, how long its billing
+        periods are, the current period, and when its next invoice is made.
+      x-description-fr: |
+        Le début de la facturation de votre organisation, la durée de ses
+        périodes de facturation, la période en cours, et le moment où sa
+        prochaine facture est produite.
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: >
+            The billing schedule. An organization not billed yet gets zeros; one no longer billed
+            gets zeros for the period and the next invoice.
+
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le calendrier de facturation. Une organisation pas encore facturée obtient des zéros ; une qui ne l'est plus obtient des zéros pour la période et la prochaine facture.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSchedule'
+              example:
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                activation_timestamp_milli: 1788238800000
+                billing_period_days: 30
+                current_period_start_timestamp_milli: 1796014800000
+                current_period_end_timestamp_milli: 1798606800000
+                next_invoice_timestamp_milli: 1798606800000
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/current-period:
+    get:
+      operationId: GetCurrentPeriod
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+        - ubikToken:
+            - admin:{org_id}:r
+        - ubikToken:
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get the current billing period
+      x-summary-fr: Lire la période de facturation en cours
+      description: |
+        What the current billing period costs your organization so far, day
+        by day, before taxes: its days gone by, today, and the days ahead
+        forecast; the users, phone numbers and add-ons added or removed during
+        the period; the fax pages so far. Its next invoice bills this period.
+        Days are cut at midnight in the time zone you give.
+      x-description-fr: "Le coût de la période de facturation en cours pour votre organisation\njusqu'à maintenant, jour par jour, avant taxes\_: ses jours passés,\naujourd'hui, et les jours à venir prévus ; les utilisateurs, numéros\nde téléphone et options ajoutés ou retirés pendant la période ; les\npages de fax jusqu'ici. Sa prochaine facture couvre cette période. Les\njours sont découpés à minuit dans le fuseau horaire que vous donnez.\n"
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/Timezone'
+      responses:
+        '200':
+          description: >
+            The current billing period. An organization not billed yet, or whose billing has ended,
+            gets an empty one (no currency, times 0, no days, no changes, fax at 0).
+
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La période de facturation en cours. Une organisation pas encore facturée, ou dont la facturation a pris fin, en obtient une vide (sans devise, moments à 0, sans jours, sans changements, fax à 0).\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentPeriod'
+              example:
+                currency: CAD
+                period_start_timestamp_milli: 1796014800000
+                period_end_timestamp_milli: 1798606800000
+                days:
+                  - start_timestamp_milli: 1796014800000
+                    end_timestamp_milli: 1796101200000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 67
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 33
+                    calls_cents: 9
+                  - start_timestamp_milli: 1796101200000
+                    end_timestamp_milli: 1796187600000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 67
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 33
+                    calls_cents: 10
+                  - start_timestamp_milli: 1796187600000
+                    end_timestamp_milli: 1796274000000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 67
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 33
+                    calls_cents: 11
+                  - start_timestamp_milli: 1796274000000
+                    end_timestamp_milli: 1796360400000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 87
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 33
+                    calls_cents: 12
+                  - start_timestamp_milli: 1796360400000
+                    end_timestamp_milli: 1796446800000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 33
+                    calls_cents: 13
+                  - start_timestamp_milli: 1796446800000
+                    end_timestamp_milli: 1796533200000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 33
+                    calls_cents: 0
+                  - start_timestamp_milli: 1796533200000
+                    end_timestamp_milli: 1796619600000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 33
+                    calls_cents: 0
+                  - start_timestamp_milli: 1796619600000
+                    end_timestamp_milli: 1796706000000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 28
+                    calls_cents: 9
+                  - start_timestamp_milli: 1796706000000
+                    end_timestamp_milli: 1796792400000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 10
+                  - start_timestamp_milli: 1796792400000
+                    end_timestamp_milli: 1796878800000
+                    kind: ACTUAL
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 11
+                  - start_timestamp_milli: 1796878800000
+                    end_timestamp_milli: 1796965200000
+                    kind: TODAY
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 12
+                  - start_timestamp_milli: 1796965200000
+                    end_timestamp_milli: 1797051600000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 13
+                  - start_timestamp_milli: 1797051600000
+                    end_timestamp_milli: 1797138000000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 0
+                  - start_timestamp_milli: 1797138000000
+                    end_timestamp_milli: 1797224400000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 0
+                  - start_timestamp_milli: 1797224400000
+                    end_timestamp_milli: 1797310800000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 9
+                  - start_timestamp_milli: 1797310800000
+                    end_timestamp_milli: 1797397200000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 10
+                  - start_timestamp_milli: 1797397200000
+                    end_timestamp_milli: 1797483600000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 11
+                  - start_timestamp_milli: 1797483600000
+                    end_timestamp_milli: 1797570000000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 12
+                  - start_timestamp_milli: 1797570000000
+                    end_timestamp_milli: 1797656400000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 13
+                  - start_timestamp_milli: 1797656400000
+                    end_timestamp_milli: 1797742800000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 0
+                  - start_timestamp_milli: 1797742800000
+                    end_timestamp_milli: 1797829200000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 0
+                  - start_timestamp_milli: 1797829200000
+                    end_timestamp_milli: 1797915600000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 9
+                  - start_timestamp_milli: 1797915600000
+                    end_timestamp_milli: 1798002000000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 10
+                  - start_timestamp_milli: 1798002000000
+                    end_timestamp_milli: 1798088400000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 11
+                  - start_timestamp_milli: 1798088400000
+                    end_timestamp_milli: 1798174800000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 12
+                  - start_timestamp_milli: 1798174800000
+                    end_timestamp_milli: 1798261200000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 13
+                  - start_timestamp_milli: 1798261200000
+                    end_timestamp_milli: 1798347600000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 0
+                  - start_timestamp_milli: 1798347600000
+                    end_timestamp_milli: 1798434000000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 0
+                  - start_timestamp_milli: 1798434000000
+                    end_timestamp_milli: 1798520400000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 9
+                  - start_timestamp_milli: 1798520400000
+                    end_timestamp_milli: 1798606800000
+                    kind: FORECAST
+                    base_fee_cents: 200
+                    users_cents: 100
+                    call_recording_cents: 17
+                    fax_cents: 0
+                    phone_numbers_cents: 17
+                    calls_cents: 10
+                changes:
+                  - timestamp_milli: 1796307300000
+                    subject_type: USER
+                    subject_label: Sophie Roy
+                    change: ADDED
+                    daily_cents: 33
+                  - timestamp_milli: 1796679600000
+                    subject_type: PHONE_NUMBER
+                    subject_label: '+15145550177'
+                    change: REMOVED
+                    daily_cents: 17
+                to_date_cents: 3779
+                projected_cents: 10254
+                promotions_cents: 0
+                fax:
+                  unit: page
+                  quantity: 0
+                  included_quantity: 0
+                  overage_quantity: 0
+                  overage_amount_cents: 0
+                  amount_cents: 0
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty (checked before the access token).
+            - timezone isn't a time zone name such as America/Toronto.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\n- timezone n'est pas un nom de fuseau horaire comme America/Toronto.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field timezone must be an IANA timezone
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBillingOrAdmin'
+        '422':
+          description: >
+            The period can't be priced:
+
+            - Your organization's billing address, or a phone number's 9-1-1 address, is missing or
+            outside Canada's provinces and territories. Its invoices wait for the same fix.
+
+            Body: plain text, naming the phone number or the address to fix.
+          x-description-fr: "La période ne peut pas être calculée\_:\n- L'adresse de facturation de votre organisation, ou l'adresse 9-1-1 d'un numéro de téléphone, est absente ou hors des provinces et territoires du Canada. Ses factures attendent la même correction.\nCorps\_: texte brut, qui nomme le numéro de téléphone ou l'adresse à corriger.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/cost-history:
+    get:
+      operationId: GetCostHistory
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get the cost history
+      x-summary-fr: Lire l'historique des coûts
+      description: |
+        Your organization's cost over 12 billing periods, oldest first: what
+        each monthly invoice billed, by kind of charge. An organization with
+        fewer than 12 invoices gets them all, then forecasts at its latest
+        invoice's total; once its billing has ended, it gets its invoices
+        only, with no forecast. Use offset to go back in time.
+      x-description-fr: "Le coût de votre organisation sur 12 périodes de facturation, de la\nplus ancienne à la plus récente\_: ce que chaque facture mensuelle a\nfacturé, par type de frais. Une organisation qui a moins de 12\nfactures les obtient toutes, puis des prévisions au total de sa\ndernière facture ; une fois sa facturation terminée, elle obtient ses\nfactures seulement, sans prévision. Utilisez offset pour remonter dans\nle temps.\n"
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: |
+            The periods. An organization without an invoice gets none, and no currency.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les périodes. Une organisation sans facture n'en obtient aucune, et pas de devise.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostHistoryResponse'
+              example:
+                currency: CAD
+                periods:
+                  - period_start_timestamp_milli: 1788238800000
+                    period_end_timestamp_milli: 1790830800000
+                    kind: INVOICED
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e401
+                    base_fee_cents: 6000
+                    users_cents: 2000
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 500
+                    calls_cents: 212
+                    taxes_cents: 1368
+                    promotions_cents: 0
+                    total_cents: 10080
+                  - period_start_timestamp_milli: 1790830800000
+                    period_end_timestamp_milli: 1793422800000
+                    kind: INVOICED
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e402
+                    base_fee_cents: 6000
+                    users_cents: 2000
+                    call_recording_cents: 167
+                    fax_cents: 0
+                    phone_numbers_cents: 500
+                    calls_cents: 268
+                    taxes_cents: 1402
+                    promotions_cents: 0
+                    total_cents: 10337
+                  - period_start_timestamp_milli: 1793422800000
+                    period_end_timestamp_milli: 1796014800000
+                    kind: INVOICED
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e403
+                    base_fee_cents: 6000
+                    users_cents: 2000
+                    call_recording_cents: 500
+                    fax_cents: 0
+                    phone_numbers_cents: 1000
+                    calls_cents: 305
+                    taxes_cents: 1445
+                    promotions_cents: 1000
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1796014800000
+                    period_end_timestamp_milli: 1798606800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1798606800000
+                    period_end_timestamp_milli: 1801198800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1801198800000
+                    period_end_timestamp_milli: 1803790800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1803790800000
+                    period_end_timestamp_milli: 1806382800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1806382800000
+                    period_end_timestamp_milli: 1808974800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1808974800000
+                    period_end_timestamp_milli: 1811566800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1811566800000
+                    period_end_timestamp_milli: 1814158800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1814158800000
+                    period_end_timestamp_milli: 1816750800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                  - period_start_timestamp_milli: 1816750800000
+                    period_end_timestamp_milli: 1819342800000
+                    kind: FORECAST
+                    invoice_id: ''
+                    base_fee_cents: 0
+                    users_cents: 0
+                    call_recording_cents: 0
+                    fax_cents: 0
+                    phone_numbers_cents: 0
+                    calls_cents: 0
+                    taxes_cents: 0
+                    promotions_cents: 0
+                    total_cents: 10250
+                has_previous: false
+        '400':
+          description: |
+            Request refused:
+            - offset isn't a whole number of 0 or more (checked before the access token).
+            - org_id is empty (checked before the access token).
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- offset n'est pas un nombre entier de 0 ou plus (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: offset must be a non-negative integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            billing:{org_id}:r: Read the organization's billing.
+            billing:{org_id}:rw: >-
+              Read and change the organization's billing. Same as billing:{org_id}:r on these
+              routes.
+            admin:{org_id}:r: Read as the organization's administrator. Never an API key.
+            admin:{org_id}:rw: >-
+              Administer the organization. Same as admin:{org_id}:r on these routes. Never an API
+              key.
+          x-scopes-fr:
+            billing:{org_id}:r: Lire la facturation de l'organisation.
+            billing:{org_id}:rw: >-
+              Lire et modifier la facturation de l'organisation. Comme billing:{org_id}:r sur ces
+              routes.
+            admin:{org_id}:r: Lire en tant qu'administrateur de l'organisation. Jamais une clé d'API.
+            admin:{org_id}:rw: >-
+              Administrer l'organisation. Comme admin:{org_id}:r sur ces routes. Jamais une clé
+              d'API.
+  parameters:
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+        minLength: 1
+    InvoiceID:
+      name: invoice_id
+      in: path
+      required: true
+      description: The invoice's id, as id in the invoice list.
+      x-description-fr: L'id de la facture, comme id dans la liste des factures.
+      schema:
+        type: string
+    CreditNoteInvoiceID:
+      name: invoice_id
+      in: path
+      required: true
+      description: >-
+        The id of the invoice the credit note corrects, as invoice_id of the credit note's entry in
+        your account's entries. For a credit note of your organization's former account on UBIK's
+        former platform, it is that account's invoice, which is not in your invoice list.
+      x-description-fr: >-
+        L'id de la facture que la note de crédit corrige, comme invoice_id de l'écriture de la note
+        de crédit dans les écritures de votre compte. Pour une note de crédit de l'ancien compte de
+        votre organisation sur l'ancienne plateforme d'UBIK, c'est une facture de cet ancien compte,
+        qui n'est pas dans votre liste de factures.
+      schema:
+        type: string
+    CreditNoteID:
+      name: credit_note_id
+      in: path
+      required: true
+      description: >-
+        The credit note's id, as credit_note_id of the credit note's entry in your account's
+        entries.
+      x-description-fr: >-
+        L'id de la note de crédit, comme credit_note_id de l'écriture de la note de crédit dans les
+        écritures de votre compte.
+      schema:
+        type: string
+    Language:
+      name: language
+      in: query
+      required: true
+      description: The PDF's language.
+      x-description-fr: La langue du PDF.
+      schema:
+        $ref: '#/components/schemas/Language'
+    DocumentLang:
+      name: lang
+      in: query
+      required: true
+      description: The page's language.
+      x-description-fr: La langue de la page.
+      schema:
+        $ref: '#/components/schemas/Language'
+    Timezone:
+      name: timezone
+      in: query
+      required: true
+      description: >-
+        The time zone the days are cut in, as a time zone database name (America/Toronto,
+        America/Montreal, America/Vancouver).
+      x-description-fr: >-
+        Le fuseau horaire où les jours sont découpés, par son nom dans la base des fuseaux horaires
+        (America/Toronto, America/Montreal, America/Vancouver).
+      schema:
+        type: string
+        minLength: 1
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: >-
+        How many billing periods to go back from the latest invoice's, 0 (the default) for the
+        latest 12. Past the first invoice, the first 12 are given.
+      x-description-fr: >-
+        Le nombre de périodes de facturation à remonter depuis celle de la dernière facture, 0 (par
+        défaut) pour les 12 dernières. Au-delà de la première facture, les 12 premières sont
+        données.
+      schema:
+        type: integer
+        minimum: 0
+    RateCode:
+      name: code
+      in: path
+      required: true
+      description: |
+        The charge's code:
+        - BASE_FEE: the organization's monthly base fee.
+        - USER: a user.
+        - PHONE_NUMBER: a phone number.
+        - CALL_RECORDING: the call recording add-on, per user.
+        - FAX: the fax add-on: a monthly fee, pages included, then a price per page.
+        Other codes can appear.
+      x-description-fr: "Le code des frais\_:\n- BASE_FEE\_: les frais de base mensuels de l'organisation.\n- USER\_: un utilisateur.\n- PHONE_NUMBER\_: un numéro de téléphone.\n- CALL_RECORDING\_: l'option d'enregistrement des appels, par utilisateur.\n- FAX\_: l'option fax\_: des frais mensuels, des pages incluses, puis un prix par page.\nD'autres codes peuvent apparaître.\n"
+      schema:
+        type: string
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty (checked before the access token).
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    BadRequestInvoiceOrgID:
+      description: |
+        Request refused:
+        - org_id is empty (checked before the access token).
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: fields org_id and invoice_id cannot be empty
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenBilling:
+      description: |
+        Refused:
+        - The token can't read this organization's billing (it lacks billing:{org_id}:r).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton ne peut pas lire la facturation de cette organisation (il n'a pas billing:{org_id}:r).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not grant this org's billing access
+    ForbiddenBillingOrAdmin:
+      description: >
+        Refused:
+
+        - The token can't read this organization's billing (it lacks billing:{org_id}:r), nor is it
+        the organization's administrator's.
+
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton ne peut pas lire la facturation de cette organisation (il n'a pas billing:{org_id}:r), et n'est pas celui d'un administrateur de l'organisation.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not grant this org's billing or admin access
+    InvoiceNotFound:
+      description: |
+        Not found:
+        - Your organization has no invoice with this id, or it isn't issued yet.
+        Body: empty.
+      x-description-fr: "Introuvable\_:\n- Votre organisation n'a pas de facture avec cet id, ou elle n'est pas encore émise.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+    PDFNotReady:
+      description: |
+        The PDF isn't ready:
+        - The PDF in this language is still being made. Try again in a few moments.
+        Body: plain text.
+      x-description-fr: "Le PDF n'est pas prêt\_:\n- Le PDF dans cette langue est encore en préparation. Réessayez dans quelques instants.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: not ready
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+  schemas:
+    Language:
+      type: string
+      description: 'A language: fr (French) or en (English).'
+      x-description-fr: "Une langue\_: fr (français) ou en (anglais)."
+      enum:
+        - fr
+        - en
+    Currency:
+      type: string
+      description: The currency's three-letter code (CAD).
+      x-description-fr: Le code à trois lettres de la devise (CAD).
+    InvoiceStatus:
+      type: string
+      description: >
+        The invoice's payment status:
+
+        - PAID: nothing left to pay (settled by payments, credit notes or account credit).
+
+        - PARTIALLY_PAID: partly settled, not past due.
+
+        - DUE: nothing settled yet, not past due.
+
+        - OVERDUE: not settled in full, past due.
+
+        - PAYMENT_DECLINED: not settled in full, not past due, and the latest card payment for your
+        organization's balance was declined at or after the invoice's issue.
+      x-description-fr: "Le statut de paiement de la facture\_:\n- PAID\_: plus rien à payer (réglée par des paiements, des notes de crédit ou un crédit au compte).\n- PARTIALLY_PAID\_: réglée en partie, pas en retard.\n- DUE\_: rien de réglé encore, pas en retard.\n- OVERDUE\_: pas réglée au complet, en retard.\n- PAYMENT_DECLINED\_: pas réglée au complet, pas en retard, et le dernier paiement par carte du solde de votre organisation a été refusé au moment de l'émission de la facture ou après.\n"
+      enum:
+        - PAID
+        - PARTIALLY_PAID
+        - DUE
+        - OVERDUE
+        - PAYMENT_DECLINED
+    CustomerListInvoiceRequest:
+      type: object
+      description: Your organization, and the page of invoices to list.
+      x-description-fr: Votre organisation, et la page de factures à lister.
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          type: object
+          description: Which invoices, in which order, and which page.
+          x-description-fr: Quelles factures, dans quel ordre, et quelle page.
+          additionalProperties: false
+          required:
+            - limit
+          properties:
+            filter:
+              type: object
+              description: The conditions an invoice must meet; none lists them all.
+              x-description-fr: >-
+                Les conditions qu'une facture doit remplir ; sans condition, elles sont toutes
+                listées.
+              additionalProperties: false
+              properties:
+                operation_list:
+                  type: array
+                  description: The conditions, all of which must be met.
+                  x-description-fr: Les conditions, qui doivent toutes être remplies.
+                  items:
+                    type: object
+                    description: One condition.
+                    x-description-fr: Une condition.
+                    additionalProperties: false
+                    required:
+                      - field_name
+                      - operator
+                      - values
+                    properties:
+                      field_name:
+                        type: string
+                        description: >
+                          The field compared:
+
+                          - status: the payment status (an InvoiceStatus), with = or != only.
+
+                          - id, invoice_number, currency: as in the answer.
+
+                          - kind: MONTHLY for a billing period's invoice, EQUIPMENT for an equipment
+                          order's.
+
+                          - order_id: the equipment order's id (empty on a monthly invoice).
+
+                          - org_sequence: the invoice's rank among your organization's invoices,
+                          from 1.
+
+                          - period_start_timestamp_milli, period_end_timestamp_milli,
+                          issued_timestamp_milli, total_cents: as in the answer.
+
+                          - created_timestamp_milli: when the invoice was recorded, in milliseconds
+                          since 1970-01-01 UTC.
+                        x-description-fr: "Le champ comparé\_:\n- status\_: le statut de paiement (un InvoiceStatus), avec = ou != seulement.\n- id, invoice_number, currency\_: comme dans la réponse.\n- kind\_: MONTHLY pour la facture d'une période de facturation, EQUIPMENT pour celle d'une commande d'équipement.\n- order_id\_: l'id de la commande d'équipement (vide sur une facture mensuelle).\n- org_sequence\_: le rang de la facture parmi celles de votre organisation, à partir de 1.\n- period_start_timestamp_milli, period_end_timestamp_milli, issued_timestamp_milli, total_cents\_: comme dans la réponse.\n- created_timestamp_milli\_: le moment où la facture a été enregistrée, en millisecondes depuis le 1970-01-01 UTC.\n"
+                        enum:
+                          - id
+                          - status
+                          - kind
+                          - order_id
+                          - invoice_number
+                          - currency
+                          - org_sequence
+                          - period_start_timestamp_milli
+                          - period_end_timestamp_milli
+                          - issued_timestamp_milli
+                          - total_cents
+                          - created_timestamp_milli
+                      operator:
+                        type: string
+                        description: >-
+                          The comparison: =, !=, >, >=, < or <=. With = a value matches if it equals
+                          one of the values; with != if it equals none of them; with the others if
+                          it compares so with one of them.
+                        x-description-fr: "La comparaison\_: =, !=, >, >=, < ou <=. Avec =, une valeur correspond si elle égale une des valeurs ; avec !=, si elle n'en égale aucune ; avec les autres, si elle se compare ainsi à une d'elles."
+                        enum:
+                          - '='
+                          - '!='
+                          - '>'
+                          - '>='
+                          - <
+                          - <=
+                      values:
+                        type: array
+                        description: >-
+                          The values, as strings. Numbers and times are whole numbers
+                          (1796015160000); text is compared as written, capitals included.
+                        x-description-fr: >-
+                          Les valeurs, en chaînes. Les nombres et les moments sont des nombres
+                          entiers (1796015160000) ; le texte est comparé tel qu'écrit, majuscules
+                          comprises.
+                        minItems: 1
+                        items:
+                          type: string
+            sort:
+              type: object
+              description: The order of the list.
+              x-description-fr: L'ordre de la liste.
+              additionalProperties: false
+              properties:
+                field_name:
+                  type: string
+                  description: >-
+                    A field of the filter but status; empty for issued_timestamp_milli, the latest
+                    first (is_ascending is then ignored).
+                  x-description-fr: >-
+                    Un champ du filtre sauf status ; vide pour issued_timestamp_milli, la plus
+                    récente en premier (is_ascending est alors ignoré).
+                  enum:
+                    - ''
+                    - id
+                    - kind
+                    - order_id
+                    - invoice_number
+                    - currency
+                    - org_sequence
+                    - period_start_timestamp_milli
+                    - period_end_timestamp_milli
+                    - issued_timestamp_milli
+                    - total_cents
+                    - created_timestamp_milli
+                is_ascending:
+                  type: boolean
+                  description: true for the smallest first; false or left out for the largest first.
+                  x-description-fr: >-
+                    true pour la plus petite valeur en premier ; false ou absent pour la plus grande
+                    en premier.
+            limit:
+              type: object
+              description: The page.
+              x-description-fr: La page.
+              additionalProperties: false
+              required:
+                - nb_per_page
+                - page
+              properties:
+                nb_per_page:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: How many invoices per page, 1 to 100.
+                  x-description-fr: Le nombre de factures par page, de 1 à 100.
+                page:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000
+                  description: The page, from 1.
+                  x-description-fr: La page, à partir de 1.
+    CustomerListInvoiceResponse:
+      type: object
+      description: One page of invoices.
+      x-description-fr: Une page de factures.
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The page's invoices; empty when none.
+          x-description-fr: Les factures de la page ; vide s'il n'y en a pas.
+          items:
+            $ref: '#/components/schemas/InvoiceSummary'
+        total:
+          type: integer
+          description: How many invoices match, over every page.
+          x-description-fr: Le nombre de factures correspondantes, toutes pages comprises.
+    InvoiceSummary:
+      type: object
+      description: An invoice as the list shows it. total_cents minus amount_paid_cents is still owed.
+      x-description-fr: Une facture telle que la liste la montre. total_cents moins amount_paid_cents reste dû.
+      additionalProperties: false
+      required:
+        - id
+        - invoice_number
+        - period_start_timestamp_milli
+        - period_end_timestamp_milli
+        - issued_timestamp_milli
+        - due_timestamp_milli
+        - currency
+        - total_cents
+        - amount_paid_cents
+        - status
+      properties:
+        id:
+          type: string
+          description: The invoice's id.
+          x-description-fr: L'id de la facture.
+        invoice_number:
+          type: string
+          description: The invoice's number, as printed on it.
+          x-description-fr: Le numéro de la facture, tel qu'imprimé dessus.
+        period_start_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            The start of the billing period the invoice bills, in milliseconds since 1970-01-01 UTC.
+            On an equipment order's invoice, which bills no period, its issue time.
+          x-description-fr: >-
+            Le début de la période de facturation couverte par la facture, en millisecondes depuis
+            le 1970-01-01 UTC. Sur la facture d'une commande d'équipement, qui ne facture aucune
+            période, le moment de son émission.
+        period_end_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            The end of the billing period, excluded (the next period's start), in milliseconds since
+            1970-01-01 UTC. On an equipment order's invoice, its issue time.
+          x-description-fr: >-
+            La fin de la période de facturation, exclue (le début de la période suivante), en
+            millisecondes depuis le 1970-01-01 UTC. Sur la facture d'une commande d'équipement, le
+            moment de son émission.
+        issued_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the invoice was issued, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où la facture a été émise, en millisecondes depuis le 1970-01-01 UTC.
+        due_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When payment is due, in milliseconds since 1970-01-01 UTC; past it, an unpaid invoice is
+            OVERDUE. An equipment order's invoice, paid when ordered, is due when issued.
+          x-description-fr: >-
+            L'échéance du paiement, en millisecondes depuis le 1970-01-01 UTC ; passé ce moment, une
+            facture impayée est OVERDUE. La facture d'une commande d'équipement, payée à la
+            commande, est due à son émission.
+        currency:
+          $ref: '#/components/schemas/Currency'
+        total_cents:
+          type: integer
+          format: int64
+          description: The total, taxes included, in cents of the currency.
+          x-description-fr: Le total, taxes comprises, en cents de la devise.
+        amount_paid_cents:
+          type: integer
+          format: int64
+          description: >-
+            What has been settled on the invoice, by payments, credit notes or account credit, in
+            cents of the currency.
+          x-description-fr: >-
+            Ce qui a été réglé sur la facture, par des paiements, des notes de crédit ou un crédit
+            au compte, en cents de la devise.
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+    InvoiceResponse:
+      type: object
+      description: >-
+        An invoice in full. subtotal_cents minus discount_total_cents plus every tax's amount_cents
+        is total_cents.
+      x-description-fr: >-
+        Une facture au complet. subtotal_cents moins discount_total_cents plus le amount_cents de
+        chaque taxe donne total_cents.
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - invoice_number
+        - status
+        - period_start_timestamp_milli
+        - period_end_timestamp_milli
+        - issued_timestamp_milli
+        - due_timestamp_milli
+        - currency
+        - subtotal_cents
+        - discount_total_cents
+        - total_cents
+        - amount_paid_cents
+        - taxes
+        - line_items
+      properties:
+        id:
+          type: string
+          description: The invoice's id.
+          x-description-fr: L'id de la facture.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        invoice_number:
+          type: string
+          description: The invoice's number, as printed on it.
+          x-description-fr: Le numéro de la facture, tel qu'imprimé dessus.
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        period_start_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            The start of the billing period the invoice bills, in milliseconds since 1970-01-01 UTC.
+            On an equipment order's invoice, which bills no period, its issue time.
+          x-description-fr: >-
+            Le début de la période de facturation couverte par la facture, en millisecondes depuis
+            le 1970-01-01 UTC. Sur la facture d'une commande d'équipement, qui ne facture aucune
+            période, le moment de son émission.
+        period_end_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            The end of the billing period, excluded (the next period's start), in milliseconds since
+            1970-01-01 UTC. On an equipment order's invoice, its issue time.
+          x-description-fr: >-
+            La fin de la période de facturation, exclue (le début de la période suivante), en
+            millisecondes depuis le 1970-01-01 UTC. Sur la facture d'une commande d'équipement, le
+            moment de son émission.
+        issued_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the invoice was issued, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où la facture a été émise, en millisecondes depuis le 1970-01-01 UTC.
+        due_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When payment is due, in milliseconds since 1970-01-01 UTC. An equipment order's invoice,
+            paid when ordered, is due when issued.
+          x-description-fr: >-
+            L'échéance du paiement, en millisecondes depuis le 1970-01-01 UTC. La facture d'une
+            commande d'équipement, payée à la commande, est due à son émission.
+        currency:
+          $ref: '#/components/schemas/Currency'
+        subtotal_cents:
+          type: integer
+          format: int64
+          description: The charges before promotions and taxes, in cents of the currency.
+          x-description-fr: Les frais avant promotions et taxes, en cents de la devise.
+        discount_total_cents:
+          type: integer
+          format: int64
+          description: What the promotions take off, as a positive amount, in cents of the currency.
+          x-description-fr: Ce que les promotions retirent, en montant positif, en cents de la devise.
+        total_cents:
+          type: integer
+          format: int64
+          description: The total, taxes included, in cents of the currency.
+          x-description-fr: Le total, taxes comprises, en cents de la devise.
+        amount_paid_cents:
+          type: integer
+          format: int64
+          description: >-
+            What has been settled on the invoice, by payments, credit notes or account credit, in
+            cents of the currency.
+          x-description-fr: >-
+            Ce qui a été réglé sur la facture, par des paiements, des notes de crédit ou un crédit
+            au compte, en cents de la devise.
+        taxes:
+          type: array
+          description: The taxes, 9-1-1 fees included, as printed on the invoice; empty when none.
+          x-description-fr: >-
+            Les taxes, frais 9-1-1 compris, telles qu'imprimées sur la facture ; vide s'il n'y en a
+            pas.
+          items:
+            $ref: '#/components/schemas/CustomerTaxResponse'
+        line_items:
+          type: array
+          description: The invoice's lines. Empty on an equipment order's invoice, whose items are on its PDF.
+          x-description-fr: >-
+            Les lignes de la facture. Vide sur la facture d'une commande d'équipement, dont les
+            articles sont sur son PDF.
+          items:
+            $ref: '#/components/schemas/CustomerLineItemResponse'
+    InvoiceLineKind:
+      type: string
+      description: >
+        What a line does to the total:
+
+        - CHARGE: adds to the subtotal.
+
+        - REDUCTION: a promotion; its amount is negative and adds to discount_total_cents.
+
+        - REGULATORY_FEE: a government fee billed as a line. Not used today: 9-1-1 fees are in
+        taxes.
+      x-description-fr: "L'effet d'une ligne sur le total\_:\n- CHARGE\_: s'ajoute au sous-total.\n- REDUCTION\_: une promotion ; son montant est négatif et s'ajoute à discount_total_cents.\n- REGULATORY_FEE\_: des frais gouvernementaux facturés en ligne. Pas utilisé aujourd'hui\_: les frais 9-1-1 sont dans les taxes.\n"
+      enum:
+        - CHARGE
+        - REDUCTION
+        - REGULATORY_FEE
+    CustomerLineItemResponse:
+      type: object
+      description: One line of an invoice.
+      x-description-fr: Une ligne d'une facture.
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - line_type
+        - description
+        - quantity
+        - unit
+        - amount_cents
+        - source_ref
+        - tax_jurisdiction
+      properties:
+        id:
+          type: string
+          description: The line's id.
+          x-description-fr: L'id de la ligne.
+        kind:
+          $ref: '#/components/schemas/InvoiceLineKind'
+        line_type:
+          type: string
+          description: >
+            What the line is for:
+
+            - BASE_FEE: the monthly base fee.
+
+            - USER: a user.
+
+            - PHONE_NUMBER: a phone number.
+
+            - CALL_RECORDING: a user's call recording add-on.
+
+            - FAX: the fax add-on (unit millisecond), or its pages beyond those included (unit
+            page).
+
+            - CALL_OUTGOING: outgoing calls, grouped by the country and kind of number they are
+            priced at.
+
+            - CALL_TOLLFREE: calls received on your toll-free numbers, grouped the same way.
+
+            - DISCOUNT: a promotion on the charges as a whole.
+
+            A promotion on one user, phone number or call recording add-on has that line's type
+            (USER, PHONE_NUMBER, CALL_RECORDING). Other values can appear.
+          x-description-fr: "Ce que la ligne facture\_:\n- BASE_FEE\_: les frais de base mensuels.\n- USER\_: un utilisateur.\n- PHONE_NUMBER\_: un numéro de téléphone.\n- CALL_RECORDING\_: l'option d'enregistrement des appels d'un utilisateur.\n- FAX\_: l'option fax (unité millisecond), ou ses pages au-delà de celles incluses (unité page).\n- CALL_OUTGOING\_: des appels sortants, regroupés par le pays et le type de numéro auxquels ils sont facturés.\n- CALL_TOLLFREE\_: des appels reçus sur vos numéros sans frais, regroupés de la même façon.\n- DISCOUNT\_: une promotion sur l'ensemble des frais.\nUne promotion sur un utilisateur, un numéro de téléphone ou une option d'enregistrement des appels a le type de cette ligne (USER, PHONE_NUMBER, CALL_RECORDING). D'autres valeurs peuvent apparaître.\n"
+        description:
+          type: string
+          description: >
+            The line's label, which depends on its type:
+
+            - USER, CALL_RECORDING: the user's name.
+
+            - PHONE_NUMBER: the phone number.
+
+            - FAX: your organization's name for the add-on; empty for the extra pages.
+
+            - CALL_OUTGOING, CALL_TOLLFREE: the country code and kind of number the calls are priced
+            at (CA LANDLINE, US MOBILE, CA TOLL_FREE_OUTGOING, CA TOLL_FREE_INCOMING).
+
+            - BASE_FEE, DISCOUNT: empty.
+
+            - A promotion on one user, phone number or call recording add-on (kind REDUCTION): that
+            user's or phone number's id.
+          x-description-fr: "Le libellé de la ligne, qui dépend de son type\_:\n- USER, CALL_RECORDING\_: le nom de l'utilisateur.\n- PHONE_NUMBER\_: le numéro de téléphone.\n- FAX\_: le nom de votre organisation pour l'option ; vide pour les pages supplémentaires.\n- CALL_OUTGOING, CALL_TOLLFREE\_: le code de pays et le type de numéro auxquels les appels sont facturés (CA LANDLINE, US MOBILE, CA TOLL_FREE_OUTGOING, CA TOLL_FREE_INCOMING).\n- BASE_FEE, DISCOUNT\_: vide.\n- Une promotion sur un utilisateur, un numéro de téléphone ou une option d'enregistrement des appels (kind REDUCTION)\_: l'id de cet utilisateur ou de ce numéro.\n"
+        quantity:
+          type: integer
+          format: int64
+          description: How much is billed, in unit.
+          x-description-fr: La quantité facturée, en unit.
+        unit:
+          type: string
+          description: >
+            The quantity's unit:
+
+            - millisecond: the time a user, phone number, add-on or the base fee was active in the
+            period (a 30-day period is 2592000000).
+
+            - minute: call minutes.
+
+            - page: fax pages.
+
+            - promotion: a promotion (quantity 1).
+          x-description-fr: "L'unité de la quantité\_:\n- millisecond\_: le temps où un utilisateur, un numéro, une option ou les frais de base étaient actifs dans la période (une période de 30 jours vaut 2 592 000 000).\n- minute\_: des minutes d'appel.\n- page\_: des pages de fax.\n- promotion\_: une promotion (quantité 1).\n"
+        amount_cents:
+          type: integer
+          format: int64
+          description: The line's amount before taxes, in cents of the currency; negative for a promotion.
+          x-description-fr: Le montant de la ligne avant taxes, en cents de la devise ; négatif pour une promotion.
+        source_ref:
+          type: string
+          description: >
+            What the line bills, which depends on its type:
+
+            - BASE_FEE, FAX: your organization's id.
+
+            - USER, CALL_RECORDING: the user's id.
+
+            - PHONE_NUMBER: the phone number's id.
+
+            - CALL_OUTGOING, CALL_TOLLFREE: the country code and kind of number, joined by a colon
+            (CA:LANDLINE).
+
+            - A promotion (kind REDUCTION): the promotion's id.
+          x-description-fr: "Ce que la ligne facture, selon son type\_:\n- BASE_FEE, FAX\_: l'id de votre organisation.\n- USER, CALL_RECORDING\_: l'id de l'utilisateur.\n- PHONE_NUMBER\_: l'id du numéro de téléphone.\n- CALL_OUTGOING, CALL_TOLLFREE\_: le code de pays et le type de numéro, joints par un deux-points (CA:LANDLINE).\n- Une promotion (kind REDUCTION)\_: l'id de la promotion.\n"
+        tax_jurisdiction:
+          type: string
+          description: >-
+            The province or territory whose taxes apply to the line (QC, ON). Can be empty on an
+            early invoice's lines.
+          x-description-fr: >-
+            La province ou le territoire dont les taxes s'appliquent à la ligne (QC, ON). Peut être
+            vide sur les lignes d'une des premières factures.
+    InvoiceTaxBasis:
+      type: string
+      description: |
+        How the tax is computed:
+        - PERCENTAGE: rate_per_100k of base_cents.
+        - PER_UNIT: unit_amount_cents times quantity (a 9-1-1 fee per phone number).
+      x-description-fr: "Le calcul de la taxe\_:\n- PERCENTAGE\_: rate_per_100k de base_cents.\n- PER_UNIT\_: unit_amount_cents fois quantity (des frais 9-1-1 par numéro de téléphone).\n"
+      enum:
+        - PERCENTAGE
+        - PER_UNIT
+    CustomerTaxResponse:
+      type: object
+      description: One tax of an invoice.
+      x-description-fr: Une taxe d'une facture.
+      additionalProperties: false
+      required:
+        - code
+        - jurisdiction
+        - type
+        - basis
+        - registration_number
+        - rate_per_100k
+        - base_cents
+        - unit_amount_cents
+        - quantity
+        - amount_cents
+      properties:
+        code:
+          type: string
+          description: The tax's code (CA_GST, CA_HST_ON, CA_QST_QC, CA_E911_QC); other codes can appear.
+          x-description-fr: >-
+            Le code de la taxe (CA_GST, CA_HST_ON, CA_QST_QC, CA_E911_QC) ; d'autres codes peuvent
+            apparaître.
+        jurisdiction:
+          type: string
+          description: The province or territory the tax is for (QC, ON).
+          x-description-fr: La province ou le territoire de la taxe (QC, ON).
+        type:
+          type: string
+          description: The kind of tax (GST, HST, QST, PST, E911_MUNICIPAL_TAX); other kinds can appear.
+          x-description-fr: >-
+            Le type de taxe (GST, HST, QST, PST, E911_MUNICIPAL_TAX) ; d'autres types peuvent
+            apparaître.
+        basis:
+          $ref: '#/components/schemas/InvoiceTaxBasis'
+        registration_number:
+          type: string
+          description: >-
+            UBIK's registration number for this tax, as printed on the invoice; empty when it has
+            none (9-1-1 fees).
+          x-description-fr: >-
+            Le numéro d'inscription d'UBIK pour cette taxe, tel qu'imprimé sur la facture ; vide
+            s'il n'y en a pas (frais 9-1-1).
+        rate_per_100k:
+          type: integer
+          format: int64
+          description: For PERCENTAGE, the rate in hundred-thousandths (5000 is 5 %); 0 for PER_UNIT.
+          x-description-fr: Pour PERCENTAGE, le taux en cent-millièmes (5000 vaut 5 %) ; 0 pour PER_UNIT.
+        base_cents:
+          type: integer
+          format: int64
+          description: For PERCENTAGE, the amount taxed, in cents of the currency; 0 for PER_UNIT.
+          x-description-fr: Pour PERCENTAGE, le montant taxé, en cents de la devise ; 0 pour PER_UNIT.
+        unit_amount_cents:
+          type: integer
+          format: int64
+          description: For PER_UNIT, the fee per unit, in cents of the currency; 0 for PERCENTAGE.
+          x-description-fr: Pour PER_UNIT, les frais par unité, en cents de la devise ; 0 pour PERCENTAGE.
+        quantity:
+          type: integer
+          format: int64
+          description: For PER_UNIT, how many units (phone numbers); 0 for PERCENTAGE.
+          x-description-fr: Pour PER_UNIT, le nombre d'unités (numéros de téléphone) ; 0 pour PERCENTAGE.
+        amount_cents:
+          type: integer
+          format: int64
+          description: The tax, in cents of the currency.
+          x-description-fr: La taxe, en cents de la devise.
+    DocumentResponse:
+      type: object
+      description: An invoice as a web page.
+      x-description-fr: Une facture en page web.
+      additionalProperties: false
+      required:
+        - id
+        - lang
+        - html
+      properties:
+        id:
+          type: string
+          description: The invoice's id.
+          x-description-fr: L'id de la facture.
+        lang:
+          $ref: '#/components/schemas/Language'
+        html:
+          type: string
+          description: >-
+            The page, a complete HTML document with its fonts and styles inside (no outside file).
+            Dates on it are in UTC.
+          x-description-fr: >-
+            La page, un document HTML complet avec ses polices et ses styles à l'intérieur (aucun
+            fichier externe). Les dates y sont en UTC.
+    DocumentDownload:
+      type: object
+      description: Where to download a PDF.
+      x-description-fr: Où télécharger un PDF.
+      additionalProperties: false
+      required:
+        - download_url
+        - expires_timestamp_milli
+      properties:
+        download_url:
+          type: string
+          description: A short-lived link to the PDF.
+          x-description-fr: Un lien de courte durée vers le PDF.
+        expires_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the link stops working, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où le lien cesse de fonctionner, en millisecondes depuis le 1970-01-01 UTC.
+    CurrentPeriod:
+      type: object
+      description: The billing period your organization's next invoice bills, day by day, before taxes.
+      x-description-fr: >-
+        La période de facturation que couvrira la prochaine facture de votre organisation, jour par
+        jour, avant taxes.
+      additionalProperties: false
+      required:
+        - currency
+        - period_start_timestamp_milli
+        - period_end_timestamp_milli
+        - days
+        - changes
+        - to_date_cents
+        - projected_cents
+        - promotions_cents
+        - fax
+      properties:
+        currency:
+          type: string
+          description: The currency's three-letter code (CAD); empty for an empty period.
+          x-description-fr: Le code à trois lettres de la devise (CAD) ; vide pour une période vide.
+        period_start_timestamp_milli:
+          type: integer
+          format: int64
+          description: The period's start, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le début de la période, en millisecondes depuis le 1970-01-01 UTC.
+        period_end_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            The period's end, excluded, in milliseconds since 1970-01-01 UTC. The next invoice is
+            made then.
+          x-description-fr: >-
+            La fin de la période, exclue, en millisecondes depuis le 1970-01-01 UTC. La prochaine
+            facture est produite à ce moment.
+        days:
+          type: array
+          description: >-
+            The period's days, in order. A period starting or ending in the middle of a day has a
+            partial first or last day.
+          x-description-fr: >-
+            Les jours de la période, dans l'ordre. Une période qui commence ou finit au milieu d'un
+            jour a un premier ou un dernier jour partiel.
+          items:
+            $ref: '#/components/schemas/PeriodDay'
+        changes:
+          type: array
+          description: The users, phone numbers and add-ons added or removed in the period up to now, in order.
+          x-description-fr: >-
+            Les utilisateurs, numéros de téléphone et options ajoutés ou retirés dans la période
+            jusqu'à maintenant, dans l'ordre.
+          items:
+            $ref: '#/components/schemas/PeriodChange'
+        to_date_cents:
+          type: integer
+          format: int64
+          description: >-
+            The days gone by and today (its calls so far), plus the fax pages beyond those included
+            so far, in cents of the currency.
+          x-description-fr: >-
+            Les jours passés et aujourd'hui (ses appels jusqu'ici), plus les pages de fax au-delà de
+            celles incluses jusqu'ici, en cents de la devise.
+        projected_cents:
+          type: integer
+          format: int64
+          description: >-
+            Every day of the period, the days ahead forecast, plus the fax pages beyond those
+            included, before promotions, in cents of the currency.
+          x-description-fr: >-
+            Tous les jours de la période, les jours à venir prévus, plus les pages de fax au-delà de
+            celles incluses, avant promotions, en cents de la devise.
+        promotions_cents:
+          type: integer
+          format: int64
+          description: >-
+            What your promotions take off projected_cents, as a positive amount, in cents of the
+            currency.
+          x-description-fr: >-
+            Ce que vos promotions retirent de projected_cents, en montant positif, en cents de la
+            devise.
+        fax:
+          $ref: '#/components/schemas/PeriodFax'
+    PeriodDay:
+      type: object
+      description: >-
+        One day of the period and what it costs, by kind of charge, in cents of the currency. Calls
+        ahead are your organization's average for that weekday over the last four weeks.
+      x-description-fr: >-
+        Un jour de la période et son coût, par type de frais, en cents de la devise. Les appels à
+        venir sont la moyenne de votre organisation pour ce jour de la semaine sur les quatre
+        dernières semaines.
+      additionalProperties: false
+      required:
+        - start_timestamp_milli
+        - end_timestamp_milli
+        - kind
+        - base_fee_cents
+        - users_cents
+        - call_recording_cents
+        - fax_cents
+        - phone_numbers_cents
+        - calls_cents
+      properties:
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            The day's start (midnight in the time zone given, or the period's start), in
+            milliseconds since 1970-01-01 UTC.
+          x-description-fr: >-
+            Le début du jour (minuit dans le fuseau horaire donné, ou le début de la période), en
+            millisecondes depuis le 1970-01-01 UTC.
+        end_timestamp_milli:
+          type: integer
+          format: int64
+          description: The day's end, excluded, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: La fin du jour, exclue, en millisecondes depuis le 1970-01-01 UTC.
+        kind:
+          type: string
+          description: |
+            Which day it is:
+            - ACTUAL: a day gone by.
+            - TODAY: today; its calls are those so far.
+            - FORECAST: a day ahead.
+          x-description-fr: "De quel jour il s'agit\_:\n- ACTUAL\_: un jour passé.\n- TODAY\_: aujourd'hui ; ses appels sont ceux faits jusqu'ici.\n- FORECAST\_: un jour à venir.\n"
+          enum:
+            - ACTUAL
+            - TODAY
+            - FORECAST
+        base_fee_cents:
+          type: integer
+          format: int64
+          description: The base fee.
+          x-description-fr: Les frais de base.
+        users_cents:
+          type: integer
+          format: int64
+          description: The users.
+          x-description-fr: Les utilisateurs.
+        call_recording_cents:
+          type: integer
+          format: int64
+          description: The call recording add-on.
+          x-description-fr: L'option d'enregistrement des appels.
+        fax_cents:
+          type: integer
+          format: int64
+          description: The fax add-on's fee; its extra pages are in fax.
+          x-description-fr: Les frais de l'option fax ; ses pages supplémentaires sont dans fax.
+        phone_numbers_cents:
+          type: integer
+          format: int64
+          description: The phone numbers.
+          x-description-fr: Les numéros de téléphone.
+        calls_cents:
+          type: integer
+          format: int64
+          description: The calls.
+          x-description-fr: Les appels.
+    PeriodChange:
+      type: object
+      description: A user, phone number or add-on added or removed during the period.
+      x-description-fr: Un utilisateur, un numéro de téléphone ou une option ajouté ou retiré pendant la période.
+      additionalProperties: false
+      required:
+        - timestamp_milli
+        - subject_type
+        - subject_label
+        - change
+        - daily_cents
+      properties:
+        timestamp_milli:
+          type: integer
+          format: int64
+          description: When, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment, en millisecondes depuis le 1970-01-01 UTC.
+        subject_type:
+          type: string
+          description: |
+            What was added or removed:
+            - USER: a user.
+            - PHONE_NUMBER: a phone number.
+            - CALL_RECORDING: a user's call recording add-on.
+            - FAX: your organization's fax add-on.
+          x-description-fr: "Ce qui a été ajouté ou retiré\_:\n- USER\_: un utilisateur.\n- PHONE_NUMBER\_: un numéro de téléphone.\n- CALL_RECORDING\_: l'option d'enregistrement des appels d'un utilisateur.\n- FAX\_: l'option fax de votre organisation.\n"
+          enum:
+            - USER
+            - PHONE_NUMBER
+            - CALL_RECORDING
+            - FAX
+        subject_label:
+          type: string
+          description: >-
+            The user's name (USER, CALL_RECORDING), the phone number (PHONE_NUMBER), or your
+            organization's name (FAX).
+          x-description-fr: >-
+            Le nom de l'utilisateur (USER, CALL_RECORDING), le numéro de téléphone (PHONE_NUMBER),
+            ou le nom de votre organisation (FAX).
+        change:
+          type: string
+          description: ADDED or REMOVED.
+          x-description-fr: ADDED (ajouté) ou REMOVED (retiré).
+          enum:
+            - ADDED
+            - REMOVED
+        daily_cents:
+          type: integer
+          format: int64
+          description: What it costs a whole day, in cents of the currency.
+          x-description-fr: Son coût pour un jour complet, en cents de la devise.
+    PeriodFax:
+      type: object
+      description: >-
+        The fax pages not invoiced yet, priced as the next invoice will price them. Zeros (and the
+        unit) when the fax add-on was never on.
+      x-description-fr: >-
+        Les pages de fax pas encore facturées, au prix que la prochaine facture leur donnera. Des
+        zéros (et l'unité) si l'option fax n'a jamais été activée.
+      additionalProperties: false
+      required:
+        - unit
+        - quantity
+        - included_quantity
+        - overage_quantity
+        - overage_amount_cents
+        - amount_cents
+      properties:
+        unit:
+          type: string
+          description: The unit, page.
+          x-description-fr: L'unité, page.
+        quantity:
+          type: integer
+          format: int64
+          description: >-
+            The pages of every fax not invoiced yet, those of this period so far and late ones of
+            the previous period.
+          x-description-fr: >-
+            Les pages de chaque fax pas encore facturé, celles de cette période jusqu'ici et celles
+            en retard de la période précédente.
+        included_quantity:
+          type: integer
+          format: int64
+          description: The pages this period includes, for the whole period.
+          x-description-fr: Les pages que cette période inclut, pour toute la période.
+        overage_quantity:
+          type: integer
+          format: int64
+          description: >-
+            The pages beyond those included that the next invoice would bill now. A late fax counts
+            against its own period's pages, so this can be more than quantity minus
+            included_quantity.
+          x-description-fr: >-
+            Les pages au-delà de celles incluses que la prochaine facture facturerait maintenant. Un
+            fax en retard compte sur les pages de sa propre période, donc cette valeur peut dépasser
+            quantity moins included_quantity.
+        overage_amount_cents:
+          type: integer
+          format: int64
+          description: The price of a page beyond those included, in cents of the currency.
+          x-description-fr: Le prix d'une page au-delà de celles incluses, en cents de la devise.
+        amount_cents:
+          type: integer
+          format: int64
+          description: overage_quantity times overage_amount_cents.
+          x-description-fr: overage_quantity fois overage_amount_cents.
+    BillingSchedule:
+      type: object
+      description: Your organization's billing schedule.
+      x-description-fr: Le calendrier de facturation de votre organisation.
+      additionalProperties: false
+      required:
+        - org_id
+        - activation_timestamp_milli
+        - billing_period_days
+        - current_period_start_timestamp_milli
+        - current_period_end_timestamp_milli
+        - next_invoice_timestamp_milli
+      properties:
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        activation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When billing started, the first period's start, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: >-
+            Le début de la facturation, le début de la première période, en millisecondes depuis le
+            1970-01-01 UTC.
+        billing_period_days:
+          type: integer
+          description: How many days a billing period lasts.
+          x-description-fr: Le nombre de jours d'une période de facturation.
+        current_period_start_timestamp_milli:
+          type: integer
+          format: int64
+          description: The current period's start, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le début de la période en cours, en millisecondes depuis le 1970-01-01 UTC.
+        current_period_end_timestamp_milli:
+          type: integer
+          format: int64
+          description: The current period's end, excluded, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: La fin de la période en cours, exclue, en millisecondes depuis le 1970-01-01 UTC.
+        next_invoice_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the next invoice is made, the current period's end, in milliseconds since
+            1970-01-01 UTC.
+          x-description-fr: >-
+            Le moment où la prochaine facture est produite, la fin de la période en cours, en
+            millisecondes depuis le 1970-01-01 UTC.
+    CostHistoryResponse:
+      type: object
+      description: Your organization's cost by billing period.
+      x-description-fr: Le coût de votre organisation par période de facturation.
+      additionalProperties: false
+      required:
+        - currency
+        - periods
+        - has_previous
+      properties:
+        currency:
+          type: string
+          description: The currency's three-letter code (CAD); empty when there is no period.
+          x-description-fr: Le code à trois lettres de la devise (CAD) ; vide s'il n'y a pas de période.
+        periods:
+          type: array
+          description: >-
+            The periods, oldest first; 12, fewer once your organization's billing has ended (its
+            invoiced periods only, no forecast), or none.
+          x-description-fr: >-
+            Les périodes, de la plus ancienne à la plus récente ; 12, moins une fois la facturation
+            de votre organisation terminée (ses périodes facturées seulement, sans prévision), ou
+            aucune.
+          items:
+            $ref: '#/components/schemas/CostPeriod'
+        has_previous:
+          type: boolean
+          description: >-
+            true when an older invoiced period exists before the first one given (ask with a larger
+            offset).
+          x-description-fr: >-
+            true si une période facturée plus ancienne existe avant la première donnée (demandez
+            avec un offset plus grand).
+    CostPeriod:
+      type: object
+      description: >-
+        One billing period's cost, in cents of the currency. For an invoiced period, base_fee +
+        users + call_recording + fax + phone_numbers + calls - promotions + taxes is its total.
+      x-description-fr: >-
+        Le coût d'une période de facturation, en cents de la devise. Pour une période facturée,
+        base_fee + users + call_recording + fax + phone_numbers + calls - promotions + taxes donne
+        son total.
+      additionalProperties: false
+      required:
+        - period_start_timestamp_milli
+        - period_end_timestamp_milli
+        - kind
+        - invoice_id
+        - base_fee_cents
+        - users_cents
+        - call_recording_cents
+        - fax_cents
+        - phone_numbers_cents
+        - calls_cents
+        - taxes_cents
+        - promotions_cents
+        - total_cents
+      properties:
+        period_start_timestamp_milli:
+          type: integer
+          format: int64
+          description: The period's start, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le début de la période, en millisecondes depuis le 1970-01-01 UTC.
+        period_end_timestamp_milli:
+          type: integer
+          format: int64
+          description: The period's end, excluded, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: La fin de la période, exclue, en millisecondes depuis le 1970-01-01 UTC.
+        kind:
+          type: string
+          description: >
+            The period's kind:
+
+            - INVOICED: a period a monthly invoice billed.
+
+            - FORECAST: a period not invoiced yet; only total_cents is set (the latest invoice's
+            total), every other amount is 0 and invoice_id is empty.
+          x-description-fr: "Le type de période\_:\n- INVOICED\_: une période qu'une facture mensuelle a facturée.\n- FORECAST\_: une période pas encore facturée ; seul total_cents est rempli (le total de la dernière facture), les autres montants valent 0 et invoice_id est vide.\n"
+          enum:
+            - INVOICED
+            - FORECAST
+        invoice_id:
+          type: string
+          description: The invoice's id; empty for a FORECAST period, which has no invoice.
+          x-description-fr: L'id de la facture ; vide pour une période FORECAST, qui n'a pas de facture.
+        base_fee_cents:
+          type: integer
+          format: int64
+          description: The base fee.
+          x-description-fr: Les frais de base.
+        users_cents:
+          type: integer
+          format: int64
+          description: The users.
+          x-description-fr: Les utilisateurs.
+        call_recording_cents:
+          type: integer
+          format: int64
+          description: The call recording add-on.
+          x-description-fr: L'option d'enregistrement des appels.
+        fax_cents:
+          type: integer
+          format: int64
+          description: The fax add-on and its extra pages.
+          x-description-fr: L'option fax et ses pages supplémentaires.
+        phone_numbers_cents:
+          type: integer
+          format: int64
+          description: The phone numbers.
+          x-description-fr: Les numéros de téléphone.
+        calls_cents:
+          type: integer
+          format: int64
+          description: The calls.
+          x-description-fr: Les appels.
+        taxes_cents:
+          type: integer
+          format: int64
+          description: The taxes, 9-1-1 fees included.
+          x-description-fr: Les taxes, frais 9-1-1 compris.
+        promotions_cents:
+          type: integer
+          format: int64
+          description: What the promotions took off, as a positive amount.
+          x-description-fr: Ce que les promotions ont retiré, en montant positif.
+        total_cents:
+          type: integer
+          format: int64
+          description: The invoice's total, taxes included; for a FORECAST period, the latest invoice's total.
+          x-description-fr: >-
+            Le total de la facture, taxes comprises ; pour une période FORECAST, le total de la
+            dernière facture.
+    Rate:
+      type: object
+      description: >-
+        Your organization's rate for one charge, before taxes. The rate is in one of the three
+        lists, by its kind.
+      x-description-fr: >-
+        Le tarif de votre organisation pour des frais, avant taxes. Le tarif est dans une des trois
+        listes, selon son type.
+      additionalProperties: false
+      required:
+        - version
+        - currency
+        - billing_period_days
+        - recurring
+        - per_unit
+        - metered
+      properties:
+        version:
+          type: integer
+          description: The version of UBIK's price list the rate comes from.
+          x-description-fr: La version de la liste de prix d'UBIK d'où vient le tarif.
+        currency:
+          $ref: '#/components/schemas/Currency'
+        billing_period_days:
+          type: integer
+          description: How many days the billing period a rate is for lasts.
+          x-description-fr: Le nombre de jours de la période de facturation à laquelle un tarif s'applique.
+        recurring:
+          type: array
+          description: A price per billing period, per user, phone number or add-on.
+          x-description-fr: Un prix par période de facturation, par utilisateur, numéro de téléphone ou option.
+          items:
+            $ref: '#/components/schemas/RecurringRate'
+        per_unit:
+          type: array
+          description: A price per billing period and per unit, with a minimum quantity.
+          x-description-fr: Un prix par période de facturation et par unité, avec une quantité minimale.
+          items:
+            $ref: '#/components/schemas/PerUnitRate'
+        metered:
+          type: array
+          description: A fee per billing period that includes a quantity, then a price per unit beyond it.
+          x-description-fr: >-
+            Des frais par période de facturation qui incluent une quantité, puis un prix par unité
+            au-delà.
+          items:
+            $ref: '#/components/schemas/MeteredRate'
+    RecurringRate:
+      type: object
+      description: A price per billing period.
+      x-description-fr: Un prix par période de facturation.
+      additionalProperties: false
+      required:
+        - code
+        - amount_cents
+        - suspendable
+      properties:
+        code:
+          type: string
+          description: The charge's code, as asked.
+          x-description-fr: Le code des frais, tel que demandé.
+        amount_cents:
+          type: integer
+          format: int64
+          description: >-
+            The price for a whole billing period, in cents of the currency. A part of a period is
+            billed in proportion to the time active.
+          x-description-fr: >-
+            Le prix pour une période de facturation complète, en cents de la devise. Une partie de
+            période est facturée en proportion du temps d'activité.
+        suspendable:
+          type: boolean
+          description: >-
+            Whether the charge is meant to stop while your organization's service is suspended.
+            Invoices don't apply it today.
+          x-description-fr: >-
+            Si les frais sont prévus pour s'arrêter pendant la suspension du service de votre
+            organisation. Les factures ne l'appliquent pas aujourd'hui.
+    PerUnitRate:
+      type: object
+      description: A price per billing period and per unit.
+      x-description-fr: Un prix par période de facturation et par unité.
+      additionalProperties: false
+      required:
+        - code
+        - amount_cents
+        - min_quantity
+        - unit
+        - suspendable
+      properties:
+        code:
+          type: string
+          description: The charge's code, as asked.
+          x-description-fr: Le code des frais, tel que demandé.
+        amount_cents:
+          type: integer
+          format: int64
+          description: The price per unit for a whole billing period, in cents of the currency.
+          x-description-fr: Le prix par unité pour une période de facturation complète, en cents de la devise.
+        min_quantity:
+          type: integer
+          format: int64
+          description: The fewest units billed.
+          x-description-fr: Le nombre minimal d'unités facturées.
+        unit:
+          type: string
+          description: The unit (channel).
+          x-description-fr: L'unité (channel, un canal).
+        suspendable:
+          type: boolean
+          description: >-
+            Whether the charge is meant to stop while your organization's service is suspended.
+            Invoices don't apply it today.
+          x-description-fr: >-
+            Si les frais sont prévus pour s'arrêter pendant la suspension du service de votre
+            organisation. Les factures ne l'appliquent pas aujourd'hui.
+    MeteredRate:
+      type: object
+      description: A fee per billing period that includes a quantity, then a price per unit beyond it.
+      x-description-fr: >-
+        Des frais par période de facturation qui incluent une quantité, puis un prix par unité
+        au-delà.
+      additionalProperties: false
+      required:
+        - code
+        - recurring_amount_cents
+        - included_quantity
+        - overage_amount_cents
+        - unit
+        - suspendable
+      properties:
+        code:
+          type: string
+          description: The charge's code, as asked.
+          x-description-fr: Le code des frais, tel que demandé.
+        recurring_amount_cents:
+          type: integer
+          format: int64
+          description: The fee for a whole billing period, in cents of the currency.
+          x-description-fr: Les frais pour une période de facturation complète, en cents de la devise.
+        included_quantity:
+          type: integer
+          format: int64
+          description: The units a whole billing period includes.
+          x-description-fr: Les unités qu'une période de facturation complète inclut.
+        overage_amount_cents:
+          type: integer
+          format: int64
+          description: The price of each unit beyond those included, in cents of the currency.
+          x-description-fr: Le prix de chaque unité au-delà de celles incluses, en cents de la devise.
+        unit:
+          type: string
+          description: The unit (page).
+          x-description-fr: L'unité (page).
+        suspendable:
+          type: boolean
+          description: >-
+            Whether the charge is meant to stop while your organization's service is suspended.
+            Invoices don't apply it today.
+          x-description-fr: >-
+            Si les frais sont prévus pour s'arrêter pendant la suspension du service de votre
+            organisation. Les factures ne l'appliquent pas aujourd'hui.

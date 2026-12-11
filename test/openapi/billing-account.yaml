@@ -1,0 +1,1323 @@
+openapi: 3.0.3
+info:
+  title: UBIK API billing account
+  x-title-fr: Compte de facturation de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/billing/account:
+    get:
+      operationId: GetAccount
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Get the billing account
+      x-summary-fr: Lire le compte de facturation
+      description: |
+        Get your organization's account balance and the overdue part of it,
+        now or at another moment (as_of_timestamp_milli), and the account of UBIK's
+        former platform that moved to your organization, if any. The balance
+        is what the entries recorded up to that moment add up to (List
+        account entries): positive, your organization owes it; negative, it
+        has that much credit.
+      x-description-fr: "Obtenez le solde du compte de votre organisation et sa partie en\nretard, maintenant ou à un autre moment (as_of_timestamp_milli), et le\ncompte de l'ancienne plateforme d'UBIK transféré à votre\norganisation, s'il y en a un. Le solde est la somme des écritures\nenregistrées jusqu'à ce moment (Lister les écritures du compte)\_:\npositif, votre organisation le doit ; négatif, elle a ce crédit.\n"
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrgID'
+        - $ref: '#/components/parameters/AsOfTimestampMilli'
+      responses:
+        '200':
+          description: |
+            The account.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le compte.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAccountResponse'
+              example:
+                as_of_timestamp_milli: 1793505600000
+                balance_cents: 20417
+                currency: CAD
+                legacy_account_migration: null
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                overdue_cents: 10080
+        '400':
+          description: >
+            Request refused:
+
+            - as_of_timestamp_milli isn't a whole number of 0 or more (checked before the access
+            token).
+
+            - org_id is empty (checked before the access token).
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- as_of_timestamp_milli n'est pas un nombre entier de 0 ou plus (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: as_of_timestamp_milli must be a non-negative integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/account/entry/list:
+    post:
+      operationId: ListEntries
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: List account entries
+      x-summary-fr: Lister les écritures du compte
+      description: |
+        List the entries of your organization's account, one page at a time:
+        what it was charged (invoices), what it paid (card payments, bank
+        transfers, cheques), credits, credit notes and cancellations, each
+        with the balance after it. The latest first unless you sort
+        otherwise. Payments come with their receipt and, for a bank transfer
+        or a cheque, their proof (Payment proof link). To see the account
+        as it stood at a moment, filter on created_timestamp_milli <= that
+        moment.
+      x-description-fr: "Listez les écritures du compte de votre organisation, une page à la\nfois\_: ce qui lui a été facturé (factures), ce qu'elle a payé\n(paiements par carte, virements bancaires, chèques), les crédits, les\nnotes de crédit et les annulations, chacune avec le solde après elle.\nLa plus récente en premier sauf si vous triez autrement. Les\npaiements viennent avec leur reçu et, pour un virement bancaire ou un\nchèque, leur preuve (Lien de la preuve d'un paiement). Pour voir le\ncompte tel qu'il était à un moment, filtrez sur\ncreated_timestamp_milli <= ce moment.\n"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerListEntriesRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              language: fr
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: ''
+                  is_ascending: false
+                limit:
+                  nb_per_page: 20
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of entries, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page d'écritures, et leur nombre total.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerListEntriesResponse'
+              example:
+                data:
+                  - amount_cents: 10250
+                    balance_after_cents: 10250
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1796015160000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c17
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e403
+                    invoice_kind: MONTHLY
+                    invoice_number: 261130-5H2K9-0004
+                    kind: INVOICE
+                    line_type: ''
+                    occurred_timestamp_milli: 1796015160000
+                    proof: null
+                    receipt: null
+                    reference: 261130-5H2K9-0004
+                  - amount_cents: -4187
+                    balance_after_cents: 0
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: mastercard
+                    card_last4: '8210'
+                    charge_id: 2a4c6e8f-0b2d-4f6b-8d0f-a1c3e5b7d996
+                    created_timestamp_milli: 1795900200900
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: f0b2d4f6-8a0c-4e2a-b4d6-9f1c3e5a7b85
+                    invoice_id: ''
+                    invoice_kind: ''
+                    invoice_number: ''
+                    kind: CARD_PAYMENT
+                    line_type: ''
+                    occurred_timestamp_milli: 1795900200000
+                    proof: null
+                    receipt:
+                      cancelled_timestamp_milli: 0
+                      id: R261128-5H2K9-0010
+                      status: PROCESSING
+                    reference: pi_3QyB7d1f3a5c2b4e0010
+                  - amount_cents: 4187
+                    balance_after_cents: 4187
+                    cancellation: null
+                    cancelled_entry:
+                      created_timestamp_milli: 1795552800000
+                      id: e8a0c2e4-6f8b-4d0f-a2c4-7e9b1d3f5a74
+                      kind: CHEQUE
+                    cancelled_entry_id: e8a0c2e4-6f8b-4d0f-a2c4-7e9b1d3f5a74
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1795700700000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c16
+                    invoice_id: ''
+                    invoice_kind: ''
+                    invoice_number: ''
+                    kind: PAYMENT_CANCELLATION
+                    line_type: ''
+                    occurred_timestamp_milli: 1795700700000
+                    proof: null
+                    receipt: null
+                    reference: ''
+                  - amount_cents: -4187
+                    balance_after_cents: 0
+                    cancellation:
+                      created_timestamp_milli: 1795700700000
+                      id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c16
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1795552800000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: e8a0c2e4-6f8b-4d0f-a2c4-7e9b1d3f5a74
+                    invoice_id: ''
+                    invoice_kind: ''
+                    invoice_number: ''
+                    kind: CHEQUE
+                    line_type: MOBILE_CHEQUE_DEPOSIT
+                    occurred_timestamp_milli: 1795496400000
+                    proof: null
+                    receipt:
+                      cancelled_timestamp_milli: 1795700700000
+                      id: R261124-5H2K9-0009
+                      status: DONE
+                    reference: '1043'
+                  - amount_cents: -5000
+                    balance_after_cents: 4187
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1794844920000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: c4e6a8b0-2d4f-4b6d-8f0a-5c7e9a1b3d63
+                    invoice_id: ''
+                    invoice_kind: ''
+                    invoice_number: ''
+                    kind: TRANSFER
+                    line_type: INTERAC
+                    occurred_timestamp_milli: 1794632400000
+                    proof:
+                      id: f3a5c7e9-1b3d-4f5a-9c7e-0b2d4f6a8c51
+                      kind: PAYMENT_NOTICE
+                      status: DONE
+                    receipt:
+                      cancelled_timestamp_milli: 0
+                      id: R261116-5H2K9-0008
+                      status: DONE
+                    reference: INTERAC CA7qT4mZ
+                  - amount_cents: 29779
+                    balance_after_cents: 38966
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1794511920000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c14
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e404
+                    invoice_kind: EQUIPMENT
+                    invoice_number: 261112-5H2K9-0003
+                    kind: INVOICE
+                    line_type: ''
+                    occurred_timestamp_milli: 1794511920000
+                    proof: null
+                    receipt: null
+                    reference: 261112-5H2K9-0003
+                  - amount_cents: -29779
+                    balance_after_cents: 9187
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: visa
+                    card_last4: '4417'
+                    charge_id: 1b3d5f7a-9c1e-4b3d-9f7a-b1d3f5a7c928
+                    created_timestamp_milli: 1794511920000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c15
+                    invoice_id: ''
+                    invoice_kind: ''
+                    invoice_number: ''
+                    kind: DEPOSIT
+                    line_type: ''
+                    occurred_timestamp_milli: 1794510300000
+                    proof: null
+                    receipt: null
+                    reference: pi_3QyB7d1f3a5c2b4e0D01
+                  - amount_cents: -1150
+                    balance_after_cents: 9187
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1793892000000
+                    credit_note_id: c2e4a6b8-0d2f-4c4e-a6b8-1d3f5a7c9e31
+                    credit_note_number: NC-261105-5H2K9-0001
+                    id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c13
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e402
+                    invoice_kind: ''
+                    invoice_number: 261031-5H2K9-0002
+                    kind: CREDIT_NOTE
+                    line_type: ''
+                    occurred_timestamp_milli: 1793892000000
+                    proof: null
+                    receipt: null
+                    reference: NC-261105-5H2K9-0001
+                  - amount_cents: -10080
+                    balance_after_cents: 10337
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: visa
+                    card_last4: '4417'
+                    charge_id: 9d2f4b6a-8c0e-4a2c-b4e6-8f0a2c4e6b51
+                    created_timestamp_milli: 1793628841200
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: 6b8d0f2a-4c6e-4a8b-9d1f-3e5a7c9b1d42
+                    invoice_id: ''
+                    invoice_kind: ''
+                    invoice_number: ''
+                    kind: CARD_PAYMENT
+                    line_type: ''
+                    occurred_timestamp_milli: 1793628840000
+                    proof: null
+                    receipt:
+                      cancelled_timestamp_milli: 0
+                      id: R261102-5H2K9-0007
+                      status: DONE
+                    reference: pi_3QyB7d1f3a5c2b4e0007
+                  - amount_cents: 10337
+                    balance_after_cents: 20417
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1793423160000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c12
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e402
+                    invoice_kind: MONTHLY
+                    invoice_number: 261031-5H2K9-0002
+                    kind: INVOICE
+                    line_type: ''
+                    occurred_timestamp_milli: 1793423160000
+                    proof: null
+                    receipt: null
+                    reference: 261031-5H2K9-0002
+                  - amount_cents: 10080
+                    balance_after_cents: 10080
+                    cancellation: null
+                    cancelled_entry: null
+                    cancelled_entry_id: ''
+                    card_brand: ''
+                    card_last4: ''
+                    charge_id: ''
+                    created_timestamp_milli: 1790831160000
+                    credit_note_id: ''
+                    credit_note_number: ''
+                    id: 2b4d6f8a-0c2e-4e6a-8c0e-4a6c8e0a2c11
+                    invoice_id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e401
+                    invoice_kind: MONTHLY
+                    invoice_number: 261001-5H2K9-0001
+                    kind: INVOICE
+                    line_type: ''
+                    occurred_timestamp_milli: 1790831160000
+                    proof: null
+                    receipt: null
+                    reference: 261001-5H2K9-0001
+                total: 11
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, a field has the wrong type (org_id or language not a string, page
+            not a number), or the body is too large (checked before the access token).
+
+            - org_id is empty (checked before the access token).
+
+            - language isn't fr or en.
+
+            - nb_per_page isn't between 1 and 100.
+
+            - page isn't between 1 and 1000000.
+
+            - A filter or the sort uses a field the list doesn't offer.
+
+            - A filter has an unknown operator, or no values.
+
+            - A filter on occurred_timestamp_milli, created_timestamp_milli or amount_cents has a
+            value that isn't a whole number.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, un champ n'a pas le bon type (org_id ou language qui n'est pas du texte, page qui n'est pas un nombre), ou le corps est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- language ne vaut ni fr ni en.\n- nb_per_page n'est pas entre 1 et 100.\n- page n'est pas entre 1 et 1 000 000.\n- Un filtre ou le tri utilise un champ que la liste n'offre pas.\n- Un filtre a un opérateur inconnu, ou aucune valeur.\n- Un filtre sur occurred_timestamp_milli, created_timestamp_milli ou amount_cents a une valeur qui n'est pas un nombre entier.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field language must be one of [fr en]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/billing/account/payment/{id}/proof:
+    get:
+      operationId: GetPaymentProof
+      security:
+        - ubikToken:
+            - billing:{org_id}:r
+        - ubikToken:
+            - billing:{org_id}:rw
+      x-api-key-scopes:
+        - billing:{org_id}:r
+      x-api-key-rights:
+        - en: 'Billing: Read'
+          fr: "Facturation\_: Lecture"
+      summary: Payment proof link
+      x-summary-fr: Lien de la preuve d'un paiement
+      description: |
+        Get a link to download the proof of a bank transfer or a cheque your
+        organization paid: the payment notice UBIK received for it, as a PDF,
+        or else the photo of the cheque, as a JPEG image. The entry list
+        shows which payments have one (proof). The link is short-lived: ask
+        for a new one each time. A cancelled payment has no proof.
+      x-description-fr: "Obtenez un lien pour télécharger la preuve d'un virement bancaire ou\nd'un chèque payé par votre organisation\_: l'avis de paiement qu'UBIK\na reçu pour ce paiement, en PDF, ou sinon la photo du chèque, en\nimage JPEG. La liste des écritures indique quels paiements en ont une\n(proof). Le lien est de courte durée\_: demandez-en un nouveau à\nchaque fois. Un paiement annulé n'a pas de preuve.\n"
+      parameters:
+        - $ref: '#/components/parameters/PaymentEntryID'
+        - $ref: '#/components/parameters/CustomerOrgID'
+      responses:
+        '200':
+          description: |
+            The link, and when it stops working.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le lien, et le moment où il cesse de fonctionner.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDownload'
+              example:
+                download_url: >-
+                  https://storage.googleapis.com/example-bucket/8e0a2c4e-6b8d-4f0a-a2c4-6e8a0c2e4b73.pdf?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Date=20261210T150000Z&X-Goog-Expires=300&X-Goog-Signature=invented
+                expires_timestamp_milli: 1796915100000
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty (checked before the access token).
+            - The payment's id is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide (vérifié avant le jeton d'accès).\n- L'id du paiement est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field org_id cannot be empty
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenBilling'
+        '404':
+          description: |
+            Not found:
+            - The id isn't one of your organization's entries.
+            - The entry isn't a bank transfer or a cheque.
+            - The payment has no proof: none was received, or the payment was cancelled.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- L'id n'est pas celui d'une écriture de votre organisation.\n- L'écriture n'est ni un virement bancaire ni un chèque.\n- Le paiement n'a pas de preuve\_: aucune n'a été reçue, ou le paiement a été annulé.\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: >
+            The proof isn't ready:
+
+            - The payment notice's PDF or the cheque's photo isn't stored yet, or is still being
+            checked. Try again later: it usually takes a few moments, but a proof that can't be made
+            keeps answering 409.
+
+            Body: plain text.
+          x-description-fr: "La preuve n'est pas prête\_:\n- Le PDF de l'avis de paiement ou la photo du chèque n'est pas encore enregistré, ou est encore en cours de vérification. Réessayez plus tard\_: c'est d'habitude l'affaire de quelques instants, mais une preuve qui ne peut pas être faite continue de répondre 409.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: not ready
+        '500':
+          description: >
+            Server error:
+
+            - Try again later.
+
+            - The proof's file was refused by its check (antivirus) or is lost: every try answers
+            500.
+
+            Body: empty.
+          x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\n- Le fichier de la preuve a été refusé par sa vérification (antivirus) ou est perdu\_: chaque essai répond 500.\nCorps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            billing:{org_id}:r: Read the organization's billing.
+            billing:{org_id}:rw: >-
+              Read and change the organization's billing. Same as billing:{org_id}:r on these
+              routes.
+          x-scopes-fr:
+            billing:{org_id}:r: Lire la facturation de l'organisation.
+            billing:{org_id}:rw: >-
+              Lire et modifier la facturation de l'organisation. Comme billing:{org_id}:r sur ces
+              routes.
+  parameters:
+    CustomerOrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+        minLength: 1
+    AsOfTimestampMilli:
+      name: as_of_timestamp_milli
+      in: query
+      required: false
+      description: >-
+        The moment to show the account at, in milliseconds since 1970-01-01 UTC. Only the entries
+        recorded up to it count. Left out or 0, now. A future moment is accepted, but it foresees
+        nothing; the balance is today's (no entry is recorded ahead), and overdue_cents counts every
+        invoice due before that moment that the entries recorded so far haven't paid, as if nothing
+        more were paid by then.
+      x-description-fr: >-
+        Le moment où montrer le compte, en millisecondes depuis le 1970-01-01 UTC. Seules les
+        écritures enregistrées jusqu'à ce moment comptent. Absent ou 0, maintenant. Un moment futur
+        est accepté, mais il ne prévoit rien ; le solde est celui d'aujourd'hui (aucune écriture
+        n'est enregistrée d'avance), et overdue_cents compte toute facture échue avant ce moment que
+        les écritures déjà enregistrées n'ont pas payée, comme si rien d'autre n'était payé d'ici
+        là.
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+    PaymentEntryID:
+      name: id
+      in: path
+      required: true
+      description: The payment's id, as id of its entry in the entry list (not the proof's id).
+      x-description-fr: >-
+        L'id du paiement, comme id de son écriture dans la liste des écritures (pas l'id de la
+        preuve).
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenBilling:
+      description: |
+        Refused:
+        - The token can't read this organization's billing (it lacks billing:{org_id}:r).
+        Body: plain text, which doesn't name the missing scope.
+      x-description-fr: "Refusé\_:\n- Le jeton ne peut pas lire la facturation de cette organisation (il n'a pas billing:{org_id}:r).\nCorps\_: texte brut, qui ne nomme pas la portée manquante.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+  schemas:
+    CustomerKind:
+      type: string
+      description: >
+        What the entry is. Positive amounts add to what your organization owes, negative ones pay or
+        credit it:
+
+        - INVOICE: an invoice issued to your organization (positive).
+
+        - REFUND: money UBIK returned to your organization out of its credit (positive).
+
+        - CARD_PAYMENT: a card payment (negative).
+
+        - TRANSFER: a bank transfer UBIK received (negative).
+
+        - CHEQUE: a cheque UBIK received (negative).
+
+        - CREDIT: a credit UBIK granted (negative).
+
+        - PAYMENT_CANCELLATION: cancels a TRANSFER or a CHEQUE (positive, its amount): what the
+        payment paid is owed again.
+
+        - CREDIT_CANCELLATION: cancels a CREDIT (positive, its amount): what the credit paid is owed
+        again.
+
+        - LEGACY_MIGRATION_CREDIT: the credit of your organization's account on UBIK's former
+        platform, moved to your organization (negative).
+
+        - LEGACY_MIGRATION_DEBIT: what your organization's account on UBIK's former platform owed,
+        moved to your organization (positive). It has no due date of its own and never counts as
+        overdue.
+
+        - DEPOSIT: the card payment of an equipment order, which pays that order's invoice only
+        (negative).
+
+        - CREDIT_NOTE: a credit note correcting one of your organization's invoices (negative).
+
+        Other values can appear.
+      x-description-fr: "Ce qu'est l'écriture. Les montants positifs s'ajoutent à ce que doit votre organisation, les négatifs la paient ou la créditent\_:\n- INVOICE\_: une facture émise à votre organisation (positif).\n- REFUND\_: de l'argent qu'UBIK a remis à votre organisation à même son crédit (positif).\n- CARD_PAYMENT\_: un paiement par carte (négatif).\n- TRANSFER\_: un virement bancaire reçu par UBIK (négatif).\n- CHEQUE\_: un chèque reçu par UBIK (négatif).\n- CREDIT\_: un crédit accordé par UBIK (négatif).\n- PAYMENT_CANCELLATION\_: annule un TRANSFER ou un CHEQUE (positif, son montant)\_: ce que le paiement a payé est dû de nouveau.\n- CREDIT_CANCELLATION\_: annule un CREDIT (positif, son montant)\_: ce que le crédit a payé est dû de nouveau.\n- LEGACY_MIGRATION_CREDIT\_: le crédit du compte de votre organisation sur l'ancienne plateforme d'UBIK, transféré à votre organisation (négatif).\n- LEGACY_MIGRATION_DEBIT\_: ce que devait le compte de votre organisation sur l'ancienne plateforme d'UBIK, transféré à votre organisation (positif). Il n'a pas d'échéance à lui et n'est jamais compté en retard.\n- DEPOSIT\_: le paiement par carte d'une commande d'équipement, qui paie seulement la facture de cette commande (négatif).\n- CREDIT_NOTE\_: une note de crédit qui corrige une facture de votre organisation (négatif).\nD'autres valeurs peuvent apparaître.\n"
+      enum:
+        - INVOICE
+        - REFUND
+        - CARD_PAYMENT
+        - TRANSFER
+        - CHEQUE
+        - CREDIT
+        - PAYMENT_CANCELLATION
+        - CREDIT_CANCELLATION
+        - LEGACY_MIGRATION_CREDIT
+        - LEGACY_MIGRATION_DEBIT
+        - DEPOSIT
+        - CREDIT_NOTE
+    InvoiceKind:
+      type: string
+      description: |
+        On an INVOICE, what it bills; empty on every other entry:
+        - MONTHLY: a monthly invoice.
+        - EQUIPMENT: the invoice of an equipment order.
+      x-description-fr: "Sur une INVOICE, ce qu'elle facture ; vide sur toute autre écriture\_:\n- MONTHLY\_: une facture mensuelle.\n- EQUIPMENT\_: la facture d'une commande d'équipement.\n"
+      enum:
+        - ''
+        - MONTHLY
+        - EQUIPMENT
+    CustomerLineType:
+      type: string
+      description: >
+        On a TRANSFER or a CHEQUE, how the money reached UBIK's bank account; empty on every other
+        entry, and on a payment UBIK recorded without its bank line:
+
+        - INTERAC: an Interac e-Transfer.
+
+        - MOBILE_CHEQUE_DEPOSIT: a cheque UBIK deposited.
+
+        - CARD_PAYOUT: a deposit from UBIK's card processor.
+
+        - OTHER: any other deposit (a wire transfer, for example).
+
+        It stays set on a cancelled payment. Other values can appear.
+      x-description-fr: "Sur un TRANSFER ou un CHEQUE, comment l'argent est arrivé dans le compte bancaire d'UBIK ; vide sur toute autre écriture, et sur un paiement qu'UBIK a enregistré sans sa ligne bancaire\_:\n- INTERAC\_: un virement Interac.\n- MOBILE_CHEQUE_DEPOSIT\_: un chèque déposé par UBIK.\n- CARD_PAYOUT\_: un dépôt du processeur de cartes d'UBIK.\n- OTHER\_: tout autre dépôt (un virement électronique, par exemple).\nIl reste rempli sur un paiement annulé. D'autres valeurs peuvent apparaître.\n"
+      enum:
+        - ''
+        - INTERAC
+        - MOBILE_CHEQUE_DEPOSIT
+        - CARD_PAYOUT
+        - OTHER
+    CustomerOperator:
+      type: string
+      description: |
+        The comparison. On id, kind and invoice_id, values compare as text:
+        - =: equal to one of the values.
+        - !=: different from every value.
+        - ">", ">=", "<", "<=": greater than, at least, less than, at most one of the values.
+      x-description-fr: "La comparaison. Sur id, kind et invoice_id, les valeurs se comparent comme du texte\_:\n- =\_: égal à une des valeurs.\n- !=\_: différent de chaque valeur.\n- \">\", \">=\", \"<\", \"<=\"\_: plus grand que, au moins, plus petit que, au plus une des valeurs.\n"
+      enum:
+        - '='
+        - '!='
+        - '>'
+        - '>='
+        - <
+        - <=
+    Language:
+      type: string
+      description: 'A language: fr (French) or en (English).'
+      x-description-fr: "Une langue\_: fr (français) ou en (anglais)."
+      enum:
+        - fr
+        - en
+    ReceiptStatus:
+      type: string
+      description: >
+        Whether the receipt's PDF in the language asked is ready:
+
+        - DONE: ready; Receipt PDF link gives it, with the entry's id (for some older card receipts,
+        see the receipt's id).
+
+        - PROCESSING: still being made; Receipt PDF link answers 409 until it is ready.
+      x-description-fr: "Si le PDF du reçu dans la langue demandée est prêt\_:\n- DONE\_: prêt ; Lien du PDF d'un reçu le donne, avec l'id de l'écriture (pour certains anciens reçus de paiement par carte, voir l'id du reçu).\n- PROCESSING\_: encore en préparation ; Lien du PDF d'un reçu répond 409 jusqu'à ce qu'il soit prêt.\n"
+      enum:
+        - DONE
+        - PROCESSING
+    ProofKind:
+      type: string
+      description: >
+        What the proof is:
+
+        - PAYMENT_NOTICE: the payment notice UBIK received for the payment (the email announcing
+        it), as a PDF.
+
+        - CHEQUE: the photo of the cheque, as a JPEG image.
+      x-description-fr: "Ce qu'est la preuve\_:\n- PAYMENT_NOTICE\_: l'avis de paiement qu'UBIK a reçu pour le paiement (le courriel qui l'annonce), en PDF.\n- CHEQUE\_: la photo du chèque, en image JPEG.\n"
+      enum:
+        - PAYMENT_NOTICE
+        - CHEQUE
+    ProofStatus:
+      type: string
+      description: >
+        Whether the proof's file is stored:
+
+        - DONE: stored; Payment proof link gives it. It answers 409 while the file is still being
+        checked, and 500 for good if the check refused the file.
+
+        - PROCESSING: not stored yet; Payment proof link answers 409 until it is. A proof that can't
+        be made stays PROCESSING.
+      x-description-fr: "Si le fichier de la preuve est enregistré\_:\n- DONE\_: enregistré ; Lien de la preuve d'un paiement le donne. Elle répond 409 tant que le fichier est en cours de vérification, et 500 pour de bon si la vérification a refusé le fichier.\n- PROCESSING\_: pas encore enregistré ; Lien de la preuve d'un paiement répond 409 jusqu'à ce qu'il le soit. Une preuve qui ne peut pas être faite reste PROCESSING.\n"
+      enum:
+        - DONE
+        - PROCESSING
+    CustomerAccountResponse:
+      type: object
+      description: Your organization's account at a moment.
+      x-description-fr: Le compte de votre organisation à un moment.
+      additionalProperties: false
+      required:
+        - org_id
+        - currency
+        - as_of_timestamp_milli
+        - balance_cents
+        - overdue_cents
+        - legacy_account_migration
+      properties:
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        currency:
+          type: string
+          description: >-
+            The account's currency, as its three-letter code (CAD); empty while your organization
+            has no entries.
+          x-description-fr: >-
+            La devise du compte, en code à trois lettres (CAD) ; vide tant que votre organisation
+            n'a pas d'écritures.
+        as_of_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            The moment the account is shown at, in milliseconds since 1970-01-01 UTC; now when you
+            asked for none.
+          x-description-fr: >-
+            Le moment où le compte est montré, en millisecondes depuis le 1970-01-01 UTC ;
+            maintenant si vous n'en avez demandé aucun.
+        balance_cents:
+          type: integer
+          format: int64
+          description: >-
+            The balance at that moment, in cents, the sum of the amounts of every entry recorded up
+            to it (created_timestamp_milli). Positive, your organization owes it; negative, it has
+            that much credit; 0 also before its first entry.
+          x-description-fr: >-
+            Le solde à ce moment, en cents, la somme des montants de toutes les écritures
+            enregistrées jusqu'à ce moment (created_timestamp_milli). Positif, votre organisation le
+            doit ; négatif, elle a ce crédit ; 0 aussi avant sa première écriture.
+        overdue_cents:
+          type: integer
+          format: int64
+          description: >-
+            The part of balance_cents on invoices past their due date at that moment and not yet
+            paid by then (payments, credits and credit notes recorded by then count), in cents.
+            Never negative, never more than balance_cents.
+          x-description-fr: >-
+            La partie de balance_cents sur des factures échues à ce moment et pas encore payées
+            alors (les paiements, crédits et notes de crédit enregistrés d'ici là comptent), en
+            cents. Jamais négative, jamais plus que balance_cents.
+        legacy_account_migration:
+          nullable: true
+          description: >-
+            The account of UBIK's former platform that moved to your organization, whatever the
+            moment asked, also when it had no balance to move; null when none did.
+          x-description-fr: >-
+            Le compte de l'ancienne plateforme d'UBIK transféré à votre organisation, quel que soit
+            le moment demandé, aussi quand il n'avait aucun solde à transférer ; null s'il n'y en a
+            pas.
+          allOf:
+            - $ref: '#/components/schemas/CustomerLegacyAccountMigration'
+    CustomerLegacyAccountMigration:
+      type: object
+      description: An account of UBIK's former platform moved to your organization.
+      x-description-fr: Un compte de l'ancienne plateforme d'UBIK transféré à votre organisation.
+      additionalProperties: false
+      required:
+        - legacy_account_id
+        - org_id
+        - migrated_timestamp_milli
+      properties:
+        legacy_account_id:
+          type: string
+          description: >-
+            The former platform's account number (V and 9 digits). When it had a balance to move, it
+            is the reference of the LEGACY_MIGRATION_CREDIT or LEGACY_MIGRATION_DEBIT entry that
+            moved it; an account with nothing to move has no such entry.
+          x-description-fr: >-
+            Le numéro du compte sur l'ancienne plateforme (V et 9 chiffres). Quand il avait un solde
+            à transférer, c'est la référence de l'écriture LEGACY_MIGRATION_CREDIT ou
+            LEGACY_MIGRATION_DEBIT qui l'a transféré ; un compte sans rien à transférer n'a pas
+            cette écriture.
+        org_id:
+          type: string
+          description: The organization it moved to, yours.
+          x-description-fr: L'organisation où il a été transféré, la vôtre.
+        migrated_timestamp_milli:
+          type: integer
+          format: int64
+          description: When it moved, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment du transfert, en millisecondes depuis le 1970-01-01 UTC.
+    CustomerListEntriesRequest:
+      type: object
+      description: Your organization, the language of the receipts, and the page of entries to list.
+      x-description-fr: Votre organisation, la langue des reçus, et la page d'écritures à lister.
+      additionalProperties: false
+      required:
+        - org_id
+        - language
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        language:
+          $ref: '#/components/schemas/Language'
+        list_query:
+          type: object
+          description: Which entries, in which order, and which page.
+          x-description-fr: Quelles écritures, dans quel ordre, et quelle page.
+          additionalProperties: false
+          required:
+            - limit
+          properties:
+            filter:
+              type: object
+              description: The conditions an entry must meet; none lists every entry.
+              x-description-fr: >-
+                Les conditions qu'une écriture doit remplir ; sans condition, toutes les écritures
+                sont listées.
+              additionalProperties: false
+              properties:
+                operation_list:
+                  type: array
+                  description: The conditions, all of which must be met.
+                  x-description-fr: Les conditions, qui doivent toutes être remplies.
+                  items:
+                    type: object
+                    description: One condition.
+                    x-description-fr: Une condition.
+                    additionalProperties: false
+                    required:
+                      - field_name
+                      - operator
+                      - values
+                    properties:
+                      field_name:
+                        type: string
+                        description: >-
+                          The entry's field. occurred_timestamp_milli, created_timestamp_milli and
+                          amount_cents take whole numbers.
+                        x-description-fr: >-
+                          Le champ de l'écriture. occurred_timestamp_milli, created_timestamp_milli
+                          et amount_cents prennent des nombres entiers.
+                        enum:
+                          - id
+                          - kind
+                          - invoice_id
+                          - occurred_timestamp_milli
+                          - created_timestamp_milli
+                          - amount_cents
+                      operator:
+                        $ref: '#/components/schemas/CustomerOperator'
+                      values:
+                        type: array
+                        description: >-
+                          The values, written as strings, at least one. With != an entry must differ
+                          from every value; with any other operator, it must meet the condition with
+                          at least one value.
+                        x-description-fr: >-
+                          Les valeurs, écrites comme des chaînes, au moins une. Avec != une écriture
+                          doit être différente de chaque valeur ; avec tout autre opérateur, elle
+                          doit remplir la condition avec au moins une valeur.
+                        minItems: 1
+                        items:
+                          type: string
+            sort:
+              type: object
+              description: The order of the list.
+              x-description-fr: L'ordre de la liste.
+              additionalProperties: false
+              properties:
+                field_name:
+                  type: string
+                  description: >-
+                    The field to sort on; empty sorts on occurred_timestamp_milli. Entries with the
+                    same value come in id order.
+                  x-description-fr: >-
+                    Le champ selon lequel trier ; vide trie selon occurred_timestamp_milli. Les
+                    écritures de même valeur viennent dans l'ordre de leur id.
+                  enum:
+                    - ''
+                    - id
+                    - kind
+                    - invoice_id
+                    - occurred_timestamp_milli
+                    - created_timestamp_milli
+                    - amount_cents
+                is_ascending:
+                  type: boolean
+                  description: true for ascending, false or left out for descending (the latest first).
+                  x-description-fr: >-
+                    true pour l'ordre croissant, false ou absent pour l'ordre décroissant (la plus
+                    récente en premier).
+            limit:
+              type: object
+              description: The page.
+              x-description-fr: La page.
+              additionalProperties: false
+              required:
+                - nb_per_page
+                - page
+              properties:
+                nb_per_page:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: How many entries per page, 1 to 100.
+                  x-description-fr: Le nombre d'écritures par page, de 1 à 100.
+                page:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                  description: The page, from 1.
+                  x-description-fr: La page, à partir de 1.
+    CustomerListEntriesResponse:
+      type: object
+      description: One page of entries.
+      x-description-fr: Une page d'écritures.
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The page's entries; empty when none.
+          x-description-fr: Les écritures de la page ; vide s'il n'y en a pas.
+          items:
+            $ref: '#/components/schemas/EntryResponse'
+        total:
+          type: integer
+          description: How many entries match, over every page.
+          x-description-fr: Le nombre d'écritures correspondantes, toutes pages comprises.
+    EntryResponse:
+      type: object
+      description: >-
+        An entry of your organization's account. Every field is always there; those that don't apply
+        to the entry's kind are empty or null.
+      x-description-fr: >-
+        Une écriture du compte de votre organisation. Chaque champ est toujours là ; ceux qui ne
+        s'appliquent pas au type d'écriture sont vides ou null.
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - occurred_timestamp_milli
+        - created_timestamp_milli
+        - amount_cents
+        - balance_after_cents
+        - invoice_id
+        - invoice_number
+        - invoice_kind
+        - credit_note_id
+        - credit_note_number
+        - charge_id
+        - card_brand
+        - card_last4
+        - reference
+        - cancelled_entry_id
+        - receipt
+        - proof
+        - line_type
+        - cancellation
+        - cancelled_entry
+      properties:
+        id:
+          type: string
+          description: >-
+            The entry's id. For a TRANSFER or a CHEQUE, it is the payment's id that Payment proof
+            link takes; for a payment with a receipt, the one Receipt PDF link takes (except for
+            some older card receipts, see the receipt's id).
+          x-description-fr: >-
+            L'id de l'écriture. Pour un TRANSFER ou un CHEQUE, c'est l'id du paiement que prend Lien
+            de la preuve d'un paiement ; pour un paiement avec un reçu, celui que prend Lien du PDF
+            d'un reçu (sauf pour certains anciens reçus de paiement par carte, voir l'id du reçu).
+        kind:
+          $ref: '#/components/schemas/CustomerKind'
+        occurred_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When it happened, in milliseconds since 1970-01-01 UTC. An invoice's or a credit note's
+            issue, a card payment's charge, the day a bank transfer or a cheque reached UBIK's bank
+            account, or when UBIK recorded the other entries.
+          x-description-fr: >-
+            Le moment où elle a eu lieu, en millisecondes depuis le 1970-01-01 UTC. L'émission d'une
+            facture ou d'une note de crédit, le prélèvement d'un paiement par carte, le jour où un
+            virement bancaire ou un chèque est arrivé dans le compte bancaire d'UBIK, ou le moment
+            où UBIK a enregistré les autres écritures.
+        created_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the entry was recorded on the account, in milliseconds since 1970-01-01 UTC. It
+            decides which entries count in the balance at a moment; it can be later than
+            occurred_timestamp_milli.
+          x-description-fr: >-
+            Le moment où l'écriture a été enregistrée au compte, en millisecondes depuis le
+            1970-01-01 UTC. C'est lui qui décide quelles écritures comptent dans le solde à un
+            moment ; il peut être plus tard que occurred_timestamp_milli.
+        amount_cents:
+          type: integer
+          format: int64
+          description: >-
+            The amount, in cents. Positive, it adds to what your organization owes; negative, it
+            pays or credits it.
+          x-description-fr: >-
+            Le montant, en cents. Positif, il s'ajoute à ce que doit votre organisation ; négatif,
+            il la paie ou la crédite.
+        balance_after_cents:
+          type: integer
+          format: int64
+          description: The account's balance just after this entry, in cents.
+          x-description-fr: Le solde du compte juste après cette écriture, en cents.
+        invoice_id:
+          type: string
+          description: >-
+            On an INVOICE, the invoice's id; on a CREDIT_NOTE, the id of the invoice it corrects,
+            which can be an invoice of the account of UBIK's former platform that moved to your
+            organization. Empty otherwise.
+          x-description-fr: >-
+            Sur une INVOICE, l'id de la facture ; sur une CREDIT_NOTE, l'id de la facture qu'elle
+            corrige, qui peut être une facture du compte de l'ancienne plateforme d'UBIK transféré à
+            votre organisation. Vide sinon.
+        invoice_number:
+          type: string
+          description: >-
+            On an INVOICE, its number; on a CREDIT_NOTE, the number of the invoice it corrects.
+            Empty otherwise.
+          x-description-fr: >-
+            Sur une INVOICE, son numéro ; sur une CREDIT_NOTE, le numéro de la facture qu'elle
+            corrige. Vide sinon.
+        invoice_kind:
+          $ref: '#/components/schemas/InvoiceKind'
+        credit_note_id:
+          type: string
+          description: On a CREDIT_NOTE, the credit note's id, to get its PDF with invoice_id. Empty otherwise.
+          x-description-fr: >-
+            Sur une CREDIT_NOTE, l'id de la note de crédit, pour obtenir son PDF avec invoice_id.
+            Vide sinon.
+        credit_note_number:
+          type: string
+          description: On a CREDIT_NOTE, the credit note's number. Empty otherwise.
+          x-description-fr: Sur une CREDIT_NOTE, le numéro de la note de crédit. Vide sinon.
+        charge_id:
+          type: string
+          description: >-
+            On a CARD_PAYMENT or a DEPOSIT, the card charge's id, as charge_id in the receipt list.
+            Empty otherwise, and on a card payment made on UBIK's former platform.
+          x-description-fr: >-
+            Sur un CARD_PAYMENT ou un DEPOSIT, l'id du prélèvement par carte, comme charge_id dans
+            la liste des reçus. Vide sinon, et sur un paiement par carte fait sur l'ancienne
+            plateforme d'UBIK.
+        card_brand:
+          type: string
+          description: >-
+            On a CARD_PAYMENT or a DEPOSIT, the card's brand, in lower case (visa, mastercard,
+            amex); other values can appear. Empty otherwise, or when unknown.
+          x-description-fr: >-
+            Sur un CARD_PAYMENT ou un DEPOSIT, la marque de la carte, en minuscules (visa,
+            mastercard, amex) ; d'autres valeurs peuvent apparaître. Vide sinon, ou si elle est
+            inconnue.
+        card_last4:
+          type: string
+          description: >-
+            On a CARD_PAYMENT or a DEPOSIT, the card's last 4 digits. Empty otherwise, or when
+            unknown.
+          x-description-fr: >-
+            Sur un CARD_PAYMENT ou un DEPOSIT, les 4 derniers chiffres de la carte. Vide sinon, ou
+            s'ils sont inconnus.
+        reference:
+          type: string
+          description: >-
+            What identifies the entry outside the account. On an INVOICE, the invoice's number; on a
+            CREDIT_NOTE, the credit note's number; on a CARD_PAYMENT or a DEPOSIT, the card
+            processor's reference of the charge; on a TRANSFER or a CHEQUE, the payment's reference
+            as UBIK recorded it (the payment notice's reference, such as an Interac reference, the
+            cheque's number, the bank's description of the deposit, or a text UBIK's team entered),
+            empty only if the bank gave the deposit no description; on a LEGACY_MIGRATION_CREDIT or
+            a LEGACY_MIGRATION_DEBIT, the account number on UBIK's former platform. Empty on the
+            other kinds.
+          x-description-fr: >-
+            Ce qui désigne l'écriture hors du compte. Sur une INVOICE, le numéro de la facture ; sur
+            une CREDIT_NOTE, le numéro de la note de crédit ; sur un CARD_PAYMENT ou un DEPOSIT, la
+            référence du prélèvement chez le processeur de cartes ; sur un TRANSFER ou un CHEQUE, la
+            référence du paiement telle qu'UBIK l'a enregistrée (la référence de l'avis de paiement,
+            comme une référence Interac, le numéro du chèque, la description du dépôt par la banque,
+            ou un texte saisi par l'équipe d'UBIK), vide seulement si la banque n'a donné aucune
+            description au dépôt ; sur une LEGACY_MIGRATION_CREDIT ou une LEGACY_MIGRATION_DEBIT, le
+            numéro du compte sur l'ancienne plateforme d'UBIK. Vide sur les autres types d'écriture.
+        cancelled_entry_id:
+          type: string
+          description: >-
+            On a PAYMENT_CANCELLATION, the id of the TRANSFER or CHEQUE it cancels; on a
+            CREDIT_CANCELLATION, the id of the CREDIT it cancels. Empty otherwise.
+          x-description-fr: >-
+            Sur une PAYMENT_CANCELLATION, l'id du TRANSFER ou du CHEQUE qu'elle annule ; sur une
+            CREDIT_CANCELLATION, l'id du CREDIT qu'elle annule. Vide sinon.
+        receipt:
+          nullable: true
+          description: >-
+            On a CARD_PAYMENT, a DEPOSIT, a TRANSFER or a CHEQUE, its receipt; null on the other
+            kinds and on a payment without a receipt.
+          x-description-fr: >-
+            Sur un CARD_PAYMENT, un DEPOSIT, un TRANSFER ou un CHEQUE, son reçu ; null sur les
+            autres types d'écriture et sur un paiement sans reçu.
+          allOf:
+            - $ref: '#/components/schemas/PaymentReceipt'
+        proof:
+          nullable: true
+          description: >-
+            On a TRANSFER or a CHEQUE, its proof (Payment proof link); null on the other kinds, on a
+            payment UBIK has no proof for, and on a cancelled payment.
+          x-description-fr: >-
+            Sur un TRANSFER ou un CHEQUE, sa preuve (Lien de la preuve d'un paiement) ; null sur les
+            autres types d'écriture, sur un paiement dont UBIK n'a pas de preuve, et sur un paiement
+            annulé.
+          allOf:
+            - $ref: '#/components/schemas/PaymentProof'
+        line_type:
+          $ref: '#/components/schemas/CustomerLineType'
+        cancellation:
+          nullable: true
+          description: >-
+            On a TRANSFER, a CHEQUE or a CREDIT that was cancelled, its cancellation, whatever page
+            it is on; null otherwise.
+          x-description-fr: >-
+            Sur un TRANSFER, un CHEQUE ou un CREDIT qui a été annulé, son annulation, quelle que
+            soit sa page ; null sinon.
+          allOf:
+            - $ref: '#/components/schemas/PaymentCancellation'
+        cancelled_entry:
+          nullable: true
+          description: >-
+            On a PAYMENT_CANCELLATION or a CREDIT_CANCELLATION, the entry it cancels, whatever page
+            it is on; null otherwise.
+          x-description-fr: >-
+            Sur une PAYMENT_CANCELLATION ou une CREDIT_CANCELLATION, l'écriture qu'elle annule,
+            quelle que soit sa page ; null sinon.
+          allOf:
+            - $ref: '#/components/schemas/CancelledEntry'
+    PaymentReceipt:
+      type: object
+      description: A payment's receipt.
+      x-description-fr: Le reçu d'un paiement.
+      additionalProperties: false
+      required:
+        - id
+        - status
+        - cancelled_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: >-
+            The receipt's number, as receipt_number in the receipt list. Get its PDF with Receipt
+            PDF link and the entry's id. Some older card receipts don't carry the payment's id yet
+            (their entry_id is empty in the receipt list); Receipt PDF link answers 404 for the
+            entry's id, and their PDF can't be downloaded with this API until UBIK fills it in.
+          x-description-fr: >-
+            Le numéro du reçu, comme receipt_number dans la liste des reçus. Obtenez son PDF avec
+            Lien du PDF d'un reçu et l'id de l'écriture. Certains anciens reçus de paiement par
+            carte ne portent pas encore l'id du paiement (leur entry_id est vide dans la liste des
+            reçus) ; Lien du PDF d'un reçu répond 404 pour l'id de l'écriture, et leur PDF ne peut
+            pas être téléchargé avec cette API tant qu'UBIK ne l'a pas rempli.
+        status:
+          $ref: '#/components/schemas/ReceiptStatus'
+        cancelled_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the receipt was cancelled, in milliseconds since 1970-01-01 UTC; 0 when it isn't
+            cancelled.
+          x-description-fr: >-
+            Le moment où le reçu a été annulé, en millisecondes depuis le 1970-01-01 UTC ; 0 s'il
+            n'est pas annulé.
+    PaymentProof:
+      type: object
+      description: The proof of a bank transfer or a cheque.
+      x-description-fr: La preuve d'un virement bancaire ou d'un chèque.
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - status
+      properties:
+        id:
+          type: string
+          description: >-
+            The proof's own id (the payment notice's or the cheque's). Payment proof link takes the
+            entry's id, not this one.
+          x-description-fr: >-
+            L'id propre de la preuve (celui de l'avis de paiement ou du chèque). Lien de la preuve
+            d'un paiement prend l'id de l'écriture, pas celui-ci.
+        kind:
+          $ref: '#/components/schemas/ProofKind'
+        status:
+          $ref: '#/components/schemas/ProofStatus'
+    PaymentCancellation:
+      type: object
+      description: The cancellation of a payment or a credit.
+      x-description-fr: L'annulation d'un paiement ou d'un crédit.
+      additionalProperties: false
+      required:
+        - id
+        - created_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The cancellation's entry id.
+          x-description-fr: L'id de l'écriture d'annulation.
+        created_timestamp_milli:
+          type: integer
+          format: int64
+          description: When it was recorded, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où elle a été enregistrée, en millisecondes depuis le 1970-01-01 UTC.
+    CancelledEntry:
+      type: object
+      description: The payment or the credit a cancellation cancels.
+      x-description-fr: Le paiement ou le crédit qu'une annulation annule.
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - created_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The cancelled entry's id.
+          x-description-fr: L'id de l'écriture annulée.
+        kind:
+          $ref: '#/components/schemas/CustomerKind'
+        created_timestamp_milli:
+          type: integer
+          format: int64
+          description: When it was recorded, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où elle a été enregistrée, en millisecondes depuis le 1970-01-01 UTC.
+    DocumentDownload:
+      type: object
+      description: A link to download a file.
+      x-description-fr: Un lien pour télécharger un fichier.
+      additionalProperties: false
+      required:
+        - download_url
+        - expires_timestamp_milli
+      properties:
+        download_url:
+          type: string
+          description: The link. It needs no token; it works only until expires_timestamp_milli.
+          x-description-fr: >-
+            Le lien. Il ne demande pas de jeton ; il ne fonctionne que jusqu'à
+            expires_timestamp_milli.
+        expires_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the link stops working, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où le lien cesse de fonctionner, en millisecondes depuis le 1970-01-01 UTC.

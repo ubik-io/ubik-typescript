@@ -134,7 +134,8 @@ const extension: Extensions.GetExtensionResponse = await ubik.extensions().get(i
 
 Two modules never share a type, even when the shapes are the same today (`Extensions.Holiday`,
 `PhoneNumbers.Holiday`): a change to one API never changes the other's types. The call history
-types are under `Cdrs`, the webhook types under `Webhooks`.
+types are under `Cdrs`, the webhook types under `Webhooks`, the billing types under
+`BillingAccount`, `Invoices`, `Payments` and `BillingContacts`.
 
 ## Call history
 
@@ -401,6 +402,44 @@ const pdf = await faxes.downloadPdf(fax.id); // the PDF, from a new link
 (always by `creation_timestamp_milli`), up to 100 per page. Without a lower bound on `creation_timestamp_milli`, the API gives the 31 days
 before the upper bound (or now); a period is at most 93 days. A received fax is listed once fully
 received. The PDF of a sent fax that was deleted is a `UBIKError` with `statusCode` 409.
+
+## Billing
+
+Four modules, one per billing API: `ubik.billingAccount()` (balance, entries, payment proofs),
+`ubik.invoices()` (invoices, credit notes, current period, billing schedule, cost history, rates),
+`ubik.payments()` (payment state, receipts, payment methods) and `ubik.billingContacts()`. Reading
+needs the right "Billing: Read"; replacing the billing contacts needs "Billing: Read / Write".
+Amounts are whole cents (`total_cents`); PDFs and web pages come in `fr` or `en`.
+
+```ts
+const invoices = ubik.invoices();
+
+for await (const invoice of invoices.list({
+  filter: { operation_list: [{ field_name: "status", operator: "!=", values: ["PAID"] }] },
+})) {
+  invoice.status; // e.g. OVERDUE
+  invoice.total_cents - invoice.amount_paid_cents; // what is left to pay, in cents
+}
+
+const link = await invoices.getPdfLink(id, "fr"); // link.download_url, short-lived
+const pdf = await invoices.downloadPdf(id, "fr"); // the PDF, from a new link
+
+// Replaces the WHOLE list: a contact you don't send is removed.
+const saved = await ubik.billingContacts().replace({
+  contact_list: [
+    { email: "accounting@example.com", language: "fr" },
+    { email: "billing@example.com", language: "en" },
+  ],
+});
+```
+
+The lists give up to 100 items per page: invoices the latest issued first, account entries the
+latest first, payment methods newest first, receipts in the order they were made, unless `sort`
+says otherwise. `listEntries` and `listReceipts` take the language first. Every PDF or proof link
+is short-lived: ask for a new one each time; the `download…` methods do. A PDF still being made is
+a `UBIKError` with `statusCode` 409: try again in a few moments. `replace` takes 1 to 10 different
+emails, saves each trimmed and in lowercase, and returns the list as saved; the organization's
+administrators receive an email when it changes.
 
 ## Webhooks
 

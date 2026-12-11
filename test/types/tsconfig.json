@@ -10,5 +10,14 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "files": ["cdr.ts", "extension.ts", "phone-number.ts", "phone.ts", "org.ts", "user.ts", "fax.ts"]
+  "files": [
+    "cdr.ts",
+    "extension.ts",
+    "phone-number.ts",
+    "phone.ts",
+    "org.ts",
+    "user.ts",
+    "fax.ts",
+    "billing.ts"
+  ]
 }
