@@ -57,10 +57,30 @@ const MODULES = [
     types: "src/cdr/types.ts",
     namespace: { file: "src/cdr/cdrs.ts", name: "Cdrs" },
     snapshotHelpers: "src/cdr/snapshots.ts",
-    skip: ["ListCDRRequest", "ListQuery", "Operation", "ListCDRResponse"],
+    // The totals requests are typed by hand without org_id, which the client
+    // sends: their list_query and filters are generated.
+    skip: [
+      "ListCDRRequest",
+      "ListQuery",
+      "Operation",
+      "ListCDRResponse",
+      "TotalsRequest",
+      "OutboundTotalsRequest",
+    ],
     enums: {
       "Operation.field_name": { name: "CDRFieldName", request: true },
       "Operation.operator": { core: "Operator" },
+      // "" is the same as leaving resource_type out.
+      "TotalsRequest.resource_type": { name: "TotalsResourceType", request: true, allow: [""] },
+      "OutboundTotalsRequest.resource_type": {
+        name: "OutboundTotalsResourceType",
+        request: true,
+        allow: [""],
+      },
+      "TotalsOperation.field_name": { name: "TotalsFieldName", request: true },
+      // Not src/list.ts's Operator: the totals filters take only =, >= and <.
+      "TotalsOperation.operator": { name: "TotalsOperator", request: true },
+      "OutboundResourceRef.resource_type": { name: "OutboundResourceType" },
       "CDRItem.direction": { name: "Direction" },
       "CDRDetail.direction": { name: "Direction" },
       "CDRItem.answered_by": { name: "AnsweredBy" },

@@ -182,6 +182,11 @@ export declare namespace Cdrs {
 // as Cdrs.<type>. Do not edit: run `npm run generate`.
 export declare namespace Cdrs {
   export type CDRFieldName = Types.CDRFieldName;
+  export type TotalsResourceType = Types.TotalsResourceType;
+  export type OutboundTotalsResourceType = Types.OutboundTotalsResourceType;
+  export type TotalsFieldName = Types.TotalsFieldName;
+  export type TotalsOperator = Types.TotalsOperator;
+  export type OutboundResourceType = Types.OutboundResourceType;
   export type Direction = Types.Direction;
   export type AnsweredBy = Types.AnsweredBy;
   export type HangupBy = Types.HangupBy;
@@ -192,6 +197,14 @@ export declare namespace Cdrs {
   export type Side = Types.Side;
   export type QualityState = Types.QualityState;
   export type QualityLegSide = Types.QualityLegSide;
+  export type TotalsListQuery = Types.TotalsListQuery;
+  export type TotalsOperation = Types.TotalsOperation;
+  export type TotalsResponse = Types.TotalsResponse;
+  export type TotalRow = Types.TotalRow;
+  export type OutboundTotalsResponse = Types.OutboundTotalsResponse;
+  export type OutboundTotalRow = Types.OutboundTotalRow;
+  export type OutboundResourceRow = Types.OutboundResourceRow;
+  export type OutboundResourceRef = Types.OutboundResourceRef;
   export type CDRItem = Types.CDRItem;
   export type CDRDetail = Types.CDRDetail;
   export type Disposition = Types.Disposition;

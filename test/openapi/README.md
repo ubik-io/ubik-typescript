@@ -21,3 +21,9 @@ this library sends, and every webhook it reads, against them.
 
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
+
+`call-history.yaml` is the developer site's staging copy (<https://staging.ubik.io/developers/openapi/call-history.yaml>),
+with the call totals routes (`/api/v1/cdr/totals`, `/api/v1/cdr/outbound/totals`) and the
+`X-Flatten-Response` header that the published file doesn't have yet. Once the site publishes them,
+re-pin it from <https://ubik.io/developers/openapi/> and review the diff. Until then, the API drift
+workflow fails on it.

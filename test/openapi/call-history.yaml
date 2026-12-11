@@ -36,6 +36,19 @@ paths:
         Listez les CDR de votre organisation sur une période, du plus
         récent au plus ancien, une page à la fois. Utilisez-la pour retrouver
         les appels terminés pendant que votre webhook était désactivé.
+      parameters:
+        - name: X-Flatten-Response
+          in: header
+          required: false
+          description: |
+            true: each CDR's from and to are named by what the CDR keeps
+            (resource_type, resource_id, label_snapshot), without looking
+            them up (faster): no extension, phone, user, ivr or phone_number
+            object, and deleted is always false.
+            Any other value, or absent: they are looked up and described.
+          x-description-fr: "true\_: le from et le to de chaque CDR sont nommés par ce que le\nCDR conserve (resource_type, resource_id, label_snapshot), sans\nles chercher (plus rapide)\_: pas d'objet extension, phone, user,\nivr ni phone_number, et deleted est toujours faux.\nToute autre valeur, ou absent\_: ils sont cherchés et décrits.\n"
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -70,13 +83,13 @@ paths:
                     disposition: LAST_LEG_HUNGUP
                     src: '+15145550100'
                     dst: '+14385550199'
-                    start_timestamp_milli: 1790806478564
-                    end_timestamp_milli: 1790806478777
+                    start_timestamp_milli: 1790892878564
+                    end_timestamp_milli: 1790892878777
                     duration_milli: 213
                     answered: true
-                    answer_timestamp_milli: 1790806478747
+                    answer_timestamp_milli: 1790892878747
                     billable_duration_milli: 30
-                    created_timestamp_milli: 1790806480000
+                    created_timestamp_milli: 1790892880000
                     from:
                       resource_type: PHONE
                       resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -110,7 +123,7 @@ paths:
             - A start_timestamp_milli value isn't a number.
             - The period is longer than 93 days.
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- resource_type vaut PROVIDER.\n- list_query n'a pas de limit.\n- nb_per_page n'est pas entre 1 et 100.\n- page est inférieur à 1.\n- Un filtre utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Une valeur de start_timestamp_milli n'est pas un nombre.\n- La période dépasse 93 jours.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- resource_type vaut PROVIDER.\n- list_query n'a pas de limit.\n- nb_per_page n'est pas entre 1 et 100.\n- page est inférieur à 1.\n- Un filtre utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Une valeur de start_timestamp_milli n'est pas un nombre.\n- La période dépasse 93\_jours.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -152,6 +165,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CDRID'
         - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/FlattenResponse'
       responses:
         '200':
           description: |
@@ -182,13 +196,13 @@ paths:
                 disposition: LAST_LEG_HUNGUP
                 src: '+15145550100'
                 dst: '+14385550199'
-                start_timestamp_milli: 1790806478564
-                end_timestamp_milli: 1790806478777
+                start_timestamp_milli: 1790892878564
+                end_timestamp_milli: 1790892878777
                 duration_milli: 213
                 answered: true
-                answer_timestamp_milli: 1790806478747
+                answer_timestamp_milli: 1790892878747
                 billable_duration_milli: 30
-                created_timestamp_milli: 1790806480000
+                created_timestamp_milli: 1790892880000
                 from:
                   resource_type: PHONE
                   resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -210,13 +224,13 @@ paths:
                 timeline:
                   - id: 459d8eb3-3834-5bfd-bc95-af58fa30e083
                     type: INIT
-                    start_timestamp_milli: 1790806478566
-                    end_timestamp_milli: 1790806478781
+                    start_timestamp_milli: 1790892878566
+                    end_timestamp_milli: 1790892878781
                   - id: 51eb957e-a8b8-5e6d-955d-320d8da8fb45
                     parent_id: 459d8eb3-3834-5bfd-bc95-af58fa30e083
                     type: FROM_SIP_PHONE
-                    start_timestamp_milli: 1790806478569
-                    end_timestamp_milli: 1790806478781
+                    start_timestamp_milli: 1790892878569
+                    end_timestamp_milli: 1790892878781
                     outcome: ANSWERED
                     resource:
                       type: PHONE
@@ -236,7 +250,7 @@ paths:
                         call_recording_settings:
                           incoming_calls_enabled: true
                           outgoing_calls_enabled: true
-                        creation_timestamp_milli: 1790806478573
+                        creation_timestamp_milli: 1790892878573
                         description: Reception
                         external_caller_id:
                           anonymous: false
@@ -276,8 +290,8 @@ paths:
                   - id: 0b95a294-5fa2-55ec-bc65-bf48e3933d79
                     parent_id: 51eb957e-a8b8-5e6d-955d-320d8da8fb45
                     type: ROUTE_PSTN
-                    start_timestamp_milli: 1790806478574
-                    end_timestamp_milli: 1790806478775
+                    start_timestamp_milli: 1790892878574
+                    end_timestamp_milli: 1790892878775
                     outcome: ANSWERED
                     attributes:
                       caller_id:
@@ -294,8 +308,8 @@ paths:
                   - id: 8a09af63-fd20-5bf9-befa-81ea3f2da2be
                     parent_id: 0b95a294-5fa2-55ec-bc65-bf48e3933d79
                     type: ROUTE_PSTN_PROVIDER
-                    start_timestamp_milli: 1790806478574
-                    end_timestamp_milli: 1790806478775
+                    start_timestamp_milli: 1790892878574
+                    end_timestamp_milli: 1790892878775
                     outcome: ANSWERED
                     attributes:
                       caller_id:
@@ -312,8 +326,8 @@ paths:
                   - id: da27d3ac-3db6-554c-8de1-fce7e9e46d81
                     parent_id: 8a09af63-fd20-5bf9-befa-81ea3f2da2be
                     type: TO_SIP_PSTN
-                    start_timestamp_milli: 1790806478574
-                    end_timestamp_milli: 1790806478775
+                    start_timestamp_milli: 1790892878574
+                    end_timestamp_milli: 1790892878775
                     outcome: ANSWERED
                     attributes:
                       caller_id:
@@ -329,11 +343,11 @@ paths:
                   - id: af33a1bc-cbea-59eb-bd3d-6307f76cc71b
                     parent_id: da27d3ac-3db6-554c-8de1-fce7e9e46d81
                     type: SIP_LEG_CALLEE
-                    start_timestamp_milli: 1790806478580
-                    end_timestamp_milli: 1790806478777
+                    start_timestamp_milli: 1790892878580
+                    end_timestamp_milli: 1790892878777
                     outcome: TERMINATED
                     attributes:
-                      answered_at_milli: 1790806478764
+                      answered_at_milli: 1790892878764
                       callee_response: ANSWERED
                       final_state: TERMINATED
                       music_on_hold_id: default
@@ -347,16 +361,16 @@ paths:
                   - id: c6e69a96-b5b6-5060-9b06-e2fc3b202d66
                     parent_id: 51eb957e-a8b8-5e6d-955d-320d8da8fb45
                     type: SIP_LEG_CALLER
-                    start_timestamp_milli: 1790806478747
-                    end_timestamp_milli: 1790806478789
+                    start_timestamp_milli: 1790892878747
+                    end_timestamp_milli: 1790892878789
                     outcome: TERMINATED
                     attributes:
-                      answered_at_milli: 1790806478759
+                      answered_at_milli: 1790892878759
                       final_state: TERMINATED
                       music_on_hold_id: default
                   - id: announcement-0
                     type: ANNOUNCEMENT
-                    start_timestamp_milli: 1790806478747
+                    start_timestamp_milli: 1790892878747
                     resource:
                       type: PHONE
                       id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -375,7 +389,7 @@ paths:
                         call_recording_settings:
                           incoming_calls_enabled: true
                           outgoing_calls_enabled: true
-                        creation_timestamp_milli: 1790806478573
+                        creation_timestamp_milli: 1790892878573
                         description: Reception
                         external_caller_id:
                           anonymous: false
@@ -400,7 +414,7 @@ paths:
                       audio_file_id: 75f18c97-6e31-5c3a-bbbd-4adcce828061
                   - id: recording-start-f0e02be9-ea12-528c-a1a6-8beb4b084a50
                     type: RECORDING_START
-                    start_timestamp_milli: 1790806478747
+                    start_timestamp_milli: 1790892878747
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -419,7 +433,7 @@ paths:
                           call_recording_settings:
                             incoming_calls_enabled: true
                             outgoing_calls_enabled: true
-                          creation_timestamp_milli: 1790806478573
+                          creation_timestamp_milli: 1790892878573
                           description: Reception
                           external_caller_id:
                             anonymous: false
@@ -445,7 +459,7 @@ paths:
                       recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
                   - id: recording-stop-f0e02be9-ea12-528c-a1a6-8beb4b084a50
                     type: RECORDING_STOP
-                    start_timestamp_milli: 1790806478760
+                    start_timestamp_milli: 1790892878760
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -464,7 +478,7 @@ paths:
                           call_recording_settings:
                             incoming_calls_enabled: true
                             outgoing_calls_enabled: true
-                          creation_timestamp_milli: 1790806478573
+                          creation_timestamp_milli: 1790892878573
                           description: Reception
                           external_caller_id:
                             anonymous: false
@@ -490,7 +504,7 @@ paths:
                       recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
                   - id: recording-start-03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
                     type: RECORDING_START
-                    start_timestamp_milli: 1790806478765
+                    start_timestamp_milli: 1790892878765
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -509,7 +523,7 @@ paths:
                           call_recording_settings:
                             incoming_calls_enabled: true
                             outgoing_calls_enabled: true
-                          creation_timestamp_milli: 1790806478573
+                          creation_timestamp_milli: 1790892878573
                           description: Reception
                           external_caller_id:
                             anonymous: false
@@ -535,7 +549,7 @@ paths:
                       recording_session_id: 03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
                   - id: recording-stop-03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
                     type: RECORDING_STOP
-                    start_timestamp_milli: 1790806478777
+                    start_timestamp_milli: 1790892878777
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -554,7 +568,7 @@ paths:
                           call_recording_settings:
                             incoming_calls_enabled: true
                             outgoing_calls_enabled: true
-                          creation_timestamp_milli: 1790806478573
+                          creation_timestamp_milli: 1790892878573
                           description: Reception
                           external_caller_id:
                             anonymous: false
@@ -619,11 +633,11 @@ paths:
                       - CALLED
                 quality:
                   available: true
-                  expires_at_milli: 1792102478564
+                  expires_at_milli: 1792188878564
                 recording_session_list:
                   - recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
-                    start_timestamp_milli: 1790806478747
-                    stop_timestamp_milli: 1790806478760
+                    start_timestamp_milli: 1790892878747
+                    stop_timestamp_milli: 1790892878760
                     start_reason: AUTOMATIC
                     stop_reason: ON_DEMAND
                     phone_list:
@@ -671,7 +685,7 @@ paths:
                             call_recording_settings:
                               incoming_calls_enabled: true
                               outgoing_calls_enabled: true
-                            creation_timestamp_milli: 1790806478573
+                            creation_timestamp_milli: 1790892878573
                             description: Reception
                             external_caller_id:
                               anonymous: false
@@ -722,8 +736,8 @@ paths:
                         user: null
                         extension: null
                   - recording_session_id: 03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
-                    start_timestamp_milli: 1790806478765
-                    stop_timestamp_milli: 1790806478777
+                    start_timestamp_milli: 1790892878765
+                    stop_timestamp_milli: 1790892878777
                     start_reason: ON_DEMAND
                     stop_reason: CALL_END
                     phone_list:
@@ -787,7 +801,7 @@ paths:
         your organization's phones had audio in the call; this answer's state
         says whether quality data is there. Then read a leg's graph one page
         at a time with Call quality page.
-      x-description-fr: "Lisez la qualité audio d'un CDR\_: un résumé de chaque jambe des\ntéléphones de votre organisation dans l'appel. Une jambe est la\nconnexion d'un téléphone à l'appel ; la jambe d'un fournisseur n'est\njamais montrée. Les données de qualité sont conservées 15 jours après\nle début de l'appel. Le quality.available du CDR dit seulement que les\ntéléphones de votre organisation ont eu de l'audio pendant l'appel ; le\nstate de cette réponse dit s'il y a des données de qualité. Lisez\nensuite le graphique d'une jambe une page à la fois avec Page de\nqualité d'appel.\n"
+      x-description-fr: "Lisez la qualité audio d'un CDR\_: un résumé de chaque jambe des\ntéléphones de votre organisation dans l'appel. Une jambe est la\nconnexion d'un téléphone à l'appel ; la jambe d'un fournisseur n'est\njamais montrée. Les données de qualité sont conservées 15\_jours après\nle début de l'appel. Le quality.available du CDR dit seulement que les\ntéléphones de votre organisation ont eu de l'audio pendant l'appel ; le\nstate de cette réponse dit s'il y a des données de qualité. Lisez\nensuite le graphique d'une jambe une page à la fois avec Page de\nqualité d'appel.\n"
       parameters:
         - $ref: '#/components/parameters/CDRID'
         - $ref: '#/components/parameters/OrgID'
@@ -817,7 +831,7 @@ paths:
                 $ref: '#/components/schemas/Quality'
               example:
                 state: AVAILABLE
-                expires_at_milli: 1792102478564
+                expires_at_milli: 1792188878564
                 legs:
                   - leg_id: 7035dd80-b22f-5614-a34f-85af081e2bf4
                     side: CALLER
@@ -826,8 +840,8 @@ paths:
                       resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
                     codec_name: opus
                     ptime_milli: 20
-                    start_timestamp_milli: 1790806478747
-                    end_timestamp_milli: 1790806478789
+                    start_timestamp_milli: 1790892878747
+                    end_timestamp_milli: 1790892878789
                     page_count: 1
                     page_duration_sec: 300
                     complete: true
@@ -941,27 +955,27 @@ paths:
                 leg_id: 7035dd80-b22f-5614-a34f-85af081e2bf4
                 page: 0
                 page_count: 1
-                start_timestamp_milli: 1790806478747
-                end_timestamp_milli: 1790806778747
+                start_timestamp_milli: 1790892878747
+                end_timestamp_milli: 1790893178747
                 bucket_milli: 60000
                 buckets:
-                  - start_timestamp_milli: 1790806478747
+                  - start_timestamp_milli: 1790892878747
                     jitter_buffer_milli: 40
                     network_milli: 1.2
                     lost: 0
-                  - start_timestamp_milli: 1790806538747
+                  - start_timestamp_milli: 1790892938747
                     jitter_buffer_milli: null
                     network_milli: null
                     lost: 0
-                  - start_timestamp_milli: 1790806598747
+                  - start_timestamp_milli: 1790892998747
                     jitter_buffer_milli: null
                     network_milli: null
                     lost: 0
-                  - start_timestamp_milli: 1790806658747
+                  - start_timestamp_milli: 1790893058747
                     jitter_buffer_milli: null
                     network_milli: null
                     lost: 0
-                  - start_timestamp_milli: 1790806718747
+                  - start_timestamp_milli: 1790893118747
                     jitter_buffer_milli: null
                     network_milli: null
                     lost: 0
@@ -1000,7 +1014,7 @@ paths:
             more.
 
             Body: plain text.
-          x-description-fr: "Introuvable\_:\n- Le CDR n'existe pas dans cette organisation.\n- L'appel date de plus de 15 jours\_: ses données de qualité ont été supprimées.\n- leg_id n'est pas une jambe des téléphones de votre organisation dans cet appel.\n- La jambe n'a pas de données de qualité pour cette page, par exemple quand page vaut page_count ou plus.\nCorps\_: texte brut.\n"
+          x-description-fr: "Introuvable\_:\n- Le CDR n'existe pas dans cette organisation.\n- L'appel date de plus de 15\_jours\_: ses données de qualité ont été supprimées.\n- leg_id n'est pas une jambe des téléphones de votre organisation dans cet appel.\n- La jambe n'a pas de données de qualité pour cette page, par exemple quand page vaut page_count ou plus.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -1057,6 +1071,18 @@ paths:
           schema:
             type: string
         - $ref: '#/components/parameters/OrgID'
+        - name: X-Flatten-Response
+          in: header
+          required: false
+          description: |
+            true: each channel is as it was during the call, without looking
+            up its phone, user and extension (faster), and auth_user_email is
+            empty.
+            Any other value, or absent: they are looked up and described as
+            they are now, with the user's sign-in email in auth_user_email.
+          x-description-fr: "true\_: chaque canal est tel qu'il était pendant l'appel, sans\nchercher son téléphone, son utilisateur ni son poste (plus\nrapide), et auth_user_email est vide.\nToute autre valeur, ou absent\_: ils sont cherchés et décrits tels\nqu'ils sont maintenant, avec le courriel de connexion de\nl'utilisateur dans auth_user_email.\n"
+          schema:
+            type: string
       responses:
         '200':
           description: The recording.
@@ -1067,8 +1093,8 @@ paths:
                 $ref: '#/components/schemas/Recording'
               example:
                 recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
-                start_timestamp_milli: 1790806478747
-                stop_timestamp_milli: 1790806478760
+                start_timestamp_milli: 1790892878747
+                stop_timestamp_milli: 1790892878760
                 start_reason: AUTOMATIC
                 stop_reason: ON_DEMAND
                 phone_list:
@@ -1116,7 +1142,7 @@ paths:
                         call_recording_settings:
                           incoming_calls_enabled: true
                           outgoing_calls_enabled: true
-                        creation_timestamp_milli: 1790806478573
+                        creation_timestamp_milli: 1790892878573
                         description: Reception
                         external_caller_id:
                           anonymous: false
@@ -1315,6 +1341,427 @@ paths:
           $ref: '#/components/responses/NotProcessed'
         '500':
           $ref: '#/components/responses/ServerError'
+  /api/v1/cdr/totals:
+    post:
+      operationId: GetCDRTotals
+      security:
+        - ubikToken:
+            - cdr:{org_id}:r
+        - ubikToken:
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - admin:{org_id}:r
+        - ubikToken:
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: Get incoming call totals
+      x-summary-fr: Lire les totaux des appels entrants
+      description: |
+        Read the totals of your organization's incoming calls from outside
+        numbers, per half-hour (UTC), over a period of at most 366 days: how
+        many calls, how each one ended, how long callers waited for a person
+        to answer, the calls put on hold, and whether the missed calls were
+        called back. Internal calls are not counted. Ask for every call, or
+        only those of one phone number, extension or user. Add the half-hours
+        up in your own time zone.
+      x-description-fr: "Lisez les totaux des appels entrants de votre organisation venus de\nnuméros externes, par demi-heure (UTC), sur une période d'au plus\n366\_jours\_: le nombre d'appels, la fin de chacun, l'attente des\nappelants avant qu'une personne réponde, les appels mis en attente,\net le rappel des appels manqués. Les appels internes ne sont pas\ncomptés. Demandez tous les appels, ou seulement ceux d'un numéro de\ntéléphone, d'un poste ou d'un utilisateur. Additionnez les\ndemi-heures dans votre propre fuseau horaire.\n"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TotalsRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: start_timestamp_milli
+                      operator: '>='
+                      values:
+                        - '1790827200000'
+                    - field_name: start_timestamp_milli
+                      operator: <
+                      values:
+                        - '1790913600000'
+      responses:
+        '200':
+          description: Totals per half-hour.
+          x-description-fr: Les totaux par demi-heure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotalsResponse'
+              example:
+                wait_band_list_milli:
+                  - 0
+                  - 5000
+                  - 10000
+                  - 15000
+                  - 20000
+                  - 25000
+                  - 30000
+                  - 45000
+                  - 60000
+                  - 90000
+                  - 120000
+                  - 180000
+                  - 300000
+                  - 600000
+                callback_delay_band_list_milli:
+                  - 0
+                  - 900000
+                  - 1800000
+                  - 3600000
+                  - 7200000
+                  - 14400000
+                  - 28800000
+                  - 86400000
+                  - 172800000
+                  - 259200000
+                  - 432000000
+                total_list:
+                  - start_timestamp_milli: 1790863200000
+                    call_count: 6
+                    answered_count: 3
+                    voicemail_count: 1
+                    caller_hangup_count: 2
+                    answered_by_other_count: 0
+                    other_unanswered_count: 0
+                    wait_duration_milli: 47000
+                    wait_count_list:
+                      - 1
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                    hold_call_count: 1
+                    hold_duration_milli: 45000
+                    hold_hangup_count: 0
+                    hold_hangup_wait_count_list:
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                    callback_reached_count: 1
+                    callback_unreached_count: 0
+                    caller_called_again_count: 0
+                    not_called_back_count: 1
+                    hidden_number_count: 1
+                    callback_delay_duration_milli: 2400000
+                    callback_delay_count_list:
+                      - 0
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                  - start_timestamp_milli: 1790865000000
+                    call_count: 2
+                    answered_count: 1
+                    voicemail_count: 0
+                    caller_hangup_count: 1
+                    answered_by_other_count: 0
+                    other_unanswered_count: 0
+                    wait_duration_milli: 8000
+                    wait_count_list:
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                    hold_call_count: 1
+                    hold_duration_milli: 95000
+                    hold_hangup_count: 1
+                    hold_hangup_wait_count_list:
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                    callback_reached_count: 1
+                    callback_unreached_count: 0
+                    caller_called_again_count: 0
+                    not_called_back_count: 0
+                    hidden_number_count: 0
+                    callback_delay_duration_milli: 1200000
+                    callback_delay_count_list:
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON (checked before the access token).
+            - org_id is empty (checked before the access token).
+            - resource_type isn't empty, PHONE_NUMBER, EXTENSION or USER.
+            - A filter doesn't have exactly one value.
+            - A filter isn't resource_id =, start_timestamp_milli >= or start_timestamp_milli <.
+            - A filter is given twice.
+            - A start_timestamp_milli value isn't a whole number.
+            - The start_timestamp_milli >= filter is missing.
+            - The start_timestamp_milli < filter is missing.
+            - The period's start is negative.
+            - The period's end isn't after its start.
+            - The period is longer than 366 days.
+            - resource_type is given without a resource_id filter.
+            - A resource_id filter is given without resource_type.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- resource_type n'est ni vide, ni PHONE_NUMBER, ni EXTENSION, ni USER.\n- Un filtre n'a pas exactement une valeur.\n- Un filtre n'est ni resource_id =, ni start_timestamp_milli >=, ni start_timestamp_milli <.\n- Un filtre est donné deux fois.\n- Une valeur de start_timestamp_milli n'est pas un nombre entier.\n- Le filtre start_timestamp_milli >= est absent.\n- Le filtre start_timestamp_milli < est absent.\n- Le début de la période est négatif.\n- La fin de la période n'est pas après son début.\n- La période dépasse 366\_jours.\n- resource_type est donné sans filtre resource_id.\n- Un filtre resource_id est donné sans resource_type.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/cdr/outbound/totals:
+    post:
+      operationId: GetCDROutboundTotals
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: Get outgoing call totals
+      x-summary-fr: Lire les totaux des appels sortants
+      description: |
+        Read the totals of your organization's calls to outside numbers, per
+        half-hour (UTC), over a period of at most 366 days: how many calls,
+        how many were answered, and how long the answered calls lasted. The
+        same calls are also added up per user and per phone that placed
+        them. Calls to numbers of other organizations on UBIK are counted;
+        internal and emergency calls are not. Ask for every call, or only
+        those one user or one phone placed. Add the half-hours up in your
+        own time zone.
+      x-description-fr: "Lisez les totaux des appels de votre organisation vers des numéros\nexternes, par demi-heure (UTC), sur une période d'au plus 366\_jours\_:\nle nombre d'appels, le nombre d'appels répondus et la durée des\nappels répondus. Les mêmes appels sont aussi additionnés par\nutilisateur et par téléphone qui les a faits. Les appels vers les\nnuméros d'autres organisations sur UBIK sont comptés ; les appels\ninternes et d'urgence ne le sont pas. Demandez tous les appels, ou\nseulement ceux d'un utilisateur ou d'un téléphone. Additionnez les\ndemi-heures dans votre propre fuseau horaire.\n"
+      parameters:
+        - name: X-Flatten-Response
+          in: header
+          required: false
+          description: |
+            true: each user and phone row's resource is named by what the
+            CDRs keep (resource_type, resource_id, label_snapshot), without
+            looking it up (faster): no user or phone object, and deleted is
+            always false.
+            Any other value, or absent: it is looked up and described as it is
+            now.
+          x-description-fr: "true\_: la ressource de chaque ligne d'utilisateur et de téléphone\nest nommée par ce que les CDR conservent (resource_type,\nresource_id, label_snapshot), sans la chercher (plus rapide)\_: pas\nd'objet user ni phone, et deleted est toujours faux.\nToute autre valeur, ou absent\_: elle est cherchée et décrite telle\nqu'elle est maintenant.\n"
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboundTotalsRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              resource_type: USER
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: start_timestamp_milli
+                      operator: '>='
+                      values:
+                        - '1790827200000'
+                    - field_name: start_timestamp_milli
+                      operator: <
+                      values:
+                        - '1790913600000'
+                    - field_name: resource_id
+                      operator: '='
+                      values:
+                        - e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+      responses:
+        '200':
+          description: Totals per half-hour.
+          x-description-fr: Les totaux par demi-heure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboundTotalsResponse'
+              example:
+                billable_band_list_milli:
+                  - 0
+                  - 15000
+                  - 30000
+                  - 45000
+                  - 60000
+                  - 90000
+                  - 120000
+                  - 180000
+                  - 300000
+                  - 600000
+                  - 1200000
+                  - 1800000
+                  - 3600000
+                total_list:
+                  - start_timestamp_milli: 1790863200000
+                    call_count: 3
+                    answered_count: 2
+                    billable_duration_milli: 137000
+                    billable_count_list:
+                      - 0
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                  - start_timestamp_milli: 1790865000000
+                    call_count: 1
+                    answered_count: 1
+                    billable_duration_milli: 150000
+                    billable_count_list:
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 1
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                      - 0
+                user_total_list:
+                  - resource:
+                      resource_type: USER
+                      resource_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      label_snapshot: Julie Gagnon
+                      deleted: false
+                      user:
+                        id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                    call_count: 4
+                    answered_count: 3
+                    billable_duration_milli: 287000
+                phone_total_list:
+                  - resource:
+                      resource_type: PHONE
+                      resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                      label_snapshot: Reception
+                      deleted: false
+                      phone:
+                        id: fd1e353a-83ab-52e5-8859-1de5fecad017
+                        description: Reception
+                        user:
+                          id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                          fullname: Julie Gagnon
+                          picture_url: ''
+                    call_count: 4
+                    answered_count: 3
+                    billable_duration_milli: 287000
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON (checked before the access token).
+            - org_id is empty (checked before the access token).
+            - resource_type isn't empty, USER or PHONE.
+            - A filter doesn't have exactly one value.
+            - A filter isn't resource_id =, start_timestamp_milli >= or start_timestamp_milli <.
+            - A filter is given twice.
+            - A start_timestamp_milli value isn't a whole number.
+            - The start_timestamp_milli >= filter is missing.
+            - The start_timestamp_milli < filter is missing.
+            - The period's start is negative.
+            - The period's end isn't after its start.
+            - The period is longer than 366 days.
+            - resource_type is given without a resource_id filter.
+            - A resource_id filter is given without resource_type.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- resource_type n'est ni vide, ni USER, ni PHONE.\n- Un filtre n'a pas exactement une valeur.\n- Un filtre n'est ni resource_id =, ni start_timestamp_milli >=, ni start_timestamp_milli <.\n- Un filtre est donné deux fois.\n- Une valeur de start_timestamp_milli n'est pas un nombre entier.\n- Le filtre start_timestamp_milli >= est absent.\n- Le filtre start_timestamp_milli < est absent.\n- Le début de la période est négatif.\n- La fin de la période n'est pas après son début.\n- La période dépasse 366\_jours.\n- resource_type est donné sans filtre resource_id.\n- Un filtre resource_id est donné sans resource_type.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
 components:
   securitySchemes:
     ubikToken:
@@ -1358,6 +1805,20 @@ components:
       required: true
       description: Your organization's id.
       x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+    FlattenResponse:
+      name: X-Flatten-Response
+      in: header
+      required: false
+      description: |
+        true: each resource the call involved is named by what the CDR
+        keeps (resource_type, resource_id, label_snapshot), without looking
+        it up (faster): no extension, phone, user, ivr or phone_number
+        object, and deleted is always false. Each recording channel is as it
+        was during the call, and its auth_user_email is empty.
+        Any other value, or absent: it is looked up and described.
+      x-description-fr: "true\_: chaque ressource touchée par l'appel est nommée par ce que le\nCDR conserve (resource_type, resource_id, label_snapshot), sans la\nchercher (plus rapide)\_: pas d'objet extension, phone, user, ivr ni\nphone_number, et deleted est toujours faux. Chaque canal d'un\nenregistrement est tel qu'il était pendant l'appel, et son\nauth_user_email est vide.\nToute autre valeur, ou absent\_: elle est cherchée et décrite.\n"
       schema:
         type: string
   responses:
@@ -1417,7 +1878,7 @@ components:
         - FAILED_TOO_MANY_RETRIES: don't retry.
         - EXPIRED: don't retry.
         Body: plain text, "recording is" then the state.
-      x-description-fr: "L'enregistrement n'a pas de fichier à donner. Que faire, selon l'état\_:\n- RECORDING_COMPLETE\_: réessayez plus tard.\n- IN_PROGRESS\_: réessayez plus tard.\n- FAILED_TOO_MANY_RETRIES\_: ne réessayez pas.\n- EXPIRED\_: ne réessayez pas.\nCorps\_: texte brut, « recording is » suivi de l'état.\n"
+      x-description-fr: "L'enregistrement n'a pas de fichier à donner. Que faire, selon l'état\_:\n- RECORDING_COMPLETE\_: réessayez plus tard.\n- IN_PROGRESS\_: réessayez plus tard.\n- FAILED_TOO_MANY_RETRIES\_: ne réessayez pas.\n- EXPIRED\_: ne réessayez pas.\nCorps\_: texte brut, «\_recording is\_» suivi de l'état.\n"
       content:
         text/plain:
           schema:
@@ -1488,7 +1949,7 @@ components:
           description: |
             The filters. Without a lower bound on start_timestamp_milli: the 31
             days before the upper bound, or before now when there is none.
-          x-description-fr: "Les filtres. Sans borne inférieure sur start_timestamp_milli\_: les 31\njours avant la borne supérieure, ou avant maintenant s'il n'y en a pas.\n"
+          x-description-fr: "Les filtres. Sans borne inférieure sur start_timestamp_milli\_:\nles 31\_jours avant la borne supérieure, ou avant maintenant s'il n'y en a pas.\n"
           properties:
             operation_list:
               type: array
@@ -1556,7 +2017,7 @@ components:
             most 93 days.
 
             - direction: the call's direction.
-          x-description-fr: "- resource_id\_: une ressource de resource_type (pour NUMBER, le numéro). Seulement avec resource_type.\n- start_timestamp_milli\_: le début de l'appel, en millisecondes Unix. La période peut couvrir au plus 93 jours.\n- direction\_: le sens de l'appel.\n"
+          x-description-fr: "- resource_id\_: une ressource de resource_type (pour NUMBER, le numéro). Seulement avec resource_type.\n- start_timestamp_milli\_: le début de l'appel, en millisecondes Unix. La période peut couvrir au plus 93\_jours.\n- direction\_: le sens de l'appel.\n"
         operator:
           type: string
           enum:
@@ -1574,6 +2035,583 @@ components:
           x-description-fr: Les valeurs, en chaînes.
           items:
             type: string
+    TotalsRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        resource_type:
+          type: string
+          enum:
+            - ''
+            - PHONE_NUMBER
+            - EXTENSION
+            - USER
+          description: >
+            Which calls. With a type, add a resource_id filter with its id.
+
+            - Absent or empty: every incoming call of the organization.
+
+            - PHONE_NUMBER: the calls to one of your organization's phone numbers.
+
+            - EXTENSION: the calls that reached an extension.
+
+            - USER: the calls that reached a user's phones: one of them rang, or the call reached an
+            extension whose phones include one of them, even if it didn't ring.
+          x-description-fr: "Quels appels. Avec un type, ajoutez un filtre resource_id avec son id.\n- Absent ou vide\_: tous les appels entrants de l'organisation.\n- PHONE_NUMBER\_: les appels vers un des numéros de téléphone de votre organisation.\n- EXTENSION\_: les appels qui ont atteint un poste.\n- USER\_: les appels qui ont atteint les téléphones d'un utilisateur\_: l'un d'eux a sonné, ou l'appel a atteint un poste dont l'un des téléphones est le sien, même s'il n'a pas sonné.\n"
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/TotalsListQuery'
+          description: The period, and the resource of resource_type.
+          x-description-fr: La période, et la ressource de resource_type.
+    OutboundTotalsRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        resource_type:
+          type: string
+          enum:
+            - ''
+            - USER
+            - PHONE
+          description: |
+            Which calls. With a type, add a resource_id filter with its id.
+            - Absent or empty: every call of the organization to an outside number.
+            - USER: the calls a user placed.
+            - PHONE: the calls a phone placed.
+          x-description-fr: "Quels appels. Avec un type, ajoutez un filtre resource_id avec son id.\n- Absent ou vide\_: tous les appels de l'organisation vers un numéro externe.\n- USER\_: les appels faits par un utilisateur.\n- PHONE\_: les appels faits par un téléphone.\n"
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/TotalsListQuery'
+          description: The period, and the resource of resource_type.
+          x-description-fr: La période, et la ressource de resource_type.
+    TotalsListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - filter
+      description: The period, and the resource of resource_type.
+      x-description-fr: La période, et la ressource de resource_type.
+      properties:
+        filter:
+          type: object
+          additionalProperties: false
+          required:
+            - operation_list
+          description: The filters.
+          x-description-fr: Les filtres.
+          properties:
+            operation_list:
+              type: array
+              minItems: 2
+              maxItems: 3
+              description: >
+                Each filter once.
+
+                - start_timestamp_milli >=: the period's start, in Unix milliseconds. Required.
+
+                - start_timestamp_milli <: the period's end, in Unix milliseconds, at most 366 days
+                after its start. Required.
+
+                - resource_id =: the id of the resource of resource_type. Only with resource_type.
+                An empty value is the same as no resource_id filter.
+              x-description-fr: "Chaque filtre une fois.\n- start_timestamp_milli >=\_: le début de la période, en millisecondes Unix. Obligatoire.\n- start_timestamp_milli <\_: la fin de la période, en millisecondes Unix, au plus 366\_jours après son début. Obligatoire.\n- resource_id =\_: l'id de la ressource de resource_type. Seulement avec resource_type. Une valeur vide équivaut à aucun filtre resource_id.\n"
+              items:
+                $ref: '#/components/schemas/TotalsOperation'
+    TotalsOperation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: One filter.
+      x-description-fr: Un filtre.
+      properties:
+        field_name:
+          type: string
+          enum:
+            - resource_id
+            - start_timestamp_milli
+          description: The field.
+          x-description-fr: Le champ.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '>='
+            - <
+          description: '= for resource_id; >= or < for start_timestamp_milli.'
+          x-description-fr: '= pour resource_id ; >= ou < pour start_timestamp_milli.'
+        values:
+          type: array
+          minItems: 1
+          maxItems: 1
+          description: The value, as a string.
+          x-description-fr: La valeur, en chaîne.
+          items:
+            type: string
+    TotalsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - wait_band_list_milli
+        - callback_delay_band_list_milli
+        - total_list
+      properties:
+        wait_band_list_milli:
+          type: array
+          description: |
+            The wait bands, by their lower edge in milliseconds, in increasing
+            order. A band holds the waits from its edge up to the next one; the
+            last band holds every longer wait. wait_count_list and
+            hold_hangup_wait_count_list have one count per band, in this order.
+          x-description-fr: |
+            Les tranches d'attente, par leur borne inférieure en millisecondes,
+            en ordre croissant. Une tranche contient les attentes de sa borne
+            jusqu'à la suivante ; la dernière contient toutes les attentes plus
+            longues. wait_count_list et hold_hangup_wait_count_list ont un
+            compte par tranche, dans cet ordre.
+          items:
+            type: integer
+            format: int64
+        callback_delay_band_list_milli:
+          type: array
+          description: |
+            The callback delay bands, by their lower edge in milliseconds, in
+            increasing order, as wait_band_list_milli. callback_delay_count_list
+            has one count per band, in this order.
+          x-description-fr: |
+            Les tranches de délai de rappel, par leur borne inférieure en
+            millisecondes, en ordre croissant, comme wait_band_list_milli.
+            callback_delay_count_list a un compte par tranche, dans cet ordre.
+          items:
+            type: integer
+            format: int64
+        total_list:
+          type: array
+          description: |
+            One row per half-hour that had calls, oldest first. Empty when the
+            period had no call.
+          x-description-fr: |
+            Une ligne par demi-heure qui a eu des appels, de la plus ancienne à
+            la plus récente. Vide si la période n'a eu aucun appel.
+          items:
+            $ref: '#/components/schemas/TotalRow'
+    TotalRow:
+      type: object
+      additionalProperties: false
+      required:
+        - start_timestamp_milli
+        - call_count
+        - answered_count
+        - voicemail_count
+        - caller_hangup_count
+        - answered_by_other_count
+        - other_unanswered_count
+        - wait_duration_milli
+        - wait_count_list
+        - hold_call_count
+        - hold_duration_milli
+        - hold_hangup_count
+        - hold_hangup_wait_count_list
+        - callback_reached_count
+        - callback_unreached_count
+        - caller_called_again_count
+        - not_called_back_count
+        - hidden_number_count
+        - callback_delay_duration_milli
+        - callback_delay_count_list
+      description: |
+        The incoming calls that started in one half-hour. Each call is in
+        exactly one of answered_count, answered_by_other_count,
+        voicemail_count, caller_hangup_count and other_unanswered_count. Each
+        missed call (voicemail_count, caller_hangup_count and
+        other_unanswered_count) is in exactly one of callback_reached_count,
+        callback_unreached_count, caller_called_again_count,
+        not_called_back_count and hidden_number_count. A missed call is called
+        back when anyone in your organization calls the caller's number within
+        7 days after it. With a phone number, an extension or a user, the
+        missed calls are its own, and the callbacks can come from anyone in
+        your organization. A missed call less than 7 days old can still be
+        called back: read the totals again later.
+      x-description-fr: "Les appels entrants qui ont commencé pendant une demi-heure. Chaque\nappel est dans un seul de answered_count, answered_by_other_count,\nvoicemail_count, caller_hangup_count et other_unanswered_count.\nChaque appel manqué (voicemail_count, caller_hangup_count et\nother_unanswered_count) est dans un seul de callback_reached_count,\ncallback_unreached_count, caller_called_again_count,\nnot_called_back_count et hidden_number_count. Un appel manqué est\nrappelé quand quelqu'un de votre organisation appelle le numéro de\nl'appelant dans les 7\_jours qui suivent. Avec un numéro de téléphone,\nun poste ou un utilisateur, les appels manqués sont les siens, et les\nrappels peuvent venir de n'importe qui dans votre organisation. Un\nappel manqué de moins de 7\_jours peut encore être rappelé\_: relisez\nles totaux plus tard.\n"
+      properties:
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: |
+            The half-hour's start, in Unix milliseconds: on the hour or the
+            half-hour, in UTC.
+          x-description-fr: "Le début de la demi-heure, en millisecondes Unix\_: à l'heure ou à\nla demi-heure, en UTC.\n"
+        call_count:
+          type: integer
+          description: The incoming calls from outside numbers.
+          x-description-fr: Les appels entrants venus de numéros externes.
+        answered_count:
+          type: integer
+          description: |
+            The calls a person answered: a phone of your organization, or the
+            outside number an extension forwards to. With an extension or a
+            user, only its own phones and the extension's forward count.
+          x-description-fr: "Les appels auxquels une personne a répondu\_: un téléphone de votre\norganisation, ou le numéro externe vers lequel un poste renvoie.\nAvec un poste ou un utilisateur, seuls ses propres téléphones et le\nrenvoi du poste comptent.\n"
+        voicemail_count:
+          type: integer
+          description: The calls that went to voicemail, no person having answered.
+          x-description-fr: Les appels tombés sur la boîte vocale, sans réponse d'une personne.
+        caller_hangup_count:
+          type: integer
+          description: |
+            The calls whose caller hung up before anyone answered. Calls from
+            before October 1, 2026 don't record who hung up: such a call is in
+            other_unanswered_count.
+          x-description-fr: "Les appels dont l'appelant a raccroché avant toute réponse. Les\nappels d'avant le 1er octobre 2026 n'enregistrent pas qui a raccroché\_:\nun tel appel est dans other_unanswered_count.\n"
+        answered_by_other_count:
+          type: integer
+          description: |
+            With an extension or a user: the calls another phone of your
+            organization answered (a colleague). Always 0 otherwise.
+          x-description-fr: "Avec un poste ou un utilisateur\_: les appels auxquels un autre\ntéléphone de votre organisation a répondu (un collègue). Toujours 0\nsinon.\n"
+        other_unanswered_count:
+          type: integer
+          description: |
+            The other calls no person answered: ended on your organization's
+            side, or forwarded to a number of another organization on UBIK
+            (whether a person, a voicemail or an automated attendant answered
+            there can't be told).
+          x-description-fr: "Les autres appels sans réponse d'une personne\_: terminés du côté de\nvotre organisation, ou renvoyés vers un numéro d'une autre\norganisation sur UBIK (on ne peut pas savoir si une personne, une\nboîte vocale ou un standard automatique y a répondu).\n"
+        wait_duration_milli:
+          type: integer
+          format: int64
+          description: |
+            The answered calls' total wait, in milliseconds: from the call
+            reaching the extension or the user (the call's start otherwise) to
+            a person answering. 0 when no call was answered.
+          x-description-fr: "L'attente totale des appels répondus, en millisecondes\_: de\nl'arrivée de l'appel au poste ou à l'utilisateur (le début de\nl'appel sinon) jusqu'à la réponse d'une personne. 0 si aucun appel\nn'a été répondu.\n"
+        wait_count_list:
+          type: array
+          description: |
+            The answered calls by wait, one count per band of
+            wait_band_list_milli. All 0 when no call was answered.
+          x-description-fr: |
+            Les appels répondus par attente, un compte par tranche de
+            wait_band_list_milli. Tous à 0 si aucun appel n'a été répondu.
+          items:
+            type: integer
+        hold_call_count:
+          type: integer
+          description: |
+            The calls your organization's phones put on hold at least once
+            (with an extension or a user: its own phones). Calls from before
+            October 1, 2026 don't record holds: for them, hold_call_count,
+            hold_duration_milli and hold_hangup_count are 0 and
+            hold_hangup_wait_count_list has only zeros.
+          x-description-fr: "Les appels que les téléphones de votre organisation ont mis en\nattente au moins une fois (avec un poste ou un utilisateur\_: ses\npropres téléphones). Les appels d'avant le 1er octobre 2026\nn'enregistrent pas les mises en attente\_: pour eux,\nhold_call_count, hold_duration_milli et hold_hangup_count sont à 0\net hold_hangup_wait_count_list ne contient que des 0.\n"
+        hold_duration_milli:
+          type: integer
+          format: int64
+          description: |
+            Those calls' total time on hold, in milliseconds. 0 when no call
+            was put on hold.
+          x-description-fr: |
+            Le temps total en attente de ces appels, en millisecondes. 0 si
+            aucun appel n'a été mis en attente.
+        hold_hangup_count:
+          type: integer
+          description: |
+            The calls whose caller hung up while on hold. A hold ended by a
+            transfer doesn't count.
+          x-description-fr: |
+            Les appels dont l'appelant a raccroché pendant qu'il était en
+            attente. Une attente terminée par un transfert ne compte pas.
+        hold_hangup_wait_count_list:
+          type: array
+          description: |
+            Those calls by their total time on hold, one count per band of
+            wait_band_list_milli. All 0 when there is none.
+          x-description-fr: |
+            Ces appels selon leur temps total en attente, un compte par tranche
+            de wait_band_list_milli. Tous à 0 s'il n'y en a aucun.
+          items:
+            type: integer
+        callback_reached_count:
+          type: integer
+          description: |
+            The missed calls called back where at least one callback within 7
+            days was answered (a voicemail included).
+          x-description-fr: "Les appels manqués rappelés dont au moins un rappel dans les 7\_jours\na été répondu (boîte vocale comprise).\n"
+        callback_unreached_count:
+          type: integer
+          description: The missed calls called back where no callback within 7 days was answered.
+          x-description-fr: "Les appels manqués rappelés, sans réponse à aucun rappel dans les 7\_jours."
+        caller_called_again_count:
+          type: integer
+          description: |
+            The missed calls whose caller called again within 7 days and
+            reached a person before any callback.
+          x-description-fr: "Les appels manqués dont l'appelant a rappelé dans les 7\_jours et\njoint une personne avant tout rappel.\n"
+        not_called_back_count:
+          type: integer
+          description: |
+            The missed calls not called back within 7 days, their caller not
+            having reached a person by calling again first.
+          x-description-fr: "Les appels manqués non rappelés dans les 7\_jours, sans que\nl'appelant ait d'abord joint une personne en rappelant.\n"
+        hidden_number_count:
+          type: integer
+          description: |
+            The missed calls whose caller's number is hidden or isn't a full
+            international number (+ then digits): they can't be called back.
+          x-description-fr: "Les appels manqués dont le numéro de l'appelant est masqué ou n'est\npas un numéro international complet (+ suivi de chiffres)\_: ils ne\npeuvent pas être rappelés.\n"
+        callback_delay_duration_milli:
+          type: integer
+          format: int64
+          description: |
+            The total delay from each called-back missed call
+            (callback_reached_count and callback_unreached_count) to its first
+            callback, in milliseconds, from start to start. 0 when none was
+            called back.
+          x-description-fr: |
+            Le délai total entre chaque appel manqué rappelé
+            (callback_reached_count et callback_unreached_count) et son premier
+            rappel, en millisecondes, d'un début à l'autre. 0 si aucun n'a été
+            rappelé.
+        callback_delay_count_list:
+          type: array
+          description: |
+            Those called-back missed calls by delay to their first callback,
+            one count per band of callback_delay_band_list_milli. All 0 when
+            none was called back.
+          x-description-fr: |
+            Ces appels manqués rappelés selon le délai avant leur premier
+            rappel, un compte par tranche de callback_delay_band_list_milli.
+            Tous à 0 si aucun n'a été rappelé.
+          items:
+            type: integer
+    OutboundTotalsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - billable_band_list_milli
+        - total_list
+        - user_total_list
+        - phone_total_list
+      properties:
+        billable_band_list_milli:
+          type: array
+          description: |
+            The call length bands, by their lower edge in milliseconds, in
+            increasing order. A band holds the lengths from its edge up to the
+            next one; the last band holds every longer call.
+            billable_count_list has one count per band, in this order.
+          x-description-fr: |
+            Les tranches de durée d'appel, par leur borne inférieure en
+            millisecondes, en ordre croissant. Une tranche contient les durées
+            de sa borne jusqu'à la suivante ; la dernière contient tous les
+            appels plus longs. billable_count_list a un compte par tranche,
+            dans cet ordre.
+          items:
+            type: integer
+            format: int64
+        total_list:
+          type: array
+          description: |
+            One row per half-hour that had calls, oldest first. Empty when the
+            period had no call.
+          x-description-fr: |
+            Une ligne par demi-heure qui a eu des appels, de la plus ancienne à
+            la plus récente. Vide si la période n'a eu aucun appel.
+          items:
+            $ref: '#/components/schemas/OutboundTotalRow'
+        user_total_list:
+          type: array
+          description: |
+            The same calls added up per user who placed them, most calls
+            first. Empty when the period had no call, or when none of its
+            calls had a user on its caller side. A call from a phone without
+            a user is in no row.
+          x-description-fr: |
+            Les mêmes appels additionnés par utilisateur qui les a faits, du
+            plus grand nombre d'appels au plus petit. Vide si la période n'a eu
+            aucun appel, ou si aucun de ses appels n'avait d'utilisateur du
+            côté de l'appelant. Un appel d'un téléphone sans utilisateur n'est
+            dans aucune ligne.
+          items:
+            $ref: '#/components/schemas/OutboundResourceRow'
+        phone_total_list:
+          type: array
+          description: |
+            The same calls added up per phone that placed them, most calls
+            first. Empty when the period had no call, or when none of its
+            calls had a phone of your organization on its caller side. A call
+            with no phone of your organization on its caller side is in
+            total_list but in no row.
+          x-description-fr: |
+            Les mêmes appels additionnés par téléphone qui les a faits, du plus
+            grand nombre d'appels au plus petit. Vide si la période n'a eu
+            aucun appel, ou si aucun de ses appels n'avait de téléphone de
+            votre organisation du côté de l'appelant. Un appel sans téléphone
+            de votre organisation du côté de l'appelant est dans total_list,
+            mais dans aucune ligne.
+          items:
+            $ref: '#/components/schemas/OutboundResourceRow'
+    OutboundTotalRow:
+      type: object
+      additionalProperties: false
+      required:
+        - start_timestamp_milli
+        - call_count
+        - answered_count
+        - billable_duration_milli
+        - billable_count_list
+      description: The calls to outside numbers that started in one half-hour.
+      x-description-fr: Les appels vers des numéros externes qui ont commencé pendant une demi-heure.
+      properties:
+        start_timestamp_milli:
+          type: integer
+          format: int64
+          description: |
+            The half-hour's start, in Unix milliseconds: on the hour or the
+            half-hour, in UTC.
+          x-description-fr: "Le début de la demi-heure, en millisecondes Unix\_: à l'heure ou à\nla demi-heure, en UTC.\n"
+        call_count:
+          type: integer
+          description: The calls.
+          x-description-fr: Les appels.
+        answered_count:
+          type: integer
+          description: |
+            The calls the called number answered: a person, a voicemail or an
+            automated attendant (they can't be told apart).
+          x-description-fr: "Les appels auxquels le numéro appelé a répondu\_: une personne, une\nboîte vocale ou un standard automatique (on ne peut pas les\ndistinguer).\n"
+        billable_duration_milli:
+          type: integer
+          format: int64
+          description: |
+            The answered calls' total length, from the answer to the end, in
+            milliseconds. 0 when no call was answered.
+          x-description-fr: |
+            La durée totale des appels répondus, de la réponse à la fin, en
+            millisecondes. 0 si aucun appel n'a été répondu.
+        billable_count_list:
+          type: array
+          description: |
+            The answered calls by length, one count per band of
+            billable_band_list_milli. All 0 when no call was answered.
+          x-description-fr: |
+            Les appels répondus par durée, un compte par tranche de
+            billable_band_list_milli. Tous à 0 si aucun appel n'a été répondu.
+          items:
+            type: integer
+    OutboundResourceRow:
+      type: object
+      additionalProperties: false
+      required:
+        - resource
+        - call_count
+        - answered_count
+        - billable_duration_milli
+      description: The calls one user or one phone placed in the period.
+      x-description-fr: Les appels qu'un utilisateur ou un téléphone a faits pendant la période.
+      properties:
+        resource:
+          allOf:
+            - $ref: '#/components/schemas/OutboundResourceRef'
+          description: |
+            The user or the phone that placed the calls, looked up as it is
+            now unless X-Flatten-Response is true.
+          x-description-fr: |
+            L'utilisateur ou le téléphone qui a fait les appels, obtenu tel
+            qu'il est maintenant, sauf si X-Flatten-Response vaut true.
+        call_count:
+          type: integer
+          description: The calls it placed.
+          x-description-fr: Les appels qu'il a faits.
+        answered_count:
+          type: integer
+          description: |
+            Those the called number answered: a person, a voicemail or an
+            automated attendant.
+          x-description-fr: "Ceux auxquels le numéro appelé a répondu\_: une personne, une\nboîte vocale ou un standard automatique.\n"
+        billable_duration_milli:
+          type: integer
+          format: int64
+          description: |
+            Their total length, from the answer to the end, in milliseconds. 0
+            when none was answered.
+          x-description-fr: |
+            Leur durée totale, de la réponse à la fin, en millisecondes. 0 si
+            aucun n'a été répondu.
+    OutboundResourceRef:
+      type: object
+      additionalProperties: false
+      required:
+        - resource_type
+        - resource_id
+        - label_snapshot
+        - deleted
+      properties:
+        resource_type:
+          type: string
+          enum:
+            - USER
+            - PHONE
+          description: |
+            - USER: a user, in user_total_list.
+            - PHONE: a phone, in phone_total_list.
+          x-description-fr: "- USER\_: un utilisateur, dans user_total_list.\n- PHONE\_: un téléphone, dans phone_total_list.\n"
+        resource_id:
+          type: string
+          description: The user's or the phone's id.
+          x-description-fr: L'id de l'utilisateur ou du téléphone.
+        label_snapshot:
+          type: string
+          description: Its name at its latest call in the period.
+          x-description-fr: Son nom lors de son dernier appel de la période.
+        deleted:
+          type: boolean
+          description: |
+            True when the user or the phone no longer exists: user and phone
+            are then absent. Always false when X-Flatten-Response is true, or
+            when it couldn't be looked up.
+          x-description-fr: "Vrai si l'utilisateur ou le téléphone n'existe plus\_: user et\nphone sont alors absents. Toujours faux si X-Flatten-Response vaut\ntrue, ou s'il n'a pas pu être obtenu.\n"
+        phone:
+          allOf:
+            - $ref: '#/components/schemas/PhoneView'
+          description: |
+            The phone as it is now, with its user, when resource_type is
+            PHONE. Absent when X-Flatten-Response is true, when the phone no
+            longer exists, or when it couldn't be looked up.
+          x-description-fr: |
+            Le téléphone tel qu'il est maintenant, avec son utilisateur, quand
+            resource_type vaut PHONE. Absent quand X-Flatten-Response vaut
+            true, quand le téléphone n'existe plus ou quand il n'a pas pu être
+            obtenu.
+        user:
+          allOf:
+            - $ref: '#/components/schemas/UserView'
+          description: |
+            The user as it is now, when resource_type is USER. Absent when
+            X-Flatten-Response is true, when the user no longer exists, or
+            when it couldn't be looked up.
+          x-description-fr: |
+            L'utilisateur tel qu'il est maintenant, quand resource_type vaut
+            USER. Absent quand X-Flatten-Response vaut true, quand
+            l'utilisateur n'existe plus ou quand il n'a pas pu être obtenu.
     ListCDRResponse:
       type: object
       additionalProperties: false
@@ -1917,7 +2955,10 @@ components:
             - CALLER: the caller.
             - CALLEE: the person called.
             - SYSTEM: UBIK.
-          x-description-fr: "Qui a terminé l'appel.\n- CALLER\_: l'appelant.\n- CALLEE\_: l'appelé.\n- SYSTEM\_: UBIK.\n"
+            Absent when it is unknown: for calls from before October 1, 2026,
+            which don't record it, and when the call's signalling shows no
+            hang-up and no refusal.
+          x-description-fr: "Qui a terminé l'appel.\n- CALLER\_: l'appelant.\n- CALLEE\_: l'appelé.\n- SYSTEM\_: UBIK.\nAbsent quand on ne le sait pas\_: pour les appels d'avant le\n1er octobre 2026, qui ne l'enregistrent pas, et quand la\nsignalisation de l'appel ne montre ni raccrochage ni refus.\n"
         disposition_details:
           type: string
           description: More detail on how the call ended, when there is some.
@@ -1998,7 +3039,10 @@ components:
             - ANNOUNCEMENT: an announcement is played.
             - RECORDING_START: a recording starts.
             - RECORDING_STOP: a recording stops.
-          x-description-fr: "Ce qu'est l'étape. D'autres valeurs peuvent apparaître.\n- INIT\_: l'appel commence.\n- FROM_SIP_PHONE\_: d'un de vos téléphones.\n- FROM_SIP_PSTN\_: d'un numéro externe.\n- ROUTE_EXTENSION\_: dirigé vers un poste.\n- ROUTE_PSTN\_: dirigé vers un numéro externe.\n- RING_GROUP\_: un groupe de téléphones sonne.\n- RING_PHONE\_: un téléphone sonne.\n- TO_SIP_PSTN\_: envoyé vers un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: la boîte vocale.\n- ANNOUNCEMENT\_: une annonce est jouée.\n- RECORDING_START\_: un enregistrement commence.\n- RECORDING_STOP\_: un enregistrement s'arrête.\n"
+            - HOLD: the caller or the person called put the call on hold;
+              attributes.held_by says who: CALLER or CALLEE (other values can
+              appear). Calls from before October 1, 2026 have no HOLD steps.
+          x-description-fr: "Ce qu'est l'étape. D'autres valeurs peuvent apparaître.\n- INIT\_: l'appel commence.\n- FROM_SIP_PHONE\_: d'un de vos téléphones.\n- FROM_SIP_PSTN\_: d'un numéro externe.\n- ROUTE_EXTENSION\_: dirigé vers un poste.\n- ROUTE_PSTN\_: dirigé vers un numéro externe.\n- RING_GROUP\_: un groupe de téléphones sonne.\n- RING_PHONE\_: un téléphone sonne.\n- TO_SIP_PSTN\_: envoyé vers un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: la boîte vocale.\n- ANNOUNCEMENT\_: une annonce est jouée.\n- RECORDING_START\_: un enregistrement commence.\n- RECORDING_STOP\_: un enregistrement s'arrête.\n- HOLD\_: l'appelant ou l'appelé a mis l'appel en attente ;\n  attributes.held_by dit qui\_: CALLER ou CALLEE (d'autres valeurs\n  peuvent apparaître). Les appels d'avant le 1er octobre 2026\n  n'ont pas d'étape HOLD.\n"
         start_timestamp_milli:
           type: integer
           format: int64
@@ -2011,10 +3055,16 @@ components:
           x-description-fr: La fin de l'étape, en millisecondes Unix.
         outcome:
           type: string
-          description: |
+          description: >
             How the step ended. Other values can appear.
+
             - ANSWERED: the step answered the call.
-          x-description-fr: "Comment l'étape s'est terminée. D'autres valeurs peuvent apparaître.\n- ANSWERED\_: l'étape a répondu à l'appel.\n"
+
+            - RETRIEVED: a HOLD step: the call was taken off hold.
+
+            - NOT_RETRIEVED: a HOLD step: never taken off hold (the call ended or was transferred
+            while on hold).
+          x-description-fr: "Comment l'étape s'est terminée. D'autres valeurs peuvent apparaître.\n- ANSWERED\_: l'étape a répondu à l'appel.\n- RETRIEVED\_: une étape HOLD\_: l'appel a été repris.\n- NOT_RETRIEVED\_: une étape HOLD\_: jamais reprise (l'appel s'est terminé ou a été transféré pendant l'attente).\n"
         resource:
           $ref: '#/components/schemas/TimelineResource'
         members:
@@ -2540,7 +3590,7 @@ components:
             True when this caller ID was hidden:
             - name is then "Anonymous".
             - number is then "anonymous", except on TO_SIP_PSTN, where it stays the number dialed.
-          x-description-fr: "Vrai quand cette identité d'appelant était masquée\_:\n- name vaut alors « Anonymous ».\n- number vaut alors « anonymous », sauf sur TO_SIP_PSTN, où il reste le numéro composé.\n"
+          x-description-fr: "Vrai quand cette identité d'appelant était masquée\_:\n- name vaut alors «\_Anonymous\_».\n- number vaut alors «\_anonymous\_», sauf sur TO_SIP_PSTN, où il reste le numéro composé.\n"
     RecordingChannelPhone:
       type: object
       additionalProperties: false
@@ -2594,7 +3644,7 @@ components:
           type: string
           minLength: 1
           description: A temporary link to the file, valid 5 minutes.
-          x-description-fr: Un lien temporaire vers le fichier, valide 5 minutes.
+          x-description-fr: "Un lien temporaire vers le fichier, valide 5\_minutes."
     Quality:
       type: object
       additionalProperties: false
@@ -2618,7 +3668,7 @@ components:
 
             - NONE: none of your organization's phones had audio in the call, or no quality data was
             kept. legs is empty.
-          x-description-fr: "- AVAILABLE\_: la liste legs contient la qualité des téléphones de votre organisation.\n- EXPIRED\_: l'appel date de plus de 15 jours ; ses données de qualité ont été supprimées. legs est vide.\n- NONE\_: aucun téléphone de votre organisation n'a eu d'audio pendant l'appel, ou aucune donnée de qualité n'a été gardée. legs est vide.\n"
+          x-description-fr: "- AVAILABLE\_: la liste legs contient la qualité des téléphones de votre organisation.\n- EXPIRED\_: l'appel date de plus de 15\_jours ; ses données de qualité ont été supprimées. legs est vide.\n- NONE\_: aucun téléphone de votre organisation n'a eu d'audio pendant l'appel, ou aucune donnée de qualité n'a été gardée. legs est vide.\n"
         expires_at_milli:
           type: integer
           format: int64
@@ -2916,9 +3966,7 @@ components:
           type: string
           minLength: 1
           description: A temporary link to the mixdown (MP3), valid 5 minutes. Only when state is PROCESSED.
-          x-description-fr: >-
-            Un lien temporaire vers le fichier mixé (MP3), valide 5 minutes. Seulement quand state
-            vaut PROCESSED.
+          x-description-fr: "Un lien temporaire vers le fichier mixé (MP3), valide 5\_minutes. Seulement quand state vaut PROCESSED."
     PhoneSnapshot:
       title: Phone snapshot
       x-title-fr: Instantané d'un téléphone
