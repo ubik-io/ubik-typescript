@@ -3062,9 +3062,11 @@ components:
 
             - RETRIEVED: a HOLD step: the call was taken off hold.
 
-            - NOT_RETRIEVED: a HOLD step: never taken off hold (the call ended or was transferred
-            while on hold).
-          x-description-fr: "Comment l'étape s'est terminée. D'autres valeurs peuvent apparaître.\n- ANSWERED\_: l'étape a répondu à l'appel.\n- RETRIEVED\_: une étape HOLD\_: l'appel a été repris.\n- NOT_RETRIEVED\_: une étape HOLD\_: jamais reprise (l'appel s'est terminé ou a été transféré pendant l'attente).\n"
+            - NOT_RETRIEVED: a HOLD step: never taken off hold: the call ended while on hold.
+
+            - TRANSFERRED: a HOLD step: the holder started a transfer while the call was on hold;
+            the step ends at the transfer request.
+          x-description-fr: "Comment l'étape s'est terminée. D'autres valeurs peuvent apparaître.\n- ANSWERED\_: l'étape a répondu à l'appel.\n- RETRIEVED\_: une étape HOLD\_: l'appel a été repris.\n- NOT_RETRIEVED\_: une étape HOLD\_: l'appel n'a jamais été repris ; il s'est terminé alors qu'il était en attente.\n- TRANSFERRED\_: une étape HOLD\_: la personne qui a mis l'appel en attente a lancé un transfert pendant l'attente ; l'étape prend fin au moment de la demande de transfert.\n"
         resource:
           $ref: '#/components/schemas/TimelineResource'
         members:
