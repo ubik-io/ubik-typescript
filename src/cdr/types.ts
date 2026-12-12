@@ -679,7 +679,8 @@ export interface TimelineEntry {
    * How the step ended. Other values can appear.
    * - ANSWERED: the step answered the call.
    * - RETRIEVED: a HOLD step: the call was taken off hold.
-   * - NOT_RETRIEVED: a HOLD step: never taken off hold (the call ended or was transferred while on hold).
+   * - NOT_RETRIEVED: a HOLD step: never taken off hold: the call ended while on hold.
+   * - TRANSFERRED: a HOLD step: the holder started a transfer while the call was on hold; the step ends at the transfer request.
    */
   outcome?: string;
   /**
