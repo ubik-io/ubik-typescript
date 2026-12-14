@@ -54,7 +54,9 @@ export async function app(ubik: UBIK): Promise<string> {
   // @ts-expect-error: from is always sent, null when the call has no known caller
   const fromMissing: Cdrs.ResourceRef | undefined = cdr.from;
   const answeredBy: string = cdr.answered_by;
-  const end: number = cdr.timeline[0]?.end_timestamp_milli ?? 0;
+  const step: Cdrs.TimelineEntry | undefined = cdr.timeline[0];
+  // end_timestamp_milli is always sent (0 when the end is unknown).
+  const end: number = step === undefined ? 0 : step.end_timestamp_milli;
   const description: string | undefined = phone?.description;
   const extra: unknown = phone?.not_in_the_file;
 
