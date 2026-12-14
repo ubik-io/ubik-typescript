@@ -157,10 +157,12 @@ paths:
 
             - A filter uses an operator other than = (checked before the access token).
 
+            - A filter has no value (checked before the access token).
+
             - A filter has more than 100 values (checked before the access token).
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- language ne vaut ni fr ni en (vérifié avant le jeton d'accès).\n- nb_per_page n'est pas entre 1 et 100 (vérifié avant le jeton d'accès).\n- page est inférieur à 1 (vérifié avant le jeton d'accès).\n- Un filtre ou le tri utilise un autre champ que entry_id ou charge_id (vérifié avant le jeton d'accès).\n- Un filtre utilise un autre opérateur que = (vérifié avant le jeton d'accès).\n- Un filtre a plus de 100 valeurs (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- language ne vaut ni fr ni en (vérifié avant le jeton d'accès).\n- nb_per_page n'est pas entre 1 et 100 (vérifié avant le jeton d'accès).\n- page est inférieur à 1 (vérifié avant le jeton d'accès).\n- Un filtre ou le tri utilise un autre champ que entry_id ou charge_id (vérifié avant le jeton d'accès).\n- Un filtre utilise un autre opérateur que = (vérifié avant le jeton d'accès).\n- Un filtre n'a pas de valeur (vérifié avant le jeton d'accès).\n- Un filtre a plus de 100 valeurs (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -342,11 +344,13 @@ paths:
 
             - A filter uses an operator that isn't allowed (checked before the access token).
 
-            - A creation_timestamp_milli value given with >, >=, < or <= isn't a number (checked
-            before the access token).
+            - A filter has no value (checked before the access token).
+
+            - A creation_timestamp_milli value isn't a whole number (checked before the access
+            token).
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- nb_per_page n'est pas entre 1 et 100 (vérifié avant le jeton d'accès).\n- page est inférieur à 1 (vérifié avant le jeton d'accès).\n- Un filtre ou le tri utilise un champ non permis (vérifié avant le jeton d'accès).\n- Un filtre utilise un opérateur non permis (vérifié avant le jeton d'accès).\n- Une valeur de creation_timestamp_milli donnée avec >, >=, < ou <= n'est pas un nombre (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou est trop gros (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- nb_per_page n'est pas entre 1 et 100 (vérifié avant le jeton d'accès).\n- page est inférieur à 1 (vérifié avant le jeton d'accès).\n- Un filtre ou le tri utilise un champ non permis (vérifié avant le jeton d'accès).\n- Un filtre utilise un opérateur non permis (vérifié avant le jeton d'accès).\n- Un filtre n'a pas de valeur (vérifié avant le jeton d'accès).\n- Une valeur de creation_timestamp_milli n'est pas un nombre entier (vérifié avant le jeton d'accès).\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -357,16 +361,11 @@ paths:
         '403':
           $ref: '#/components/responses/ForbiddenBilling'
         '500':
-          description: >
+          description: |
             Server error:
-
             - The payment methods or a card's details couldn't be read. Try again later.
-
-            - A creation_timestamp_milli value given with >, >=, < or <= is a number but not a whole
-            one (such as 1.5).
-
             Body: empty.
-          x-description-fr: "Erreur du serveur\_:\n- Les modes de paiement ou les détails d'une carte n'ont pas pu être lus. Réessayez plus tard.\n- Une valeur de creation_timestamp_milli donnée avec >, >=, < ou <= est un nombre, mais pas un nombre entier (comme 1.5).\nCorps\_: vide.\n"
+          x-description-fr: "Erreur du serveur\_:\n- Les modes de paiement ou les détails d'une carte n'ont pas pu être lus. Réessayez plus tard.\nCorps\_: vide.\n"
           content:
             text/plain:
               schema:
