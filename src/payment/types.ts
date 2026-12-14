@@ -212,7 +212,7 @@ export interface PaymentMethodResponse {
    */
   is_default: boolean;
   /**
-   * The card's details, for AUTOMATIC_CREDIT_CARD. null for MANUAL, and for a card whose details the payment processor doesn't give; in a list, also for a card the payment processor no longer has.
+   * The card's details, for AUTOMATIC_CREDIT_CARD. null for MANUAL, for a card whose details the payment processor doesn't give, and for a card the payment processor no longer has.
    */
   credit_card_info: CreditCardInfo | null;
   /**
