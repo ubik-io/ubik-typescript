@@ -194,7 +194,7 @@ The audio quality of a call, for each leg of the organization's phones, is kept 
 const quality = await ubik.cdrs().getQuality(cdrId);
 if (quality.state === "AVAILABLE") {
   for (const leg of quality.legs) {
-    leg.loss_percent; // the leg's summary
+    leg.loss_percent; // the leg's summary, null when it wasn't measured
     // Its graph, page by page (from 0 to leg.page_count - 1), in slices of bucket_milli:
     const page = await ubik
       .cdrs()
@@ -213,6 +213,17 @@ A value of a known list (`direction`, `state`...) can be one this library doesn'
 as the API sent it. A step's resource keeps how it was during the call in `snapshot`; read it typed
 with `phoneSnapshot(resource)`, `phoneNumberSnapshot(resource)`, `extensionSnapshot(resource)` or
 `ivrSnapshot(resource)`, which give `undefined` for a resource of another type.
+
+Every field of a call is always there: an object the call doesn't have is `null` (a step without a
+resource, a call without a known caller), a text `""`, a number `0`, a list `[]`. Check `null`, not
+`undefined` (since v4.0.0):
+
+```ts
+const step = cdr.timeline[0];
+if (step !== undefined && step.resource !== null) {
+  step.resource.label; // "" when the call recorded no name
+}
+```
 
 ### Call totals
 
