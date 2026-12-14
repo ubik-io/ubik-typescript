@@ -309,6 +309,7 @@ export declare namespace Cdrs {
   export type CDRFieldName = Types.CDRFieldName;
   export type TotalsResourceType = Types.TotalsResourceType;
   export type OutboundTotalsResourceType = Types.OutboundTotalsResourceType;
+  export type TotalsSortFieldName = Types.TotalsSortFieldName;
   export type TotalsFieldName = Types.TotalsFieldName;
   export type TotalsOperator = Types.TotalsOperator;
   export type OutboundResourceType = Types.OutboundResourceType;

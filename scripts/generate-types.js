@@ -84,6 +84,12 @@ const MODULES = [
       "TotalsOperation.field_name": { name: "TotalsFieldName", request: true },
       // Not src/list.ts's Operator: the totals filters take only =, >= and <.
       "TotalsOperation.operator": { name: "TotalsOperator", request: true },
+      // The sort takes only the start: the totals are not sorted, it changes nothing.
+      "TotalsListQuery.sort.field_name": {
+        name: "TotalsSortFieldName",
+        request: true,
+        allow: [""],
+      },
       "OutboundResourceRef.resource_type": { name: "OutboundResourceType" },
       "CDRItem.direction": { name: "Direction" },
       "CDRDetail.direction": { name: "Direction" },

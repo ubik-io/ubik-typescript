@@ -27,6 +27,9 @@ export type TotalsResourceType = "PHONE_NUMBER" | "EXTENSION" | "USER";
 export type OutboundTotalsResourceType = "USER" | "PHONE";
 
 /** The values the API accepts. */
+export type TotalsSortFieldName = "start_timestamp_milli";
+
+/** The values the API accepts. */
 export type TotalsFieldName = "resource_id" | "start_timestamp_milli";
 
 /** The values the API accepts. */
@@ -85,7 +88,7 @@ export type QualityState = "AVAILABLE" | "EXPIRED" | "NONE" | (string & {});
 export type QualityLegSide = "CALLER" | "CALLEE" | (string & {});
 
 /**
- * The period, and the resource of resource_type.
+ * The period and the resource of resource_type, in a standard list query. Its sort and limit are accepted, and change nothing; the totals are neither sorted nor paged.
  */
 export interface TotalsListQuery {
   /**
@@ -99,6 +102,32 @@ export interface TotalsListQuery {
      * - resource_id =: the id of the resource of resource_type. Only with resource_type. An empty value is the same as no resource_id filter.
      */
     operation_list: TotalsOperation[];
+  };
+  /**
+   * The order, as in the call list. It changes nothing.
+   */
+  sort?: {
+    /**
+     * Empty, or start_timestamp_milli.
+     */
+    field_name?: TotalsSortFieldName;
+    /**
+     * Any value.
+     */
+    is_ascending?: boolean;
+  };
+  /**
+   * The page, as in the call list. Optional; it changes nothing.
+   */
+  limit?: {
+    /**
+     * From 1 to 100.
+     */
+    nb_per_page: number;
+    /**
+     * 1 or more.
+     */
+    page: number;
   };
 }
 
