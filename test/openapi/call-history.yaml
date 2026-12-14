@@ -2013,10 +2013,10 @@ components:
             - EXTENSION: an extension.
             - PHONE: a phone.
             - USER: a user.
-            - IVR: an automated attendant.
+            - IVR: a virtual receptionist.
             - PHONE_NUMBER: one of your organization's phone numbers.
             - NUMBER: an outside number.
-          x-description-fr: "Quels CDR.\n- Absent\_: tous les CDR de l'organisation dans la période.\n- Présent\_: seulement les CDR qui ont touché une ressource de ce type.\n- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- USER\_: un utilisateur.\n- IVR\_: un standard automatique.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
+          x-description-fr: "Quels CDR.\n- Absent\_: tous les CDR de l'organisation dans la période.\n- Présent\_: seulement les CDR qui ont touché une ressource de ce type.\n- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- USER\_: un utilisateur.\n- IVR\_: un réceptionniste virtuel.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
         list_query:
           allOf:
             - $ref: '#/components/schemas/ListQuery'
@@ -2420,9 +2420,9 @@ components:
           description: |
             The other calls no person answered: ended on your organization's
             side, or forwarded to a number of another organization on UBIK
-            (whether a person, a voicemail or an automated attendant answered
+            (whether a person, a voicemail or a virtual receptionist answered
             there can't be told).
-          x-description-fr: "Les autres appels sans réponse d'une personne\_: terminés du côté de\nvotre organisation, ou renvoyés vers un numéro d'une autre\norganisation sur UBIK (on ne peut pas savoir si une personne, une\nboîte vocale ou un standard automatique y a répondu).\n"
+          x-description-fr: "Les autres appels sans réponse d'une personne\_: terminés du côté de\nvotre organisation, ou renvoyés vers un numéro d'une autre\norganisation sur UBIK (on ne peut pas savoir si une personne, une\nboîte vocale ou un réceptionniste virtuel y a répondu).\n"
         wait_duration_milli:
           type: integer
           format: int64
@@ -2623,9 +2623,9 @@ components:
         answered_count:
           type: integer
           description: |
-            The calls the called number answered: a person, a voicemail or an
-            automated attendant (they can't be told apart).
-          x-description-fr: "Les appels auxquels le numéro appelé a répondu\_: une personne, une\nboîte vocale ou un standard automatique (on ne peut pas les\ndistinguer).\n"
+            The calls the called number answered: a person, a voicemail or a
+            virtual receptionist (they can't be told apart).
+          x-description-fr: "Les appels auxquels le numéro appelé a répondu\_: une personne, une\nboîte vocale ou un réceptionniste virtuel (on ne peut pas les\ndistinguer).\n"
         billable_duration_milli:
           type: integer
           format: int64
@@ -2672,9 +2672,9 @@ components:
         answered_count:
           type: integer
           description: |
-            Those the called number answered: a person, a voicemail or an
-            automated attendant.
-          x-description-fr: "Ceux auxquels le numéro appelé a répondu\_: une personne, une\nboîte vocale ou un standard automatique.\n"
+            Those the called number answered: a person, a voicemail or a
+            virtual receptionist.
+          x-description-fr: "Ceux auxquels le numéro appelé a répondu\_: une personne, une\nboîte vocale ou un réceptionniste virtuel.\n"
         billable_duration_milli:
           type: integer
           format: int64
@@ -2892,8 +2892,8 @@ components:
             the call was not answered.
             - VOICEMAIL: the voicemail.
             - FORWARD: a forward to an outside number (forwarded_to).
-            - IVR: an automated attendant.
-          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
+            - IVR: a virtual receptionist.
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
         forwarded_to:
           type: string
           description: The outside number a FORWARD sent the call to; "" when the call was not forwarded.
@@ -3061,8 +3061,8 @@ components:
             the call was not answered.
             - VOICEMAIL: the voicemail.
             - FORWARD: a forward to an outside number (forwarded_to).
-            - IVR: an automated attendant.
-          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
+            - IVR: a virtual receptionist.
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
         forwarded_to:
           type: string
           description: The outside number a FORWARD sent the call to; "" when the call was not forwarded.
@@ -3196,7 +3196,7 @@ components:
             - RING_GROUP: a group of phones rings.
             - RING_PHONE: one phone rings.
             - TO_SIP_PSTN: sent to an outside number.
-            - IVR: an automated attendant.
+            - IVR: a virtual receptionist.
             - VOICEMAIL: the voicemail.
             - ANNOUNCEMENT: an announcement is played.
             - RECORDING_START: a recording starts.
@@ -3204,7 +3204,7 @@ components:
             - HOLD: the caller or the person called put the call on hold;
               attributes.held_by says who: CALLER or CALLEE (other values can
               appear). Calls from before October 1, 2026 have no HOLD steps.
-          x-description-fr: "Ce qu'est l'étape. D'autres valeurs peuvent apparaître.\n- INIT\_: l'appel commence.\n- FROM_SIP_PHONE\_: d'un de vos téléphones.\n- FROM_SIP_PSTN\_: d'un numéro externe.\n- ROUTE_EXTENSION\_: dirigé vers un poste.\n- ROUTE_PSTN\_: dirigé vers un numéro externe.\n- RING_GROUP\_: un groupe de téléphones sonne.\n- RING_PHONE\_: un téléphone sonne.\n- TO_SIP_PSTN\_: envoyé vers un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: la boîte vocale.\n- ANNOUNCEMENT\_: une annonce est jouée.\n- RECORDING_START\_: un enregistrement commence.\n- RECORDING_STOP\_: un enregistrement s'arrête.\n- HOLD\_: l'appelant ou l'appelé a mis l'appel en attente ;\n  attributes.held_by dit qui\_: CALLER ou CALLEE (d'autres valeurs\n  peuvent apparaître). Les appels d'avant le 1er octobre 2026\n  n'ont pas d'étape HOLD.\n"
+          x-description-fr: "Ce qu'est l'étape. D'autres valeurs peuvent apparaître.\n- INIT\_: l'appel commence.\n- FROM_SIP_PHONE\_: d'un de vos téléphones.\n- FROM_SIP_PSTN\_: d'un numéro externe.\n- ROUTE_EXTENSION\_: dirigé vers un poste.\n- ROUTE_PSTN\_: dirigé vers un numéro externe.\n- RING_GROUP\_: un groupe de téléphones sonne.\n- RING_PHONE\_: un téléphone sonne.\n- TO_SIP_PSTN\_: envoyé vers un numéro externe.\n- IVR\_: un réceptionniste virtuel.\n- VOICEMAIL\_: la boîte vocale.\n- ANNOUNCEMENT\_: une annonce est jouée.\n- RECORDING_START\_: un enregistrement commence.\n- RECORDING_STOP\_: un enregistrement s'arrête.\n- HOLD\_: l'appelant ou l'appelé a mis l'appel en attente ;\n  attributes.held_by dit qui\_: CALLER ou CALLEE (d'autres valeurs\n  peuvent apparaître). Les appels d'avant le 1er octobre 2026\n  n'ont pas d'étape HOLD.\n"
         start_timestamp_milli:
           type: integer
           format: int64
@@ -3294,8 +3294,8 @@ components:
 
             - EXTENSION: the extension.
 
-            - IVR: the automated attendant.
-          x-description-fr: "La ressource telle qu'elle était pendant l'appel, conservée même après sa suppression ou sa modification ; null si l'appel ne l'a pas gardée. Ses champs dépendent de type ; d'autres peuvent s'ajouter.\n- PHONE\_: le téléphone, avec son adresse d'urgence.\n- PHONE_NUMBER\_: le numéro de téléphone, avec son adresse d'urgence.\n- EXTENSION\_: le poste.\n- IVR\_: le standard automatique.\n"
+            - IVR: the virtual receptionist.
+          x-description-fr: "La ressource telle qu'elle était pendant l'appel, conservée même après sa suppression ou sa modification ; null si l'appel ne l'a pas gardée. Ses champs dépendent de type ; d'autres peuvent s'ajouter.\n- PHONE\_: le téléphone, avec son adresse d'urgence.\n- PHONE_NUMBER\_: le numéro de téléphone, avec son adresse d'urgence.\n- EXTENSION\_: le poste.\n- IVR\_: le réceptionniste virtuel.\n"
           anyOf:
             - $ref: '#/components/schemas/PhoneSnapshot'
             - $ref: '#/components/schemas/PhoneNumberSnapshot'
@@ -3361,10 +3361,10 @@ components:
             - EXTENSION: an extension.
             - PHONE: a phone.
             - USER: a user.
-            - IVR: an automated attendant.
+            - IVR: a virtual receptionist.
             - PHONE_NUMBER: one of your organization's phone numbers.
             - NUMBER: an outside number.
-          x-description-fr: "- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- USER\_: un utilisateur.\n- IVR\_: un standard automatique.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
+          x-description-fr: "- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- USER\_: un utilisateur.\n- IVR\_: un réceptionniste virtuel.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
         resource_id:
           type: string
           description: The resource's id; for a NUMBER, the number itself.
@@ -3426,10 +3426,10 @@ components:
             - $ref: '#/components/schemas/IVRView'
           nullable: true
           description: >-
-            The automated attendant as it is now, when resource_type is IVR; null otherwise, when it
-            no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
+            The virtual receptionist as it is now, when resource_type is IVR; null otherwise, when
+            it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
           x-description-fr: >-
-            Le standard automatique tel qu'il est maintenant, quand resource_type vaut IVR ; null
+            Le réceptionniste virtuel tel qu'il est maintenant, quand resource_type vaut IVR ; null
             sinon, quand la ressource n'existe plus, quand X-Flatten-Response vaut true ou quand
             elle n'a pas pu être obtenue.
         phone_number:
@@ -3517,8 +3517,8 @@ components:
       required:
         - id
         - description
-      description: The automated attendant, when resource_type is IVR.
-      x-description-fr: Le standard automatique, quand resource_type vaut IVR.
+      description: The virtual receptionist, when resource_type is IVR.
+      x-description-fr: Le réceptionniste virtuel, quand resource_type vaut IVR.
       properties:
         id:
           type: string
@@ -4627,12 +4627,12 @@ components:
               description: True when it is skipped if the call already heard an announcement.
               x-description-fr: Vrai si elle est sautée quand l'appel a déjà entendu une annonce.
     IVRSnapshot:
-      title: IVR snapshot
-      x-title-fr: Instantané d'un standard automatique
+      title: Virtual receptionist snapshot
+      x-title-fr: Instantané d'un réceptionniste virtuel
       type: object
       additionalProperties: true
-      description: Snapshot of an IVR. Other fields can appear.
-      x-description-fr: Instantané d'un IVR. D'autres champs peuvent apparaître.
+      description: Snapshot of a virtual receptionist. Other fields can appear.
+      x-description-fr: Instantané d'un réceptionniste virtuel. D'autres champs peuvent apparaître.
       properties:
         id:
           type: string
@@ -4910,10 +4910,10 @@ components:
           description: |
             - EXTENSION: an extension.
             - PHONE_NUMBER: another of your phone numbers.
-            - IVR: an automated attendant.
+            - IVR: a virtual receptionist.
             - VOICEMAIL: a voicemail.
             - HANGUP: the call is hung up.
-          x-description-fr: "- EXTENSION\_: un poste.\n- PHONE_NUMBER\_: un autre de vos numéros de téléphone.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: une boîte vocale.\n- HANGUP\_: l'appel est raccroché.\n"
+          x-description-fr: "- EXTENSION\_: un poste.\n- PHONE_NUMBER\_: un autre de vos numéros de téléphone.\n- IVR\_: un réceptionniste virtuel.\n- VOICEMAIL\_: une boîte vocale.\n- HANGUP\_: l'appel est raccroché.\n"
     SnapshotTransfer:
       type: object
       additionalProperties: true
@@ -4925,14 +4925,14 @@ components:
           description: |
             - EXTENSION: another extension.
             - CELLPHONE: an outside number.
-            - IVR: an automated attendant.
+            - IVR: a virtual receptionist.
             - VOICEMAIL: a voicemail, on a holiday only.
             - DISABLED: no transfer.
-          x-description-fr: "- EXTENSION\_: un autre poste.\n- CELLPHONE\_: un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: une boîte vocale, pendant un congé seulement.\n- DISABLED\_: aucun transfert.\n"
+          x-description-fr: "- EXTENSION\_: un autre poste.\n- CELLPHONE\_: un numéro externe.\n- IVR\_: un réceptionniste virtuel.\n- VOICEMAIL\_: une boîte vocale, pendant un congé seulement.\n- DISABLED\_: aucun transfert.\n"
         destination:
           type: string
-          description: The extension or IVR id, or the outside number.
-          x-description-fr: L'id du poste ou du standard, ou le numéro externe.
+          description: The extension or virtual receptionist id, or the outside number.
+          x-description-fr: L'id du poste ou du réceptionniste virtuel, ou le numéro externe.
         ring_time_seconds:
           type: integer
           description: How long it rings, in seconds.
@@ -4979,14 +4979,14 @@ components:
               description: |
                 - EXTENSION: another extension.
                 - CELLPHONE: an outside number.
-                - IVR: an automated attendant.
+                - IVR: a virtual receptionist.
                 - VOICEMAIL: a voicemail, on a holiday only.
                 - DISABLED: no transfer.
-              x-description-fr: "- EXTENSION\_: un autre poste.\n- CELLPHONE\_: un numéro externe.\n- IVR\_: un standard automatique.\n- VOICEMAIL\_: une boîte vocale, pendant un congé seulement.\n- DISABLED\_: aucun transfert.\n"
+              x-description-fr: "- EXTENSION\_: un autre poste.\n- CELLPHONE\_: un numéro externe.\n- IVR\_: un réceptionniste virtuel.\n- VOICEMAIL\_: une boîte vocale, pendant un congé seulement.\n- DISABLED\_: aucun transfert.\n"
             destination:
               type: string
-              description: The extension or IVR id, or the outside number.
-              x-description-fr: L'id du poste ou du standard, ou le numéro externe.
+              description: The extension or virtual receptionist id, or the outside number.
+              x-description-fr: L'id du poste ou du réceptionniste virtuel, ou le numéro externe.
             ring_time_seconds:
               type: integer
               description: How long it rings, in seconds.
@@ -5015,12 +5015,12 @@ components:
           type: string
           description: |
             - EXTENSION: an extension.
-            - IVR: another automated attendant.
+            - IVR: another virtual receptionist.
             - DIRECTORY: the directory.
             - VOICEMAIL: a voicemail.
             - HANGUP: the call is hung up.
             - DISABLED: the option does nothing.
-          x-description-fr: "- EXTENSION\_: un poste.\n- IVR\_: un autre standard automatique.\n- DIRECTORY\_: le répertoire.\n- VOICEMAIL\_: une boîte vocale.\n- HANGUP\_: l'appel est raccroché.\n- DISABLED\_: l'option ne fait rien.\n"
+          x-description-fr: "- EXTENSION\_: un poste.\n- IVR\_: un autre réceptionniste virtuel.\n- DIRECTORY\_: le répertoire.\n- VOICEMAIL\_: une boîte vocale.\n- HANGUP\_: l'appel est raccroché.\n- DISABLED\_: l'option ne fait rien.\n"
         destination:
           type: string
           description: The id of the destination; "" when there is none.

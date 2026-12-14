@@ -366,7 +366,7 @@ export interface TransferConfig {
   /**
    * - CELLPHONE: an outside number, in destination_cellphone.
    * - EXTENSION: another extension, in destination_extension.
-   * - IVR: an automated attendant, in destination_ivr.
+   * - IVR: a virtual receptionist, in destination_ivr.
    * - VOICEMAIL: a holiday only, the mailbox of the extension in destination_extension.
    * - DISABLED: no transfer (incoming calls only).
    */
@@ -382,7 +382,7 @@ export interface TransferConfig {
    */
   destination_extension: TransferDestinationExtension | null;
   /**
-   * The automated attendant, for IVR; null otherwise, and null when it
+   * The virtual receptionist, for IVR; null otherwise, and null when it
    * no longer exists (without X-Flatten-Response: true).
    */
   destination_ivr: TransferDestinationIVR | null;
@@ -421,15 +421,15 @@ export interface TransferDestinationExtension {
 }
 
 /**
- * An automated attendant of your organization.
+ * A virtual receptionist of your organization.
  */
 export interface TransferDestinationIVR {
   /**
-   * The automated attendant's id.
+   * The virtual receptionist's id.
    */
   id: string;
   /**
-   * The automated attendant's description; empty with X-Flatten-Response: true.
+   * The virtual receptionist's description; empty with X-Flatten-Response: true.
    */
   description: string;
 }
@@ -912,7 +912,7 @@ export interface ExtensionTransferConfig {
   /**
    * - CELLPHONE: an outside number.
    * - EXTENSION: another extension of your organization.
-   * - IVR: an automated attendant of your organization.
+   * - IVR: a virtual receptionist of your organization.
    * - VOICEMAIL: the mailbox of an extension of your organization (holidays only).
    * - DISABLED: no transfer (incoming calls only).
    */
@@ -920,7 +920,7 @@ export interface ExtensionTransferConfig {
   /**
    * - CELLPHONE: the number, in E.164 format.
    * - EXTENSION or VOICEMAIL: the extension's id.
-   * - IVR: the automated attendant's id.
+   * - IVR: the virtual receptionist's id.
    * - DISABLED: empty.
    */
   destination: string;

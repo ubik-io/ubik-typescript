@@ -22,6 +22,7 @@ export type PhoneNumberFieldName =
   | "id"
   | "org_id"
   | "phone_number_e164"
+  | "description"
   | "creation_timestamp_milli"
   | "status"
   | "type";
@@ -59,6 +60,12 @@ export interface PublicListPhoneNumberResponse {
  * The parts to change. Each part left out or null stays as it is.
  */
 export interface DescriptorUpdate {
+  /**
+   * The new description. Control characters are removed, then spaces
+   * at both ends; an empty value is refused (a description can be
+   * replaced, never cleared).
+   */
+  description?: StringValue | null;
   /**
    * Where a call goes during business hours. Not VOICEMAIL.
    */
@@ -105,7 +112,7 @@ export interface IncomingCallsUpdate {
    */
   destination_type: StringValue;
   /**
-   * The id of the extension, phone number or automated attendant of
+   * The id of the extension, phone number or virtual receptionist of
    * your organization, by destination_type; required except for
    * HANGUP, which clears it.
    */
@@ -239,6 +246,14 @@ export interface GetPhoneNumberResponse {
    */
   phone_number_e164: string;
   /**
+   * Your organization's name for the number ("Reception"). A new number
+   * takes its order's description, or else the number in national
+   * format ("(514) 555-1234"). A number added before descriptions
+   * existed answers "" until UBIK names it. Empty in the answer to UBIK
+   * sales staff.
+   */
+  description: string;
+  /**
    * VOICE: a number for calls. FAX: a number that receives faxes.
    */
   type: PhoneNumberType;
@@ -294,7 +309,7 @@ export interface PublicIncomingCalls {
   /**
    * HANGUP: the call is hung up. EXTENSION: an extension rings.
    * PHONE_NUMBER: the call goes to another phone number of your
-   * organization. IVR: an automated attendant answers. VOICEMAIL
+   * organization. IVR: a virtual receptionist answers. VOICEMAIL
    * (holidays only): the extension's mailbox takes the call, without
    * ringing it.
    */
@@ -308,7 +323,7 @@ export interface PublicIncomingCalls {
    */
   phone_number: IncomingCallsPhoneNumber | null;
   /**
-   * The automated attendant, for IVR; null otherwise.
+   * The virtual receptionist, for IVR; null otherwise.
    */
   ivr: IncomingCallsIVR | null;
 }
@@ -366,11 +381,11 @@ export interface IncomingCallsPhoneNumber {
 }
 
 /**
- * An automated attendant of your organization.
+ * A virtual receptionist of your organization.
  */
 export interface IncomingCallsIVR {
   /**
-   * The automated attendant's id.
+   * The virtual receptionist's id.
    */
   id: string;
   /**
@@ -378,7 +393,7 @@ export interface IncomingCallsIVR {
    */
   org_id: string;
   /**
-   * The automated attendant's description; empty with X-Flatten-Response: true.
+   * The virtual receptionist's description; empty with X-Flatten-Response: true.
    */
   description: string;
   /**
@@ -579,7 +594,7 @@ export interface Holiday {
     destination_type: DestinationType;
     /**
      * The id of the extension (EXTENSION, VOICEMAIL), phone number
-     * or automated attendant of your organization; empty for HANGUP.
+     * or virtual receptionist of your organization; empty for HANGUP.
      */
     destination: string;
   };

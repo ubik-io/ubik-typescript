@@ -15,7 +15,7 @@ export async function app(ubik: UBIK): Promise<number> {
   };
   const badFilter: PhoneNumbers.ListPhoneNumberQuery = {
     // @ts-expect-error: the list filters on the API's fields only
-    filter: { operation_list: [{ field_name: "description", operator: "=", values: [] }] },
+    filter: { operation_list: [{ field_name: "language", operator: "=", values: [] }] },
   };
   let count = 0;
   for await (const number of phoneNumbers.list(query)) {

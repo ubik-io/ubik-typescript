@@ -976,8 +976,8 @@ paths:
             - Your organization's billing address, or a phone number's 9-1-1 address, is missing or
             outside Canada's provinces and territories. Its invoices wait for the same fix.
 
-            Body: plain text, naming the phone number or the address to fix.
-          x-description-fr: "La période ne peut pas être calculée\_:\n- L'adresse de facturation de votre organisation, ou l'adresse 9-1-1 d'un numéro de téléphone, est absente ou hors des provinces et territoires du Canada. Ses factures attendent la même correction.\nCorps\_: texte brut, qui nomme le numéro de téléphone ou l'adresse à corriger.\n"
+            Body: plain text, describing the problem.
+          x-description-fr: "La période ne peut pas être calculée\_:\n- L'adresse de facturation de votre organisation, ou l'adresse 9-1-1 d'un numéro de téléphone, est absente ou hors des provinces et territoires du Canada. Ses factures attendent la même correction.\nCorps\_: texte brut, qui décrit le problème.\n"
           content:
             text/plain:
               schema:

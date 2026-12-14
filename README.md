@@ -301,6 +301,43 @@ per page. Answers are always complete: each extension's phones, owners and trans
 come filled in. A number already taken is a `UBIKError` with `statusCode` 409; an extension that
 doesn't exist is a `NotFoundError`.
 
+## Virtual receptionists
+
+Reading needs no right: every API key can. Adding, updating and removing need the right
+"Virtual receptionists: Read / Write".
+
+```ts
+const ivrs = ubik.ivr();
+
+const found = await ivrs.search("Main"); // the first 100 matches, and found.total
+for await (const ivr of ivrs.list({
+  filter: { operation_list: [{ field_name: "description", operator: "=", values: ["Main menu"] }] },
+})) {
+  ivr.incoming_calls.one.type; // EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP or DISABLED
+}
+
+const added = await ivrs.add({
+  description: "Support menu",
+  audio_file_id: greetingFileId, // a converted audio file of your organization
+  language: "fr",
+});
+
+// Only what is sent changes: a part, key or setting left out or null stays as it is.
+await ivrs.update(added.id, {
+  incoming_calls: { one: { type: "EXTENSION", destination: extensionId } },
+  after_audio_file_settings: { wait_nb_seconds: { value: 3 } },
+});
+
+await ivrs.remove(added.id); // can't be undone, removes its greeting too
+```
+
+`list` gives the virtual receptionists by creation time, oldest first, unless `sort` says otherwise,
+up to 100 per page. Answers are always complete: the extensions and virtual receptionists each key
+sends callers to come filled in, with their number and description. A new virtual receptionist starts
+with every key DISABLED and plays its greeting once, then hangs up. A replaced greeting is deleted,
+and removing a virtual receptionist sets the options that sent callers to it to DISABLED. A virtual
+receptionist that doesn't exist is a `NotFoundError`.
+
 ## Phone numbers
 
 Reading a phone number and checking an emergency address need no right: every API key can.
@@ -340,7 +377,7 @@ await phoneNumbers.remove(id); // can't be undone
 
 `list` gives the phone numbers by `phone_number_e164` unless `sort` says otherwise, up to 100 per
 page; numbers pending activation are listed too. Answers are always complete: the extensions, phone
-numbers and automated attendants calls go to come filled in. An emergency address sent with `update`
+numbers and virtual receptionists calls go to come filled in. An emergency address sent with `update`
 is checked with the emergency service provider first; when the provider can't be asked, it is a
 `UBIKError` with `statusCode` 503 and nothing changes. Removing the organization's last phone number
 that is active or pending activation is a `UBIKError` with `statusCode` 409; a phone number that

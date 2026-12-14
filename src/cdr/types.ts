@@ -174,7 +174,7 @@ export interface TotalRow {
   /**
    * The other calls no person answered: ended on your organization's
    * side, or forwarded to a number of another organization on UBIK
-   * (whether a person, a voicemail or an automated attendant answered
+   * (whether a person, a voicemail or a virtual receptionist answered
    * there can't be told).
    */
   other_unanswered_count: number;
@@ -295,8 +295,8 @@ export interface OutboundTotalRow {
    */
   call_count: number;
   /**
-   * The calls the called number answered: a person, a voicemail or an
-   * automated attendant (they can't be told apart).
+   * The calls the called number answered: a person, a voicemail or a
+   * virtual receptionist (they can't be told apart).
    */
   answered_count: number;
   /**
@@ -325,8 +325,8 @@ export interface OutboundResourceRow {
    */
   call_count: number;
   /**
-   * Those the called number answered: a person, a voicemail or an
-   * automated attendant.
+   * Those the called number answered: a person, a voicemail or a
+   * virtual receptionist.
    */
   answered_count: number;
   /**
@@ -444,7 +444,7 @@ export interface CDRItem {
    * the call was not answered.
    * - VOICEMAIL: the voicemail.
    * - FORWARD: a forward to an outside number (forwarded_to).
-   * - IVR: an automated attendant.
+   * - IVR: a virtual receptionist.
    */
   answered_by: AnsweredBy;
   /**
@@ -544,7 +544,7 @@ export interface CDRDetail {
    * the call was not answered.
    * - VOICEMAIL: the voicemail.
    * - FORWARD: a forward to an outside number (forwarded_to).
-   * - IVR: an automated attendant.
+   * - IVR: a virtual receptionist.
    */
   answered_by: AnsweredBy;
   /**
@@ -644,7 +644,7 @@ export interface TimelineEntry {
    * - RING_GROUP: a group of phones rings.
    * - RING_PHONE: one phone rings.
    * - TO_SIP_PSTN: sent to an outside number.
-   * - IVR: an automated attendant.
+   * - IVR: a virtual receptionist.
    * - VOICEMAIL: the voicemail.
    * - ANNOUNCEMENT: an announcement is played.
    * - RECORDING_START: a recording starts.
@@ -709,7 +709,7 @@ export interface TimelineResource {
    * - PHONE: the phone, with its emergency address.
    * - PHONE_NUMBER: the phone number, with its emergency address.
    * - EXTENSION: the extension.
-   * - IVR: the automated attendant.
+   * - IVR: the virtual receptionist.
    */
   snapshot: { [key: string]: unknown } | null;
 }
@@ -741,7 +741,7 @@ export interface ResourceRef {
    * - EXTENSION: an extension.
    * - PHONE: a phone.
    * - USER: a user.
-   * - IVR: an automated attendant.
+   * - IVR: a virtual receptionist.
    * - PHONE_NUMBER: one of your organization's phone numbers.
    * - NUMBER: an outside number.
    */
@@ -779,7 +779,7 @@ export interface ResourceRef {
    */
   user: UserView | null;
   /**
-   * The automated attendant as it is now, when resource_type is IVR; null otherwise, when it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
+   * The virtual receptionist as it is now, when resource_type is IVR; null otherwise, when it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
    */
   ivr: IVRView | null;
   /**
@@ -843,7 +843,7 @@ export interface UserView {
 }
 
 /**
- * The automated attendant, when resource_type is IVR.
+ * The virtual receptionist, when resource_type is IVR.
  */
 export interface IVRView {
   /**
@@ -1697,7 +1697,7 @@ export interface ExtensionSnapshot {
 }
 
 /**
- * Snapshot of an IVR. Other fields can appear.
+ * Snapshot of a virtual receptionist. Other fields can appear.
  */
 export interface IVRSnapshot {
   /**
@@ -1952,7 +1952,7 @@ export interface SnapshotPhoneNumberRoute {
   /**
    * - EXTENSION: an extension.
    * - PHONE_NUMBER: another of your phone numbers.
-   * - IVR: an automated attendant.
+   * - IVR: a virtual receptionist.
    * - VOICEMAIL: a voicemail.
    * - HANGUP: the call is hung up.
    */
@@ -1968,13 +1968,13 @@ export interface SnapshotTransfer {
   /**
    * - EXTENSION: another extension.
    * - CELLPHONE: an outside number.
-   * - IVR: an automated attendant.
+   * - IVR: a virtual receptionist.
    * - VOICEMAIL: a voicemail, on a holiday only.
    * - DISABLED: no transfer.
    */
   type?: string;
   /**
-   * The extension or IVR id, or the outside number.
+   * The extension or virtual receptionist id, or the outside number.
    */
   destination?: string;
   /**
@@ -2020,13 +2020,13 @@ export interface SnapshotExtensionCalls {
     /**
      * - EXTENSION: another extension.
      * - CELLPHONE: an outside number.
-     * - IVR: an automated attendant.
+     * - IVR: a virtual receptionist.
      * - VOICEMAIL: a voicemail, on a holiday only.
      * - DISABLED: no transfer.
      */
     type?: string;
     /**
-     * The extension or IVR id, or the outside number.
+     * The extension or virtual receptionist id, or the outside number.
      */
     destination?: string;
     /**
@@ -2061,7 +2061,7 @@ export interface SnapshotExtensionCalls {
 export interface SnapshotIVROption {
   /**
    * - EXTENSION: an extension.
-   * - IVR: another automated attendant.
+   * - IVR: another virtual receptionist.
    * - DIRECTORY: the directory.
    * - VOICEMAIL: a voicemail.
    * - HANGUP: the call is hung up.
