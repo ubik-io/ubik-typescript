@@ -144,7 +144,7 @@ const MODULES = [
   {
     openapi: "test/openapi/virtual-receptionists.yaml",
     types: "src/ivr/types.ts",
-    namespace: { file: "src/ivr/virtual-receptionists.ts", name: "VirtualReceptionists" },
+    namespace: { file: "src/ivr/ivr.ts", name: "IVR" },
     skip: [
       "ListIVRRequest",
       "AddIVRRequest",

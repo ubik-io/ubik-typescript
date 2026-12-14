@@ -38,7 +38,7 @@ export { Extensions } from "./extension/extensions.js";
 export { Faxes } from "./fax/faxes.js";
 export type { HttpClient, HttpClientRequest, HttpClientResponse } from "./http-client.js";
 export { Invoices } from "./invoice/invoices.js";
-export { VirtualReceptionists } from "./ivr/virtual-receptionists.js";
+export { IVR } from "./ivr/ivr.js";
 export type {
   Filter,
   Limit,

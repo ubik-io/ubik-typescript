@@ -1,4 +1,4 @@
-// ubik.virtualReceptionists(): routes, scopes, list defaults and paging, errors.
+// ubik.ivr(): routes, scopes, list defaults and paging, errors.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NotFoundError, PermissionDeniedError, UBIK, UBIKError } from "@ubik-io/ubik";
@@ -22,7 +22,7 @@ function bodyOf(request) {
 test("search sends GET /api/v1/ivr/search?org_id=&q= and returns the answer as is", async () => {
   const answer = { data: [{ id: "i1", description: "Main menu" }], total: 7 };
   const { ubik, httpClient, authClient } = client(jsonResponse(200, answer));
-  assert.deepEqual(await ubik.virtualReceptionists().search("Menu & co"), answer);
+  assert.deepEqual(await ubik.ivr().search("Menu & co"), answer);
   const [request] = httpClient.requests;
   assert.equal(request.method, "GET");
   assert.equal(request.url, "https://api.test/api/v1/ivr/search?org_id=org-1&q=Menu%20%26%20co");
@@ -33,7 +33,7 @@ test("search sends GET /api/v1/ivr/search?org_id=&q= and returns the answer as i
 test("search: an empty q, or one of only spaces and control characters, is refused before any call", async () => {
   const { ubik, httpClient } = client();
   for (const q of ["", "   ", "\u0001\t", "\u0090 ", undefined]) {
-    await assert.rejects(ubik.virtualReceptionists().search(q), /q is required/);
+    await assert.rejects(ubik.ivr().search(q), /q is required/);
   }
   assert.equal(httpClient.requests.length, 0);
 });
@@ -42,7 +42,7 @@ test("list without arguments: by creation time from the oldest, 100 per page, or
   const { ubik, httpClient, authClient } = client(
     jsonResponse(200, { data: [{ id: "a" }], total: 1 }),
   );
-  const page = await ubik.virtualReceptionists().list();
+  const page = await ubik.ivr().list();
   assert.deepEqual(page.data, [{ id: "a" }]);
   assert.equal(page.total, 1);
   assert.equal(page.hasNextPage(), false);
@@ -70,7 +70,7 @@ test("list: for await walks every page with the same filter and sort", async () 
   };
   const sort = { field_name: "description", is_ascending: false };
   const ids = [];
-  for await (const ivr of ubik.virtualReceptionists().list({
+  for await (const ivr of ubik.ivr().list({
     filter,
     sort,
     limit: { nb_per_page: 2, page: 1 },
@@ -87,7 +87,7 @@ test("list: for await walks every page with the same filter and sort", async () 
 test("get sends GET /api/v1/ivr/{id}?org_id= with the read scope", async () => {
   const ivr = { id: "i/1", description: "Main menu" };
   const { ubik, httpClient, authClient } = client(jsonResponse(200, ivr));
-  assert.deepEqual(await ubik.virtualReceptionists().get("i/1"), ivr);
+  assert.deepEqual(await ubik.ivr().get("i/1"), ivr);
   const [request] = httpClient.requests;
   assert.equal(request.method, "GET");
   assert.equal(request.url, "https://api.test/api/v1/ivr/i%2F1?org_id=org-1");
@@ -97,9 +97,9 @@ test("get sends GET /api/v1/ivr/{id}?org_id= with the read scope", async () => {
 test("get, update, remove: an empty, . or .. id is refused before any call", async () => {
   const { ubik, httpClient } = client();
   for (const id of ["", ".", ".."]) {
-    await assert.rejects(ubik.virtualReceptionists().get(id), /id/);
-    await assert.rejects(ubik.virtualReceptionists().update(id, {}), /id/);
-    await assert.rejects(ubik.virtualReceptionists().remove(id), /id/);
+    await assert.rejects(ubik.ivr().get(id), /id/);
+    await assert.rejects(ubik.ivr().update(id, {}), /id/);
+    await assert.rejects(ubik.ivr().remove(id), /id/);
   }
   assert.equal(httpClient.requests.length, 0);
 });
@@ -108,7 +108,7 @@ test("add sends POST /api/v1/ivr with org_id and the write scopes; 201 returns t
   const added = { id: "i1", description: "Support menu" };
   const { ubik, httpClient, authClient } = client(jsonResponse(201, added));
   const request = { description: "Support menu", audio_file_id: "f1", language: "fr" };
-  assert.deepEqual(await ubik.virtualReceptionists().add(request), added);
+  assert.deepEqual(await ubik.ivr().add(request), added);
   const [sent] = httpClient.requests;
   assert.equal(sent.method, "POST");
   assert.equal(sent.url, "https://api.test/api/v1/ivr");
@@ -118,7 +118,7 @@ test("add sends POST /api/v1/ivr with org_id and the write scopes; 201 returns t
 
 test("add: org_id is always the client's, even if the caller passes one", async () => {
   const { ubik, httpClient } = client(jsonResponse(201, {}));
-  await ubik.virtualReceptionists().add({
+  await ubik.ivr().add({
     description: "x",
     audio_file_id: "f1",
     language: "en",
@@ -130,7 +130,7 @@ test("add: org_id is always the client's, even if the caller passes one", async 
 test("add: 400 (greeting not a converted audio file) is a UBIKError with the API's message", async () => {
   const { ubik } = client(response(400, "audio_file_id is not a converted audio file"));
   await assert.rejects(
-    ubik.virtualReceptionists().add({ description: "x", audio_file_id: "f1", language: "en" }),
+    ubik.ivr().add({ description: "x", audio_file_id: "f1", language: "en" }),
     (error) =>
       error instanceof UBIKError &&
       error.statusCode === 400 &&
@@ -145,7 +145,7 @@ test("update sends PATCH /api/v1/ivr/{id} with { org_id, update } and the write 
     incoming_calls: { four: { type: "VOICEMAIL", destination: "e1" } },
     after_audio_file_settings: { wait_nb_seconds: { value: 5 } },
   };
-  assert.deepEqual(await ubik.virtualReceptionists().update("i1", update), updated);
+  assert.deepEqual(await ubik.ivr().update("i1", update), updated);
   const [request] = httpClient.requests;
   assert.equal(request.method, "PATCH");
   assert.equal(request.url, "https://api.test/api/v1/ivr/i1");
@@ -157,7 +157,7 @@ test("remove sends DELETE /api/v1/ivr/{id}?org_id= with login and ivr rw; null g
   const { ubik, httpClient, authClient } = client(
     response(200, "null", { "content-type": "text/plain" }),
   );
-  assert.equal(await ubik.virtualReceptionists().remove("i1"), undefined);
+  assert.equal(await ubik.ivr().remove("i1"), undefined);
   const [request] = httpClient.requests;
   assert.equal(request.method, "DELETE");
   assert.equal(request.url, "https://api.test/api/v1/ivr/i1?org_id=org-1");
@@ -172,11 +172,11 @@ test("errors: 404 is a NotFoundError, 403 a PermissionDeniedError", async () => 
     response(404, ""),
     response(403, "Your access_token does not give you access to write IVRs"),
   );
-  await assert.rejects(ubik.virtualReceptionists().get("i1"), NotFoundError);
-  await assert.rejects(ubik.virtualReceptionists().update("i1", {}), NotFoundError);
-  await assert.rejects(ubik.virtualReceptionists().remove("i1"), NotFoundError);
+  await assert.rejects(ubik.ivr().get("i1"), NotFoundError);
+  await assert.rejects(ubik.ivr().update("i1", {}), NotFoundError);
+  await assert.rejects(ubik.ivr().remove("i1"), NotFoundError);
   await assert.rejects(
-    ubik.virtualReceptionists().add({ description: "x", audio_file_id: "f1", language: "en" }),
+    ubik.ivr().add({ description: "x", audio_file_id: "f1", language: "en" }),
     PermissionDeniedError,
   );
 });

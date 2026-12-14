@@ -27,7 +27,7 @@ import { AccessTokenRefresher } from "./internal/access-token-refresher.js";
 import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
 import { Invoices } from "./invoice/invoices.js";
-import { VirtualReceptionists } from "./ivr/virtual-receptionists.js";
+import { IVR } from "./ivr/ivr.js";
 import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
@@ -133,8 +133,8 @@ export class UBIK {
   }
 
   /** The organization's virtual receptionists. */
-  virtualReceptionists(): VirtualReceptionists {
-    return new VirtualReceptionists(transportOf(this));
+  ivr(): IVR {
+    return new IVR(transportOf(this));
   }
 
   /** The organization's phone numbers. */

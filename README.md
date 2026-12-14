@@ -307,28 +307,28 @@ Reading needs no right: every API key can. Adding, updating and removing need th
 "Virtual receptionists: Read / Write".
 
 ```ts
-const receptionists = ubik.virtualReceptionists();
+const ivrs = ubik.ivr();
 
-const found = await receptionists.search("Main"); // the first 100 matches, and found.total
-for await (const receptionist of receptionists.list({
+const found = await ivrs.search("Main"); // the first 100 matches, and found.total
+for await (const ivr of ivrs.list({
   filter: { operation_list: [{ field_name: "description", operator: "=", values: ["Main menu"] }] },
 })) {
-  receptionist.incoming_calls.one.type; // EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP or DISABLED
+  ivr.incoming_calls.one.type; // EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP or DISABLED
 }
 
-const added = await receptionists.add({
+const added = await ivrs.add({
   description: "Support menu",
   audio_file_id: greetingFileId, // a converted audio file of your organization
   language: "fr",
 });
 
 // Only what is sent changes: a part, key or setting left out or null stays as it is.
-await receptionists.update(added.id, {
+await ivrs.update(added.id, {
   incoming_calls: { one: { type: "EXTENSION", destination: extensionId } },
   after_audio_file_settings: { wait_nb_seconds: { value: 3 } },
 });
 
-await receptionists.remove(added.id); // can't be undone, removes its greeting too
+await ivrs.remove(added.id); // can't be undone, removes its greeting too
 ```
 
 `list` gives the virtual receptionists by creation time, oldest first, unless `sort` says otherwise,

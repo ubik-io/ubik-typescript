@@ -94,22 +94,18 @@ function withoutOrg(example) {
 
 /** Each SDK call, with the answer it gets (the file's example). */
 const calls = [
-  ["GET /api/v1/ivr/search", (ubik) => ubik.virtualReceptionists().search("Main")],
+  ["GET /api/v1/ivr/search", (ubik) => ubik.ivr().search("Main")],
   [
     "POST /api/v1/ivr/list",
-    (ubik) => ubik.virtualReceptionists().list(requestExample("POST /api/v1/ivr/list").list_query),
+    (ubik) => ubik.ivr().list(requestExample("POST /api/v1/ivr/list").list_query),
   ],
-  ["GET /api/v1/ivr/{ivr_id}", (ubik) => ubik.virtualReceptionists().get(ID)],
-  [
-    "POST /api/v1/ivr",
-    (ubik) => ubik.virtualReceptionists().add(withoutOrg(requestExample("POST /api/v1/ivr"))),
-  ],
+  ["GET /api/v1/ivr/{ivr_id}", (ubik) => ubik.ivr().get(ID)],
+  ["POST /api/v1/ivr", (ubik) => ubik.ivr().add(withoutOrg(requestExample("POST /api/v1/ivr")))],
   [
     "PATCH /api/v1/ivr/{ivr_id}",
-    (ubik) =>
-      ubik.virtualReceptionists().update(ID, requestExample("PATCH /api/v1/ivr/{ivr_id}").update),
+    (ubik) => ubik.ivr().update(ID, requestExample("PATCH /api/v1/ivr/{ivr_id}").update),
   ],
-  ["DELETE /api/v1/ivr/{ivr_id}", (ubik) => ubik.virtualReceptionists().remove(ID)],
+  ["DELETE /api/v1/ivr/{ivr_id}", (ubik) => ubik.ivr().remove(ID)],
 ];
 
 test("the SDK calls every route of the file, and only those", () => {
@@ -169,7 +165,7 @@ for (const [key, call] of calls) {
 test("the list body without arguments matches ListIVRRequest", async () => {
   const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
   const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
-  await ubik.virtualReceptionists().list();
+  await ubik.ivr().list();
   validate("ListIVRRequest", JSON.parse(httpClient.requests[0].body));
 });
 
@@ -198,7 +194,7 @@ test("an update that sets every part, or clears parts with null, matches UpdateI
   for (const update of updates) {
     const httpClient = new FakeHttpClient(jsonResponse(200, {}));
     const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
-    await ubik.virtualReceptionists().update(ID, update);
+    await ubik.ivr().update(ID, update);
     validate("UpdateIVRRequest", JSON.parse(httpClient.requests[0].body));
   }
 });
@@ -216,7 +212,7 @@ test("AddIVRRequest is the file's, without org_id (the SDK fills it in)", () => 
   const fromFile = Object.keys(schema.properties)
     .filter((field) => field !== "org_id")
     .map((field) => (required.has(field) ? field : `${field}?`));
-  assert.deepEqual(handFields("ivr/virtual-receptionists.ts", "AddIVRRequest"), fromFile);
+  assert.deepEqual(handFields("ivr/ivr.ts", "AddIVRRequest"), fromFile);
   assert.ok(required.has("org_id"));
 });
 
