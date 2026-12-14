@@ -23,11 +23,8 @@ this library sends, and every webhook it reads, against them.
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
 
-`call-history.yaml` is the developer site's build of ringo-cdr's file with the call totals'
-`list_query.sort` and `limit`, not published yet. Once the site publishes it, re-pin it from
-<https://ubik.io/developers/openapi/> and review the diff (none expected). Until then, the API drift
-workflow fails on it.
-
-`virtual-receptionists.yaml` is the developer site's build of ringo-ivr's file, not published yet.
-Once the site publishes it, re-pin it from <https://ubik.io/developers/openapi/> and review the diff
-(none expected). Until then, the API drift workflow fails on it.
+`billing-invoices.yaml`, `call-history.yaml`, `extensions.yaml`, `phone-numbers.yaml` and
+`virtual-receptionists.yaml` are the developer site's build of ubik-www 949c826 (« virtual
+receptionist » wording, the phone number's description, ringo-ivr's file), not published yet. Once
+the site publishes them, re-pin them from <https://ubik.io/developers/openapi/> and review the diff
+(none expected). Until then, the API drift workflow fails on them.

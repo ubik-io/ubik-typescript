@@ -61,6 +61,7 @@ paths:
                   - id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
                     org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                     phone_number_e164: '+15145550100'
+                    description: Main line
                     type: VOICE
                     status: ACTIVE
                     incoming_calls_open:
@@ -230,6 +231,7 @@ paths:
                   - id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
                     org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                     phone_number_e164: '+15145550100'
+                    description: Main line
                     type: VOICE
                     status: ACTIVE
                     incoming_calls_open:
@@ -376,6 +378,7 @@ paths:
                 id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
                 org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                 phone_number_e164: '+15145550100'
+                description: Main line
                 type: VOICE
                 status: ACTIVE
                 incoming_calls_open:
@@ -529,6 +532,7 @@ paths:
                 id: e2b7c4a9-3f1d-4c8e-9a6b-1d5f8e2c7a43
                 org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                 phone_number_e164: '+15145550100'
+                description: Main line
                 type: VOICE
                 status: ACTIVE
                 incoming_calls_open:
@@ -617,6 +621,8 @@ paths:
 
             - The body is not JSON, or org_id is empty (checked before the access token).
 
+            - The description is empty.
+
             - A destination_type is missing or not allowed there, or the destination it needs is
             empty.
 
@@ -628,7 +634,7 @@ paths:
             - fax_settings is invalid, or lists emails for a number that is not a FAX number.
 
             Body: plain text.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou org_id est vide (vérifié avant le jeton d'accès).\n- Un destination_type est absent ou n'est pas permis à cet endroit, ou la destination qu'il demande est vide.\n- Les congés, les heures d'ouverture, le fuseau horaire ou la langue sont invalides.\n- L'adresse d'urgence est incomplète ou invalide, est hors du Canada, ou le fournisseur du service d'urgence la refuse (le message est celui du fournisseur).\n- fax_settings est invalide, ou liste des courriels pour un numéro qui n'est pas un numéro FAX.\nCorps\_: texte brut.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou org_id est vide (vérifié avant le jeton d'accès).\n- La description est vide.\n- Un destination_type est absent ou n'est pas permis à cet endroit, ou la destination qu'il demande est vide.\n- Les congés, les heures d'ouverture, le fuseau horaire ou la langue sont invalides.\n- L'adresse d'urgence est incomplète ou invalide, est hors du Canada, ou le fournisseur du service d'urgence la refuse (le message est celui du fournisseur).\n- fax_settings est invalide, ou liste des courriels pour un numéro qui n'est pas un numéro FAX.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -649,14 +655,14 @@ paths:
 
             - The phone number doesn't exist in this organization (empty body).
 
-            - A destination doesn't exist in this organization (the message names the field; for an
-            automated attendant it says "extension not found").
+            - A destination doesn't exist in this organization (the message names the field; for a
+            virtual receptionist it says "extension not found").
 
             - The organization doesn't exist, when a changed emergency address is registered ("org
             not found").
 
             Body: plain text, or empty.
-          x-description-fr: "Introuvable\_:\n- Le numéro de téléphone n'existe pas dans cette organisation (corps vide).\n- Une destination n'existe pas dans cette organisation (le message nomme le champ ; pour un standard automatique, il dit «\_extension not found\_»).\n- L'organisation n'existe pas, quand une adresse d'urgence changée est inscrite («\_org not found\_»).\nCorps\_: texte brut, ou vide.\n"
+          x-description-fr: "Introuvable\_:\n- Le numéro de téléphone n'existe pas dans cette organisation (corps vide).\n- Une destination n'existe pas dans cette organisation (le message nomme le champ ; pour un réceptionniste virtuel, il dit «\_extension not found\_»).\n- L'organisation n'existe pas, quand une adresse d'urgence changée est inscrite («\_org not found\_»).\nCorps\_: texte brut, ou vide.\n"
           content:
             text/plain:
               schema:
@@ -664,7 +670,7 @@ paths:
               examples:
                 unknown_extension:
                   value: update.incoming_calls_closed.destination extension not found
-                unknown_automated_attendant:
+                unknown_virtual_receptionist:
                   value: update.incoming_calls_closed.destination extension not found
                 unknown_phone_number:
                   value: update.incoming_calls_closed.destination phone number not found
@@ -900,11 +906,11 @@ components:
       in: header
       required: false
       description: |
-        true: the answer names the extensions, phone numbers and automated
-        attendants calls go to by their id only, without looking them up
+        true: the answer names the extensions, phone numbers and virtual
+        receptionists calls go to by their id only, without looking them up
         (faster). Any other value, or absent: they are looked up and
         described.
-      x-description-fr: "true\_: la réponse nomme les numéros de poste, numéros de téléphone et\nstandards automatiques où vont les appels par leur id seulement, sans\nles chercher (plus rapide). Toute autre valeur, ou absent\_: ils sont\ncherchés et décrits.\n"
+      x-description-fr: "true\_: la réponse nomme les numéros de poste, numéros de téléphone et\nréceptionnistes virtuels où vont les appels par leur id seulement, sans\nles chercher (plus rapide). Toute autre valeur, ou absent\_: ils sont\ncherchés et décrits.\n"
       schema:
         type: string
   responses:
@@ -1045,6 +1051,7 @@ components:
             - id
             - org_id
             - phone_number_e164
+            - description
             - creation_timestamp_milli
             - status
             - type
@@ -1081,6 +1088,7 @@ components:
             - id
             - org_id
             - phone_number_e164
+            - description
             - creation_timestamp_milli
             - status
             - type
@@ -1155,6 +1163,18 @@ components:
       description: The parts to change. Each part left out or null stays as it is.
       x-description-fr: Les parties à changer. Chaque partie absente ou null reste telle quelle.
       properties:
+        description:
+          allOf:
+            - $ref: '#/components/schemas/StringValue'
+          nullable: true
+          description: |
+            The new description. Control characters are removed, then spaces
+            at both ends; an empty value is refused (a description can be
+            replaced, never cleared).
+          x-description-fr: |
+            La nouvelle description. Les caractères de contrôle sont retirés,
+            puis les espaces aux deux bouts ; une valeur vide est refusée (une
+            description se remplace, mais ne s'efface pas).
         incoming_calls_open:
           allOf:
             - $ref: '#/components/schemas/IncomingCallsUpdate'
@@ -1235,12 +1255,12 @@ components:
             - $ref: '#/components/schemas/StringValue'
           nullable: true
           description: |
-            The id of the extension, phone number or automated attendant of
+            The id of the extension, phone number or virtual receptionist of
             your organization, by destination_type; required except for
             HANGUP, which clears it.
           x-description-fr: |
-            L'id du numéro de poste, du numéro de téléphone ou du standard
-            automatique de votre organisation, selon destination_type ; requis
+            L'id du numéro de poste, du numéro de téléphone ou du réceptionniste
+            virtuel de votre organisation, selon destination_type ; requis
             sauf pour HANGUP, qui le vide.
     ScheduleUpdate:
       type: object
@@ -1415,6 +1435,7 @@ components:
         - id
         - org_id
         - phone_number_e164
+        - description
         - type
         - status
         - incoming_calls_open
@@ -1439,6 +1460,15 @@ components:
           type: string
           description: The number, in E.164 format.
           x-description-fr: Le numéro, au format E.164.
+        description:
+          type: string
+          description: |
+            Your organization's name for the number ("Reception"). A new number
+            takes its order's description, or else the number in national
+            format ("(514) 555-1234"). A number added before descriptions
+            existed answers "" until UBIK names it. Empty in the answer to UBIK
+            sales staff.
+          x-description-fr: "Le nom que votre organisation donne au numéro («\_Réception\_»). Un\nnouveau numéro prend la description de sa commande, sinon le numéro\nau format national («\_(514) 555-1234\_»). Un numéro ajouté avant\nl'arrivée des descriptions répond \"\" jusqu'à ce qu'UBIK le nomme.\nVide dans la réponse au personnel des ventes d'UBIK.\n"
         type:
           type: string
           enum:
@@ -1527,10 +1557,10 @@ components:
           description: |
             HANGUP: the call is hung up. EXTENSION: an extension rings.
             PHONE_NUMBER: the call goes to another phone number of your
-            organization. IVR: an automated attendant answers. VOICEMAIL
+            organization. IVR: a virtual receptionist answers. VOICEMAIL
             (holidays only): the extension's mailbox takes the call, without
             ringing it.
-          x-description-fr: "HANGUP\_: l'appel est raccroché. EXTENSION\_: un numéro de poste\nsonne. PHONE_NUMBER\_: l'appel va à un autre numéro de téléphone de\nvotre organisation. IVR\_: un standard automatique répond.\nVOICEMAIL (congés seulement)\_: la boîte vocale du numéro de poste\nprend l'appel, sans le faire sonner.\n"
+          x-description-fr: "HANGUP\_: l'appel est raccroché. EXTENSION\_: un numéro de poste\nsonne. PHONE_NUMBER\_: l'appel va à un autre numéro de téléphone de\nvotre organisation. IVR\_: un réceptionniste virtuel répond.\nVOICEMAIL (congés seulement)\_: la boîte vocale du numéro de poste\nprend l'appel, sans le faire sonner.\n"
         extension:
           allOf:
             - $ref: '#/components/schemas/IncomingCallsExtension'
@@ -1547,8 +1577,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/IncomingCallsIVR'
           nullable: true
-          description: The automated attendant, for IVR; null otherwise.
-          x-description-fr: Le standard automatique, pour IVR ; null sinon.
+          description: The virtual receptionist, for IVR; null otherwise.
+          x-description-fr: Le réceptionniste virtuel, pour IVR ; null sinon.
     IncomingCallsExtension:
       type: object
       additionalProperties: false
@@ -1622,8 +1652,8 @@ components:
     IncomingCallsIVR:
       type: object
       additionalProperties: false
-      description: An automated attendant of your organization.
-      x-description-fr: Un standard automatique de votre organisation.
+      description: A virtual receptionist of your organization.
+      x-description-fr: Un réceptionniste virtuel de votre organisation.
       required:
         - id
         - org_id
@@ -1634,16 +1664,16 @@ components:
       properties:
         id:
           type: string
-          description: The automated attendant's id.
-          x-description-fr: L'id du standard automatique.
+          description: The virtual receptionist's id.
+          x-description-fr: L'id du réceptionniste virtuel.
         org_id:
           type: string
           description: Your organization's id.
           x-description-fr: L'id de votre organisation.
         description:
           type: string
-          description: 'The automated attendant''s description; empty with X-Flatten-Response: true.'
-          x-description-fr: 'La description du standard automatique ; vide avec X-Flatten-Response: true.'
+          description: 'The virtual receptionist''s description; empty with X-Flatten-Response: true.'
+          x-description-fr: 'La description du réceptionniste virtuel ; vide avec X-Flatten-Response: true.'
         audio_file_id:
           type: string
           description: 'The id of its greeting''s audio file; empty with X-Flatten-Response: true.'
@@ -1970,10 +2000,10 @@ components:
               type: string
               description: |
                 The id of the extension (EXTENSION, VOICEMAIL), phone number
-                or automated attendant of your organization; empty for HANGUP.
+                or virtual receptionist of your organization; empty for HANGUP.
               x-description-fr: |
                 L'id du numéro de poste (EXTENSION, VOICEMAIL), du numéro de
-                téléphone ou du standard automatique de votre organisation ;
+                téléphone ou du réceptionniste virtuel de votre organisation ;
                 vide pour HANGUP.
     FixedHoliday:
       type: object

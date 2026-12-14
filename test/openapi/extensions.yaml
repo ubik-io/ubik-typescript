@@ -2186,10 +2186,10 @@ components:
           description: |
             - CELLPHONE: an outside number, in destination_cellphone.
             - EXTENSION: another extension, in destination_extension.
-            - IVR: an automated attendant, in destination_ivr.
+            - IVR: a virtual receptionist, in destination_ivr.
             - VOICEMAIL: a holiday only, the mailbox of the extension in destination_extension.
             - DISABLED: no transfer (incoming calls only).
-          x-description-fr: "- CELLPHONE\_: un numéro externe, dans destination_cellphone.\n- EXTENSION\_: un autre numéro de poste, dans destination_extension.\n- IVR\_: un standard automatique, dans destination_ivr.\n- VOICEMAIL\_: un congé seulement, la boîte vocale du numéro de poste dans destination_extension.\n- DISABLED\_: aucun transfert (appels entrants seulement).\n"
+          x-description-fr: "- CELLPHONE\_: un numéro externe, dans destination_cellphone.\n- EXTENSION\_: un autre numéro de poste, dans destination_extension.\n- IVR\_: un réceptionniste virtuel, dans destination_ivr.\n- VOICEMAIL\_: un congé seulement, la boîte vocale du numéro de poste dans destination_extension.\n- DISABLED\_: aucun transfert (appels entrants seulement).\n"
         destination_cellphone:
           allOf:
             - $ref: '#/components/schemas/TransferDestinationCellphone'
@@ -2213,10 +2213,10 @@ components:
             - $ref: '#/components/schemas/TransferDestinationIVR'
           nullable: true
           description: |
-            The automated attendant, for IVR; null otherwise, and null when it
+            The virtual receptionist, for IVR; null otherwise, and null when it
             no longer exists (without X-Flatten-Response: true).
           x-description-fr: |
-            Le standard automatique, pour IVR ; null sinon, et null quand il
+            Le réceptionniste virtuel, pour IVR ; null sinon, et null quand il
             n'existe plus (sans X-Flatten-Response: true).
         ring_time_seconds:
           type: integer
@@ -2259,20 +2259,20 @@ components:
     TransferDestinationIVR:
       type: object
       additionalProperties: false
-      description: An automated attendant of your organization.
-      x-description-fr: Un standard automatique de votre organisation.
+      description: A virtual receptionist of your organization.
+      x-description-fr: Un réceptionniste virtuel de votre organisation.
       required:
         - id
         - description
       properties:
         id:
           type: string
-          description: The automated attendant's id.
-          x-description-fr: L'id du standard automatique.
+          description: The virtual receptionist's id.
+          x-description-fr: L'id du réceptionniste virtuel.
         description:
           type: string
-          description: 'The automated attendant''s description; empty with X-Flatten-Response: true.'
-          x-description-fr: 'La description du standard automatique ; vide avec X-Flatten-Response: true.'
+          description: 'The virtual receptionist''s description; empty with X-Flatten-Response: true.'
+          x-description-fr: 'La description du réceptionniste virtuel ; vide avec X-Flatten-Response: true.'
     VoicemailConfig:
       type: object
       additionalProperties: false
@@ -3092,18 +3092,18 @@ components:
           description: |
             - CELLPHONE: an outside number.
             - EXTENSION: another extension of your organization.
-            - IVR: an automated attendant of your organization.
+            - IVR: a virtual receptionist of your organization.
             - VOICEMAIL: the mailbox of an extension of your organization (holidays only).
             - DISABLED: no transfer (incoming calls only).
-          x-description-fr: "- CELLPHONE\_: un numéro externe.\n- EXTENSION\_: un autre numéro de poste de votre organisation.\n- IVR\_: un standard automatique de votre organisation.\n- VOICEMAIL\_: la boîte vocale d'un numéro de poste de votre organisation (congés seulement).\n- DISABLED\_: aucun transfert (appels entrants seulement).\n"
+          x-description-fr: "- CELLPHONE\_: un numéro externe.\n- EXTENSION\_: un autre numéro de poste de votre organisation.\n- IVR\_: un réceptionniste virtuel de votre organisation.\n- VOICEMAIL\_: la boîte vocale d'un numéro de poste de votre organisation (congés seulement).\n- DISABLED\_: aucun transfert (appels entrants seulement).\n"
         destination:
           type: string
           description: |
             - CELLPHONE: the number, in E.164 format.
             - EXTENSION or VOICEMAIL: the extension's id.
-            - IVR: the automated attendant's id.
+            - IVR: the virtual receptionist's id.
             - DISABLED: empty.
-          x-description-fr: "- CELLPHONE\_: le numéro, au format E.164.\n- EXTENSION ou VOICEMAIL\_: l'id du numéro de poste.\n- IVR\_: l'id du standard automatique.\n- DISABLED\_: vide.\n"
+          x-description-fr: "- CELLPHONE\_: le numéro, au format E.164.\n- EXTENSION ou VOICEMAIL\_: l'id du numéro de poste.\n- IVR\_: l'id du réceptionniste virtuel.\n- DISABLED\_: vide.\n"
         ring_time_seconds:
           type: integer
           description: >-
