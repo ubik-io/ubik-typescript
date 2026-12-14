@@ -1641,8 +1641,10 @@ paths:
             - The period is longer than 366 days.
             - resource_type is given without a resource_id filter.
             - A resource_id filter is given without resource_type.
+            - sort.field_name isn't empty or start_timestamp_milli.
+            - limit.page is below 1, or limit.nb_per_page isn't from 1 to 100.
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- resource_type n'est ni vide, ni PHONE_NUMBER, ni EXTENSION, ni USER.\n- Un filtre n'a pas exactement une valeur.\n- Un filtre n'est ni resource_id =, ni start_timestamp_milli >=, ni start_timestamp_milli <.\n- Un filtre est donné deux fois.\n- Une valeur de start_timestamp_milli n'est pas un nombre entier.\n- Le filtre start_timestamp_milli >= est absent.\n- Le filtre start_timestamp_milli < est absent.\n- Le début de la période est négatif.\n- La fin de la période n'est pas après son début.\n- La période dépasse 366\_jours.\n- resource_type est donné sans filtre resource_id.\n- Un filtre resource_id est donné sans resource_type.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- resource_type n'est ni vide, ni PHONE_NUMBER, ni EXTENSION, ni USER.\n- Un filtre n'a pas exactement une valeur.\n- Un filtre n'est ni resource_id =, ni start_timestamp_milli >=, ni start_timestamp_milli <.\n- Un filtre est donné deux fois.\n- Une valeur de start_timestamp_milli n'est pas un nombre entier.\n- Le filtre start_timestamp_milli >= est absent.\n- Le filtre start_timestamp_milli < est absent.\n- Le début de la période est négatif.\n- La fin de la période n'est pas après son début.\n- La période dépasse 366\_jours.\n- resource_type est donné sans filtre resource_id.\n- Un filtre resource_id est donné sans resource_type.\n- sort.field_name n'est ni vide, ni start_timestamp_milli.\n- limit.page est inférieur à 1, ou limit.nb_per_page n'est pas entre 1 et 100.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -1833,8 +1835,10 @@ paths:
             - The period is longer than 366 days.
             - resource_type is given without a resource_id filter.
             - A resource_id filter is given without resource_type.
+            - sort.field_name isn't empty or start_timestamp_milli.
+            - limit.page is below 1, or limit.nb_per_page isn't from 1 to 100.
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- resource_type n'est ni vide, ni USER, ni PHONE.\n- Un filtre n'a pas exactement une valeur.\n- Un filtre n'est ni resource_id =, ni start_timestamp_milli >=, ni start_timestamp_milli <.\n- Un filtre est donné deux fois.\n- Une valeur de start_timestamp_milli n'est pas un nombre entier.\n- Le filtre start_timestamp_milli >= est absent.\n- Le filtre start_timestamp_milli < est absent.\n- Le début de la période est négatif.\n- La fin de la période n'est pas après son début.\n- La période dépasse 366\_jours.\n- resource_type est donné sans filtre resource_id.\n- Un filtre resource_id est donné sans resource_type.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON (vérifié avant le jeton d'accès).\n- org_id est vide (vérifié avant le jeton d'accès).\n- resource_type n'est ni vide, ni USER, ni PHONE.\n- Un filtre n'a pas exactement une valeur.\n- Un filtre n'est ni resource_id =, ni start_timestamp_milli >=, ni start_timestamp_milli <.\n- Un filtre est donné deux fois.\n- Une valeur de start_timestamp_milli n'est pas un nombre entier.\n- Le filtre start_timestamp_milli >= est absent.\n- Le filtre start_timestamp_milli < est absent.\n- Le début de la période est négatif.\n- La fin de la période n'est pas après son début.\n- La période dépasse 366\_jours.\n- resource_type est donné sans filtre resource_id.\n- Un filtre resource_id est donné sans resource_type.\n- sort.field_name n'est ni vide, ni start_timestamp_milli.\n- limit.page est inférieur à 1, ou limit.nb_per_page n'est pas entre 1 et 100.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -2188,8 +2192,12 @@ components:
       additionalProperties: false
       required:
         - filter
-      description: The period, and the resource of resource_type.
-      x-description-fr: La période, et la ressource de resource_type.
+      description: >-
+        The period and the resource of resource_type, in a standard list query. Its sort and limit
+        are accepted, and change nothing; the totals are neither sorted nor paged.
+      x-description-fr: >-
+        La période et la ressource de resource_type, dans une requête de liste standard. Son tri et
+        sa limite sont acceptés et ne changent rien ; les totaux ne sont ni triés ni paginés.
       properties:
         filter:
           type: object
@@ -2216,6 +2224,43 @@ components:
               x-description-fr: "Chaque filtre une fois.\n- start_timestamp_milli >=\_: le début de la période, en millisecondes Unix. Obligatoire.\n- start_timestamp_milli <\_: la fin de la période, en millisecondes Unix, au plus 366\_jours après son début. Obligatoire.\n- resource_id =\_: l'id de la ressource de resource_type. Seulement avec resource_type. Une valeur vide équivaut à aucun filtre resource_id.\n"
               items:
                 $ref: '#/components/schemas/TotalsOperation'
+        sort:
+          type: object
+          additionalProperties: false
+          description: The order, as in the call list. It changes nothing.
+          x-description-fr: L'ordre, comme dans la liste des appels. Il ne change rien.
+          properties:
+            field_name:
+              type: string
+              enum:
+                - ''
+                - start_timestamp_milli
+              description: Empty, or start_timestamp_milli.
+              x-description-fr: Vide, ou start_timestamp_milli.
+            is_ascending:
+              type: boolean
+              description: Any value.
+              x-description-fr: N'importe quelle valeur.
+        limit:
+          type: object
+          additionalProperties: false
+          required:
+            - nb_per_page
+            - page
+          description: The page, as in the call list. Optional; it changes nothing.
+          x-description-fr: La page, comme dans la liste des appels. Facultative ; elle ne change rien.
+          properties:
+            nb_per_page:
+              type: integer
+              minimum: 1
+              maximum: 100
+              description: From 1 to 100.
+              x-description-fr: De 1 à 100.
+            page:
+              type: integer
+              minimum: 1
+              description: 1 or more.
+              x-description-fr: 1 ou plus.
     TotalsOperation:
       type: object
       additionalProperties: false

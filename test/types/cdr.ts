@@ -94,6 +94,24 @@ export async function app(ubik: UBIK): Promise<string> {
       },
     },
   };
+  // A standard list query: the webapps' defaults (empty sort, 100 per page) type-check.
+  const listQuery: Cdrs.TotalsListQuery = {
+    filter: { operation_list: period },
+    sort: { field_name: "", is_ascending: true },
+    limit: { nb_per_page: 100, page: 1 },
+  };
+  const sortedByStart: Cdrs.TotalsListQuery = {
+    filter: { operation_list: period },
+    sort: { field_name: "start_timestamp_milli", is_ascending: false },
+  };
+  const badTotalsSort: Cdrs.TotalsListQuery = {
+    filter: { operation_list: period },
+    // @ts-expect-error: the totals take a sort by the call's start only
+    sort: { field_name: "direction", is_ascending: true },
+  };
+  await ubik.cdrs().getOutboundTotals({ list_query: listQuery });
+  await ubik.cdrs().getTotals({ list_query: sortedByStart });
+  void badTotalsSort;
   const totals: Cdrs.TotalsResponse = await ubik.cdrs().getTotals(totalsRequest);
   const row: Cdrs.TotalRow | undefined = totals.total_list[0];
   const held: number = row?.hold_call_count ?? 0;

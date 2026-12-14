@@ -242,6 +242,20 @@ test("every incoming totals body the SDK can send matches TotalsRequest", async 
   }
 });
 
+test("a totals list_query with sort and limit is sent as is and matches the file", async () => {
+  // The API takes a standard list query: sort and limit change nothing, and
+  // the webapps send NewListQuery()'s defaults (empty sort, 100 per page).
+  for (const extra of [
+    { sort: { field_name: "", is_ascending: true }, limit: { nb_per_page: 100, page: 1 } },
+    { sort: { field_name: "start_timestamp_milli", is_ascending: false } },
+    { limit: { nb_per_page: 1, page: 7 } },
+  ]) {
+    const list_query = { filter: { operation_list: PERIOD }, ...extra };
+    await checkTotalsBody("getTotals", "TotalsRequest", { list_query });
+    await checkTotalsBody("getOutboundTotals", "OutboundTotalsRequest", { list_query });
+  }
+});
+
 test("every outgoing totals body the SDK can send matches OutboundTotalsRequest", async () => {
   const types = openapi.components.schemas.OutboundTotalsRequest.properties.resource_type.enum;
   assert.deepEqual(types, ["", "USER", "PHONE"]);

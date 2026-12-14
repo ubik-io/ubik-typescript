@@ -62,7 +62,8 @@ const MODULES = [
     namespace: { file: "src/cdr/cdrs.ts", name: "Cdrs" },
     snapshotHelpers: "src/cdr/snapshots.ts",
     // The totals requests are typed by hand without org_id, which the client
-    // sends: their list_query and filters are generated.
+    // sends, and their list_query on the core's Sort and Limit: their filters
+    // are generated.
     skip: [
       "ListCDRRequest",
       "ListQuery",
@@ -70,6 +71,8 @@ const MODULES = [
       "ListCDRResponse",
       "TotalsRequest",
       "OutboundTotalsRequest",
+      // By hand on the core's Sort, which adds the empty field_name.
+      "TotalsListQuery",
     ],
     enums: {
       "Operation.field_name": { name: "CDRFieldName", request: true },
@@ -84,6 +87,12 @@ const MODULES = [
       "TotalsOperation.field_name": { name: "TotalsFieldName", request: true },
       // Not src/list.ts's Operator: the totals filters take only =, >= and <.
       "TotalsOperation.operator": { name: "TotalsOperator", request: true },
+      // The sort takes only the start: the totals are not sorted, it changes nothing.
+      "TotalsListQuery.sort.field_name": {
+        name: "TotalsSortFieldName",
+        request: true,
+        allow: [""],
+      },
       "OutboundResourceRef.resource_type": { name: "OutboundResourceType" },
       "CDRItem.direction": { name: "Direction" },
       "CDRDetail.direction": { name: "Direction" },

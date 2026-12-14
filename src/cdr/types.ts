@@ -27,6 +27,9 @@ export type TotalsResourceType = "PHONE_NUMBER" | "EXTENSION" | "USER";
 export type OutboundTotalsResourceType = "USER" | "PHONE";
 
 /** The values the API accepts. */
+export type TotalsSortFieldName = "start_timestamp_milli";
+
+/** The values the API accepts. */
 export type TotalsFieldName = "resource_id" | "start_timestamp_milli";
 
 /** The values the API accepts. */
@@ -83,24 +86,6 @@ export type QualityState = "AVAILABLE" | "EXPIRED" | "NONE" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
 export type QualityLegSide = "CALLER" | "CALLEE" | (string & {});
-
-/**
- * The period, and the resource of resource_type.
- */
-export interface TotalsListQuery {
-  /**
-   * The filters.
-   */
-  filter: {
-    /**
-     * Each filter once.
-     * - start_timestamp_milli >=: the period's start, in Unix milliseconds. Required.
-     * - start_timestamp_milli <: the period's end, in Unix milliseconds, at most 366 days after its start. Required.
-     * - resource_id =: the id of the resource of resource_type. Only with resource_type. An empty value is the same as no resource_id filter.
-     */
-    operation_list: TotalsOperation[];
-  };
-}
 
 /**
  * One filter.
