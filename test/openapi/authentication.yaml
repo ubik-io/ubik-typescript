@@ -288,28 +288,18 @@ paths:
                         last_activity_timestamp_milli: 0
                 total: 12
         '400':
-          description: >
+          description: |
             Request refused (checked before the access token):
-
             - The body isn't JSON, or a field has the wrong type.
-
             - org_id is empty.
-
             - limit is left out.
-
             - page is less than 1.
-
             - nb_per_page isn't between 1 and 100.
-
             - A filter or the sort uses a field that isn't allowed.
-
             - A filter uses an operator that isn't allowed, or has no value.
-
-            - A filter compares last_activity_timestamp_milli to a value that isn't a number, with
-            an operator other than = and !=.
-
+            - A filter compares last_activity_timestamp_milli to a value that isn't a whole number.
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée (vérifiée avant le jeton d'accès)\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- limit est absent.\n- page est inférieur à 1.\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\n- Un filtre utilise un opérateur non permis, ou n'a aucune valeur.\n- Un filtre compare last_activity_timestamp_milli à une valeur qui n'est pas un nombre, avec un opérateur autre que = et !=.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée (vérifiée avant le jeton d'accès)\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- limit est absent.\n- page est inférieur à 1.\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\n- Un filtre utilise un opérateur non permis, ou n'a aucune valeur.\n- Un filtre compare last_activity_timestamp_milli à une valeur qui n'est pas un nombre entier.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -321,6 +311,8 @@ paths:
                   value: field org_id is mandatory
                 nb_per_page_zero:
                   value: nb_per_page must be at least 1
+                nb_per_page_too_large:
+                  value: nb_per_page cannot be greater than 100
                 sort_field_not_allowed:
                   value: sort field 'description' is not allowed
         '401':
@@ -848,13 +840,13 @@ components:
           minItems: 1
           description: |
             The values to compare with. A user meets the condition when they
-            meet it for any one of them. With an operator other than = and
-            !=, the values of last_activity_timestamp_milli are numbers.
+            meet it for any one of them. Whatever the operator, the values of
+            last_activity_timestamp_milli are whole numbers.
           x-description-fr: |
             Les valeurs avec lesquelles comparer. Un utilisateur remplit la
-            condition s'il la remplit pour au moins l'une d'entre elles. Avec
-            un opérateur autre que = et !=, les valeurs de
-            last_activity_timestamp_milli sont des nombres.
+            condition s'il la remplit pour au moins l'une d'entre elles. Quel
+            que soit l'opérateur, les valeurs de last_activity_timestamp_milli
+            sont des nombres entiers.
           items:
             type: string
     Sort:
