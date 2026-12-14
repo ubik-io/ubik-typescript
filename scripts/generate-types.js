@@ -142,6 +142,34 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/virtual-receptionists.yaml",
+    types: "src/ivr/types.ts",
+    namespace: { file: "src/ivr/virtual-receptionists.ts", name: "VirtualReceptionists" },
+    skip: [
+      "ListIVRRequest",
+      "AddIVRRequest",
+      "UpdateIVRRequest",
+      "ListQuery",
+      "Filter",
+      "Operation",
+      "Sort",
+      "Limit",
+    ],
+    enums: {
+      "Operation.field_name": { name: "IVRFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "Sort.field_name": { name: "IVRFieldName", request: true, allow: [""] },
+      // en or fr, closed in the answer too, as the billing modules' Language.
+      "AddIVRRequest.language": { name: "Language", request: true },
+      "DescriptorUpdate.language.value": { name: "Language", request: true },
+      "GetIVRResponse.language": { name: "Language", request: true },
+      // One name for an option's type, sent and read, open as phone numbers'
+      // DestinationType: a new kind of destination can come.
+      "TransferConfig.type": { name: "TransferType" },
+      "IVRTransferConfig.type": { name: "TransferType" },
+    },
+  },
+  {
     openapi: "test/openapi/phone-numbers.yaml",
     types: "src/phone-number/types.ts",
     namespace: { file: "src/phone-number/phone-numbers.ts", name: "PhoneNumbers" },

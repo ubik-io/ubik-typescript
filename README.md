@@ -301,6 +301,43 @@ per page. Answers are always complete: each extension's phones, owners and trans
 come filled in. A number already taken is a `UBIKError` with `statusCode` 409; an extension that
 doesn't exist is a `NotFoundError`.
 
+## Virtual receptionists
+
+Reading needs no right: every API key can. Adding, updating and removing need the right
+"Virtual receptionists: Read / Write".
+
+```ts
+const receptionists = ubik.virtualReceptionists();
+
+const found = await receptionists.search("Main"); // the first 100 matches, and found.total
+for await (const receptionist of receptionists.list({
+  filter: { operation_list: [{ field_name: "description", operator: "=", values: ["Main menu"] }] },
+})) {
+  receptionist.incoming_calls.one.type; // EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP or DISABLED
+}
+
+const added = await receptionists.add({
+  description: "Support menu",
+  audio_file_id: greetingFileId, // a converted audio file of your organization
+  language: "fr",
+});
+
+// Only what is sent changes: a part, key or setting left out or null stays as it is.
+await receptionists.update(added.id, {
+  incoming_calls: { one: { type: "EXTENSION", destination: extensionId } },
+  after_audio_file_settings: { wait_nb_seconds: { value: 3 } },
+});
+
+await receptionists.remove(added.id); // can't be undone, removes its greeting too
+```
+
+`list` gives the virtual receptionists by creation time, oldest first, unless `sort` says otherwise,
+up to 100 per page. Answers are always complete: the extensions and virtual receptionists each key
+sends callers to come filled in, with their number and description. A new virtual receptionist starts
+with every key DISABLED and plays its greeting once, then hangs up. A replaced greeting is deleted,
+and removing a virtual receptionist sets the options that sent callers to it to DISABLED. A virtual
+receptionist that doesn't exist is a `NotFoundError`.
+
 ## Phone numbers
 
 Reading a phone number and checking an emergency address need no right: every API key can.

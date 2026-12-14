@@ -13,6 +13,7 @@
   "files": [
     "cdr.ts",
     "extension.ts",
+    "ivr.ts",
     "phone-number.ts",
     "phone.ts",
     "org.ts",

@@ -1,0 +1,1704 @@
+openapi: 3.0.3
+info:
+  title: UBIK API virtual receptionists
+  x-title-fr: Réceptionnistes virtuels de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/ivr/search:
+    get:
+      operationId: SearchIVR
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Search virtual receptionists
+      x-summary-fr: Chercher des réceptionnistes virtuels
+      description: |
+        Search your organization's virtual receptionists by text, as typed in
+        a search box. You get the first 100 matches and how many match in
+        all. To page through every virtual receptionist, use List virtual
+        receptionists.
+      x-description-fr: |
+        Cherchez les réceptionnistes virtuels de votre organisation par du
+        texte, comme dans une boîte de recherche. Vous recevez les 100
+        premiers résultats et le nombre total de résultats. Pour parcourir
+        tous les réceptionnistes virtuels page par page, utilisez Lister les
+        réceptionnistes virtuels.
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+        - name: q
+          in: query
+          required: true
+          description: The text to search for. Spaces at both ends and control characters are ignored.
+          x-description-fr: >-
+            Le texte à chercher. Les espaces aux deux bouts et les caractères de contrôle sont
+            ignorés.
+          example: Main
+          schema:
+            type: string
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The first 100 matching virtual receptionists, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les 100 premiers réceptionnistes virtuels correspondants, et le nombre\ntotal de résultats.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListIVRResponse'
+              example:
+                data:
+                  - id: 3a9d6f2c-1e8b-4c5a-9f7d-6b2e4a8c1d53
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    description: Main menu
+                    audio_file_id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                    language: en
+                    incoming_calls:
+                      zero:
+                        type: DIRECTORY
+                        destination_extension: null
+                        destination_ivr: null
+                      one:
+                        type: EXTENSION
+                        destination_extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          number: 200
+                          description: Reception
+                        destination_ivr: null
+                      two:
+                        type: EXTENSION
+                        destination_extension:
+                          id: 8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70
+                          number: 201
+                          description: Sales
+                        destination_ivr: null
+                      three:
+                        type: IVR
+                        destination_extension: null
+                        destination_ivr:
+                          id: 6e2b9d4f-8a1c-4f3e-b7d5-1c9a4e6f2b80
+                          description: Sales menu
+                      four:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      five:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      six:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      seven:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      eight:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      nine:
+                        type: VOICEMAIL
+                        destination_extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          number: 200
+                          description: Reception
+                        destination_ivr: null
+                      star:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      pound:
+                        type: HANGUP
+                        destination_extension: null
+                        destination_ivr: null
+                    general_settings:
+                      allow_extension_dialing: true
+                    after_audio_file_settings:
+                      wait_nb_seconds: 3
+                      play_audio_nb_times: 2
+                      on_audio_complete:
+                        type: EXTENSION
+                        destination_extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          number: 200
+                          description: Reception
+                        destination_ivr: null
+                    creation_timestamp_milli: 1793628900000
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - q is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- q est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:r).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:r).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Your access_token does not give you access to this resource
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/ivr/list:
+    post:
+      operationId: ListIVR
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List virtual receptionists
+      x-summary-fr: Lister les réceptionnistes virtuels
+      description: |
+        List your organization's virtual receptionists, one page at a time,
+        filtered and sorted as you ask.
+      x-description-fr: |
+        Listez les réceptionnistes virtuels de votre organisation, une page à
+        la fois, filtrés et triés comme vous le demandez.
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListIVRRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: description
+                      operator: '='
+                      values:
+                        - Main menu
+                sort:
+                  field_name: description
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of virtual receptionists, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de réceptionnistes virtuels, et le nombre total de réceptionnistes\nvirtuels correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListIVRResponse'
+              example:
+                data:
+                  - id: 3a9d6f2c-1e8b-4c5a-9f7d-6b2e4a8c1d53
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    description: Main menu
+                    audio_file_id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                    language: en
+                    incoming_calls:
+                      zero:
+                        type: DIRECTORY
+                        destination_extension: null
+                        destination_ivr: null
+                      one:
+                        type: EXTENSION
+                        destination_extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          number: 200
+                          description: Reception
+                        destination_ivr: null
+                      two:
+                        type: EXTENSION
+                        destination_extension:
+                          id: 8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70
+                          number: 201
+                          description: Sales
+                        destination_ivr: null
+                      three:
+                        type: IVR
+                        destination_extension: null
+                        destination_ivr:
+                          id: 6e2b9d4f-8a1c-4f3e-b7d5-1c9a4e6f2b80
+                          description: Sales menu
+                      four:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      five:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      six:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      seven:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      eight:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      nine:
+                        type: VOICEMAIL
+                        destination_extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          number: 200
+                          description: Reception
+                        destination_ivr: null
+                      star:
+                        type: DISABLED
+                        destination_extension: null
+                        destination_ivr: null
+                      pound:
+                        type: HANGUP
+                        destination_extension: null
+                        destination_ivr: null
+                    general_settings:
+                      allow_extension_dialing: true
+                    after_audio_file_settings:
+                      wait_nb_seconds: 3
+                      play_audio_nb_times: 2
+                      on_audio_complete:
+                        type: EXTENSION
+                        destination_extension:
+                          id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                          number: 200
+                          description: Reception
+                        destination_ivr: null
+                    creation_timestamp_milli: 1793628900000
+                total: 1
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - A filter uses an operator that isn't allowed.
+
+            - A filter has no values.
+
+            - A filter on creation_timestamp_milli has a value that isn't a whole number (whatever
+            the operator).
+
+            - page is less than 1 (list_query or limit left out).
+
+            - nb_per_page isn't between 1 and 100.
+
+            - A filter or the sort uses a field that isn't allowed.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- Un filtre utilise un opérateur non permis.\n- Un filtre n'a aucune valeur.\n- Un filtre sur creation_timestamp_milli a une valeur qui n'est pas un nombre entier (quel que soit l'opérateur).\n- page est inférieur à 1 (list_query ou limit absent).\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/ivr/{ivr_id}:
+    get:
+      operationId: GetIVR
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a virtual receptionist
+      x-summary-fr: Lire un réceptionniste virtuel
+      description: |
+        Read one virtual receptionist: its greeting, its language, where each
+        key sends the caller, and what happens when no key is pressed.
+      x-description-fr: "Lisez un réceptionniste virtuel\_: son message d'accueil, sa langue, où\nchaque touche envoie l'appelant, et ce qui arrive quand aucune touche\nn'est pressée.\n"
+      parameters:
+        - $ref: '#/components/parameters/IVRID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The virtual receptionist.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le réceptionniste virtuel.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetIVRResponse'
+              example:
+                id: 3a9d6f2c-1e8b-4c5a-9f7d-6b2e4a8c1d53
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                description: Main menu
+                audio_file_id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                language: en
+                incoming_calls:
+                  zero:
+                    type: DIRECTORY
+                    destination_extension: null
+                    destination_ivr: null
+                  one:
+                    type: EXTENSION
+                    destination_extension:
+                      id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                      number: 200
+                      description: Reception
+                    destination_ivr: null
+                  two:
+                    type: EXTENSION
+                    destination_extension:
+                      id: 8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70
+                      number: 201
+                      description: Sales
+                    destination_ivr: null
+                  three:
+                    type: IVR
+                    destination_extension: null
+                    destination_ivr:
+                      id: 6e2b9d4f-8a1c-4f3e-b7d5-1c9a4e6f2b80
+                      description: Sales menu
+                  four:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  five:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  six:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  seven:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  eight:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  nine:
+                    type: VOICEMAIL
+                    destination_extension:
+                      id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                      number: 200
+                      description: Reception
+                    destination_ivr: null
+                  star:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  pound:
+                    type: HANGUP
+                    destination_extension: null
+                    destination_ivr: null
+                general_settings:
+                  allow_extension_dialing: true
+                after_audio_file_settings:
+                  wait_nb_seconds: 3
+                  play_audio_nb_times: 2
+                  on_audio_complete:
+                    type: EXTENSION
+                    destination_extension:
+                      id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                      number: 200
+                      description: Reception
+                    destination_ivr: null
+                creation_timestamp_milli: 1793628900000
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '404':
+          description: |
+            Not found:
+            - The virtual receptionist doesn't exist in this organization.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Le réceptionniste virtuel n'existe pas dans cette organisation.\nCorps\_: vide.\n"
+        '500':
+          $ref: '#/components/responses/ServerError'
+    patch:
+      operationId: UpdateIVR
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - ivr:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - ivr:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Virtual receptionists: Read / Write'
+          fr: "Réceptionnistes virtuels\_: Lecture / écriture"
+      summary: Update a virtual receptionist
+      x-summary-fr: Modifier un réceptionniste virtuel
+      description: |
+        Change some of a virtual receptionist's settings. Send only the parts
+        to change: a part left out or null stays as it is. Each key of
+        incoming_calls, and each setting of after_audio_file_settings, is
+        changed on its own: the ones you don't send stay as they are. A
+        replaced greeting (audio_file_id) is deleted.
+      x-description-fr: "Modifiez certains réglages d'un réceptionniste virtuel. Envoyez\nseulement les parties à changer\_: une partie absente ou null reste\ntelle quelle. Chaque touche de incoming_calls, et chaque réglage de\nafter_audio_file_settings, est changé séparément\_: ceux que vous\nn'envoyez pas restent tels quels. Un message d'accueil remplacé\n(audio_file_id) est supprimé.\n"
+      parameters:
+        - $ref: '#/components/parameters/IVRID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateIVRRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              update:
+                incoming_calls:
+                  four:
+                    type: VOICEMAIL
+                    destination: 8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70
+                after_audio_file_settings:
+                  wait_nb_seconds:
+                    value: 5
+      responses:
+        '200':
+          description: |
+            The virtual receptionist, as updated.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le réceptionniste virtuel, tel que modifié.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetIVRResponse'
+              example:
+                id: 3a9d6f2c-1e8b-4c5a-9f7d-6b2e4a8c1d53
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                description: Main menu
+                audio_file_id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                language: en
+                incoming_calls:
+                  zero:
+                    type: DIRECTORY
+                    destination_extension: null
+                    destination_ivr: null
+                  one:
+                    type: EXTENSION
+                    destination_extension:
+                      id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                      number: 200
+                      description: Reception
+                    destination_ivr: null
+                  two:
+                    type: EXTENSION
+                    destination_extension:
+                      id: 8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70
+                      number: 201
+                      description: Sales
+                    destination_ivr: null
+                  three:
+                    type: IVR
+                    destination_extension: null
+                    destination_ivr:
+                      id: 6e2b9d4f-8a1c-4f3e-b7d5-1c9a4e6f2b80
+                      description: Sales menu
+                  four:
+                    type: VOICEMAIL
+                    destination_extension:
+                      id: 8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70
+                      number: 201
+                      description: Sales
+                    destination_ivr: null
+                  five:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  six:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  seven:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  eight:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  nine:
+                    type: VOICEMAIL
+                    destination_extension:
+                      id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                      number: 200
+                      description: Reception
+                    destination_ivr: null
+                  star:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  pound:
+                    type: HANGUP
+                    destination_extension: null
+                    destination_ivr: null
+                general_settings:
+                  allow_extension_dialing: true
+                after_audio_file_settings:
+                  wait_nb_seconds: 5
+                  play_audio_nb_times: 2
+                  on_audio_complete:
+                    type: EXTENSION
+                    destination_extension:
+                      id: 5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94
+                      number: 200
+                      description: Reception
+                    destination_ivr: null
+                creation_timestamp_milli: 1793628900000
+        '400':
+          description: >
+            Request refused, nothing changed:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - description is sent empty.
+
+            - audio_file_id isn't a converted audio file of your organization.
+
+            - language isn't en or fr.
+
+            - An option's type isn't EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP or DISABLED.
+
+            - An EXTENSION or VOICEMAIL option has no destination, or names an extension that
+            doesn't exist in your organization.
+
+            - An IVR option sends to this virtual receptionist itself, or to one that doesn't exist
+            in your organization.
+
+            - wait_nb_seconds isn't between 0 and 5.
+
+            - play_audio_nb_times isn't between 1 and 5.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- audio_file_id n'est pas un fichier audio converti de votre organisation.\n- language n'est pas en ou fr.\n- Le type d'une option n'est pas EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP ou DISABLED.\n- Une option EXTENSION ou VOICEMAIL n'a pas de destination, ou nomme un numéro de poste qui n'existe pas dans votre organisation.\n- Une option IVR envoie à ce réceptionniste virtuel lui-même, ou à un réceptionniste virtuel qui n'existe pas dans votre organisation.\n- wait_nb_seconds n'est pas entre 0 et 5.\n- play_audio_nb_times n'est pas entre 1 et 5.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write virtual receptionists (ivr:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les réceptionnistes virtuels (ivr:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          description: |
+            Not found:
+            - The virtual receptionist doesn't exist in this organization.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Le réceptionniste virtuel n'existe pas dans cette organisation.\nCorps\_: vide.\n"
+        '500':
+          description: |
+            Server error, nothing changed:
+            - Try again later.
+            Body: empty.
+          x-description-fr: "Erreur du serveur, rien n'est changé\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+    delete:
+      operationId: RemoveIVR
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - ivr:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - ivr:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Virtual receptionists: Read / Write'
+          fr: "Réceptionnistes virtuels\_: Lecture / écriture"
+      summary: Remove a virtual receptionist
+      x-summary-fr: Supprimer un réceptionniste virtuel
+      description: |
+        Remove a virtual receptionist and its greeting. It can't be undone.
+        The options of your other virtual receptionists that sent callers to
+        it are then set to DISABLED: a key set to DISABLED is not routed (the
+        caller hears that the option is invalid), and at the end of the
+        greeting DISABLED plays the greeting again.
+      x-description-fr: "Supprimez un réceptionniste virtuel et son message d'accueil. C'est\nirréversible. Les options de vos autres réceptionnistes virtuels qui y\nenvoyaient l'appelant passent ensuite à DISABLED\_: une touche à\nDISABLED n'est pas acheminée (l'appelant entend que l'option n'est pas\nvalide) et, à la fin du message d'accueil, DISABLED fait rejouer le\nmessage d'accueil.\n"
+      parameters:
+        - $ref: '#/components/parameters/IVRID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Removed.
+            Body: the JSON null, sent with the header Content-Type: text/plain.
+          x-description-fr: "Supprimé.\nCorps\_: la valeur JSON null, envoyée avec l'en-tête Content-Type: text/plain.\n"
+          content:
+            application/json:
+              schema:
+                nullable: true
+                enum:
+                  - null
+              example: null
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write virtual receptionists (ivr:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les réceptionnistes virtuels (ivr:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_member:
+                  value: Your access_token does not give you access to this org
+                cannot_write_ivrs:
+                  value: Your access_token does not give you access to write IVRs
+        '404':
+          description: |
+            Not found:
+            - The virtual receptionist doesn't exist in this organization.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Le réceptionniste virtuel n'existe pas dans cette organisation.\nCorps\_: vide.\n"
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/ivr:
+    post:
+      operationId: AddIVR
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - ivr:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - ivr:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Virtual receptionists: Read / Write'
+          fr: "Réceptionnistes virtuels\_: Lecture / écriture"
+      summary: Add a virtual receptionist
+      x-summary-fr: Ajouter un réceptionniste virtuel
+      description: |
+        Add a virtual receptionist to your organization. It starts with every
+        key unassigned (DISABLED: the caller hears that the option is invalid)
+        and extension dialing on. It plays its greeting once, waits 5 seconds
+        for a key, then hangs up (HANGUP). Change it with Update a virtual receptionist.
+      x-description-fr: "Ajoutez un réceptionniste virtuel à votre organisation. Il commence\navec toutes les touches sans destination (DISABLED\_: l'appelant entend\nque l'option n'est pas valide) et la composition d'un\nposte permise. Il joue son message d'accueil une fois, attend une\ntouche 5 secondes, puis raccroche (HANGUP). Modifiez-le avec Modifier un réceptionniste virtuel.\n"
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddIVRRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              description: Support menu
+              audio_file_id: 9e3c7a1f-5d2b-4c8e-a6f4-2b8d1e7c9a36
+              language: fr
+      responses:
+        '201':
+          description: |
+            The virtual receptionist, as added.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le réceptionniste virtuel, tel qu'ajouté.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetIVRResponse'
+              example:
+                id: c2a8e5f1-7b3d-4e9c-9a6f-4d1b8e2c7f93
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                description: Support menu
+                audio_file_id: 9e3c7a1f-5d2b-4c8e-a6f4-2b8d1e7c9a36
+                language: fr
+                incoming_calls:
+                  zero:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  one:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  two:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  three:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  four:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  five:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  six:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  seven:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  eight:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  nine:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  star:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                  pound:
+                    type: DISABLED
+                    destination_extension: null
+                    destination_ivr: null
+                general_settings:
+                  allow_extension_dialing: true
+                after_audio_file_settings:
+                  wait_nb_seconds: 5
+                  play_audio_nb_times: 1
+                  on_audio_complete:
+                    type: HANGUP
+                    destination_extension: null
+                    destination_ivr: null
+                creation_timestamp_milli: 1793629800000
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - description is empty.
+            - audio_file_id is empty, or isn't a converted audio file of your organization.
+            - language is empty, or isn't en or fr.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide.\n- audio_file_id est vide, ou n'est pas un fichier audio converti de votre organisation.\n- language est vide, ou n'est pas en ou fr.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write virtual receptionists (ivr:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les réceptionnistes virtuels (ivr:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_member:
+                  value: Your access_token does not give you access to this org
+                cannot_write_ivrs:
+                  value: Your access_token does not give you access to write IVRs
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:r: Member of the organization, read only. Never an API key.
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            ivr:{org_id}:rw: >-
+              Write the organization's virtual receptionists. An API key has it with the Virtual
+              receptionists right.
+          x-scopes-fr:
+            login:{org_id}:r: Membre de l'organisation, en lecture seule. Jamais une clé d'API.
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            ivr:{org_id}:rw: >-
+              Écrire les réceptionnistes virtuels de l'organisation. Une clé d'API l'a avec le droit
+              Réceptionnistes virtuels.
+  parameters:
+    IVRID:
+      name: ivr_id
+      in: path
+      required: true
+      description: The virtual receptionist's id.
+      x-description-fr: L'id du réceptionniste virtuel.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+    FlattenResponse:
+      name: X-Flatten-Response
+      in: header
+      required: false
+      description: |
+        true: the answer names the extensions and virtual receptionists the
+        options send callers to by their id only, without looking them up
+        (faster). Any other value, or absent: they are looked up and
+        described.
+      x-description-fr: "true\_: la réponse nomme les numéros de poste et les réceptionnistes\nvirtuels où les options envoient l'appelant par leur id\nseulement, sans les chercher (plus rapide). Toute autre valeur, ou\nabsent\_: ils sont cherchés et décrits.\n"
+      schema:
+        type: string
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this org
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+  schemas:
+    ListIVRRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/ListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    ListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/Filter'
+          description: The filters. Left out, every virtual receptionist.
+          x-description-fr: Les filtres. Absents, tous les réceptionnistes virtuels.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/Sort'
+          description: The order. Left out, by creation_timestamp_milli, descending.
+          x-description-fr: L'ordre. Absent, par creation_timestamp_milli, en ordre décroissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          description: The page.
+          x-description-fr: La page.
+    Filter:
+      type: object
+      additionalProperties: false
+      description: The filters. Without any, every virtual receptionist.
+      x-description-fr: Les filtres. Sans filtre, tous les réceptionnistes virtuels.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: All must match; the values of one operation are alternatives, whatever its operator.
+          x-description-fr: >-
+            Toutes doivent correspondre ; les valeurs d'une même opération sont des choix, quel que
+            soit son opérateur.
+          items:
+            $ref: '#/components/schemas/Operation'
+    Operation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. Its values are alternatives: a row matches when one of
+        them matches, whatever the operator (so != with two values matches
+        every row). It needs at least one value, and the values of
+        creation_timestamp_milli must be whole numbers, whatever the operator.
+        A filter on org_id is
+        replaced by your organization: you only ever get your own.
+      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: une ligne correspond quand\nl'une d'elles correspond, quel que soit l'opérateur (donc != avec deux\nvaleurs correspond à toutes les lignes). Il faut au moins une valeur,\net les valeurs de creation_timestamp_milli doivent être des nombres\nentiers, quel que soit l'opérateur. Un filtre sur org_id est remplacé par votre organisation\_:\nvous ne recevez jamais que les vôtres.\n"
+      properties:
+        field_name:
+          type: string
+          enum:
+            - id
+            - org_id
+            - description
+            - creation_timestamp_milli
+          description: The field compared.
+          x-description-fr: Le champ comparé.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          minItems: 1
+          description: The values, as strings.
+          x-description-fr: Les valeurs, en chaînes.
+          items:
+            type: string
+    Sort:
+      type: object
+      additionalProperties: false
+      description: The order.
+      x-description-fr: L'ordre.
+      properties:
+        field_name:
+          type: string
+          description: The field to sort by. Empty sorts by creation_timestamp_milli.
+          x-description-fr: Le champ de tri. Vide trie par creation_timestamp_milli.
+          enum:
+            - ''
+            - id
+            - org_id
+            - description
+            - creation_timestamp_milli
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false (or left out) sorts descending.
+          x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+    Limit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Virtual receptionists per page.
+          x-description-fr: Réceptionnistes virtuels par page.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.
+    ListIVRResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The virtual receptionists of this page.
+          x-description-fr: Les réceptionnistes virtuels de cette page.
+          items:
+            $ref: '#/components/schemas/GetIVRResponse'
+        total:
+          type: integer
+          minimum: 0
+          description: How many virtual receptionists match, all pages together.
+          x-description-fr: Le nombre de réceptionnistes virtuels correspondants, toutes pages confondues.
+    AddIVRRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - description
+        - audio_file_id
+        - language
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: string
+          minLength: 1
+          description: >-
+            The virtual receptionist's description, shown as its name. Spaces at both ends and
+            control characters are removed.
+          x-description-fr: >-
+            La description du réceptionniste virtuel, affichée comme son nom. Les espaces aux deux
+            bouts et les caractères de contrôle sont retirés.
+        audio_file_id:
+          type: string
+          minLength: 1
+          description: The greeting, a converted audio file of your organization.
+          x-description-fr: Le message d'accueil, un fichier audio converti de votre organisation.
+        language:
+          type: string
+          enum:
+            - en
+            - fr
+          description: >-
+            The language of the messages the caller hears from it (invalid option, directory,
+            mailbox, ringing, busy).
+          x-description-fr: >-
+            La langue des messages que l'appelant y entend (option non valide, répertoire, boîte
+            vocale, sonnerie, occupé).
+    UpdateIVRRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+      properties:
+        id:
+          type: string
+          description: Ignored; the virtual receptionist is the one of the path.
+          x-description-fr: Ignoré ; le réceptionniste virtuel est celui du chemin.
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        update:
+          allOf:
+            - $ref: '#/components/schemas/DescriptorUpdate'
+          nullable: true
+          description: The parts to change. Absent or null changes nothing.
+          x-description-fr: Les parties à changer. Absent ou null ne change rien.
+    DescriptorUpdate:
+      type: object
+      additionalProperties: false
+      description: The parts to change. Each part left out or null stays as it is.
+      x-description-fr: Les parties à changer. Chaque partie absente ou null reste telle quelle.
+      properties:
+        description:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: The new description, not empty. Spaces at both ends and control characters are removed.
+          x-description-fr: >-
+            La nouvelle description, non vide. Les espaces aux deux bouts et les caractères de
+            contrôle sont retirés.
+          properties:
+            value:
+              type: string
+              minLength: 1
+              description: The new description, not empty.
+              x-description-fr: La nouvelle description, non vide.
+        audio_file_id:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: >-
+            The new greeting, a converted audio file of your organization. The one it replaces is
+            deleted.
+          x-description-fr: >-
+            Le nouveau message d'accueil, un fichier audio converti de votre organisation. Celui
+            qu'il remplace est supprimé.
+          properties:
+            value:
+              type: string
+              minLength: 1
+              description: The new greeting's file id.
+              x-description-fr: L'id du fichier du nouveau message d'accueil.
+        language:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: The new language, en or fr.
+          x-description-fr: La nouvelle langue, en ou fr.
+          properties:
+            value:
+              type: string
+              enum:
+                - en
+                - fr
+              description: The new language.
+              x-description-fr: La nouvelle langue.
+        incoming_calls:
+          allOf:
+            - $ref: '#/components/schemas/IncomingCallsUpdate'
+          nullable: true
+          description: The keys to change.
+          x-description-fr: Les touches à changer.
+        general_settings:
+          allOf:
+            - $ref: '#/components/schemas/GeneralSettingsUpdate'
+          nullable: true
+          description: Whether the caller may dial an extension's number.
+          x-description-fr: Si l'appelant peut composer le numéro d'un poste.
+        after_audio_file_settings:
+          allOf:
+            - $ref: '#/components/schemas/AfterAudioFileSettingsUpdate'
+          nullable: true
+          description: What happens once the greeting has played.
+          x-description-fr: Ce qui arrive une fois le message d'accueil joué.
+    IncomingCallsUpdate:
+      type: object
+      additionalProperties: false
+      description: >-
+        The keys to change. Each key left out or null stays as it is; each key sent replaces the
+        stored one.
+      x-description-fr: >-
+        Les touches à changer. Chaque touche absente ou null reste telle quelle ; chaque touche
+        envoyée remplace celle enregistrée.
+      properties:
+        zero:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 0.
+          x-description-fr: Touche 0.
+        one:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 1.
+          x-description-fr: Touche 1.
+        two:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 2.
+          x-description-fr: Touche 2.
+        three:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 3.
+          x-description-fr: Touche 3.
+        four:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 4.
+          x-description-fr: Touche 4.
+        five:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 5.
+          x-description-fr: Touche 5.
+        six:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 6.
+          x-description-fr: Touche 6.
+        seven:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 7.
+          x-description-fr: Touche 7.
+        eight:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 8.
+          x-description-fr: Touche 8.
+        nine:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key 9.
+          x-description-fr: Touche 9.
+        star:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Key *.
+          x-description-fr: Touche *.
+        pound:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: 'Key #.'
+          x-description-fr: 'Touche #.'
+    GeneralSettingsUpdate:
+      type: object
+      additionalProperties: false
+      description: The general settings to change. Each one left out or null stays as it is.
+      x-description-fr: Les réglages généraux à changer. Chacun absent ou null reste tel quel.
+      properties:
+        allow_extension_dialing:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: true lets the caller dial an extension's number instead of pressing a key.
+          x-description-fr: true permet à l'appelant de composer le numéro d'un poste au lieu de presser une touche.
+          properties:
+            value:
+              type: boolean
+              description: The new setting. Left out, false.
+              x-description-fr: Le nouveau réglage. Absent, false.
+    AfterAudioFileSettingsUpdate:
+      type: object
+      additionalProperties: false
+      description: The settings to change. Each one left out or null stays as it is.
+      x-description-fr: Les réglages à changer. Chacun absent ou null reste tel quel.
+      properties:
+        wait_nb_seconds:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: How long to wait for a key once the greeting has played, in seconds, from 0 to 5.
+          x-description-fr: >-
+            Combien de temps attendre une touche une fois le message d'accueil joué, en secondes, de
+            0 à 5.
+          properties:
+            value:
+              type: integer
+              minimum: 0
+              maximum: 5
+              description: The new wait, in seconds, from 0 to 5. Left out, 0.
+              x-description-fr: La nouvelle attente, en secondes, de 0 à 5. Absente, 0.
+        play_audio_nb_times:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: How many times the greeting plays in all, from 1 to 5.
+          x-description-fr: Combien de fois le message d'accueil est joué en tout, de 1 à 5.
+          properties:
+            value:
+              type: integer
+              minimum: 1
+              maximum: 5
+              description: The new count, from 1 to 5.
+              x-description-fr: Le nouveau nombre, de 1 à 5.
+        on_audio_complete:
+          allOf:
+            - $ref: '#/components/schemas/IVRTransferConfig'
+          nullable: true
+          description: Where the caller goes when no key was pressed after the last play.
+          x-description-fr: Où va l'appelant quand aucune touche n'a été pressée après la dernière lecture.
+    GetIVRResponse:
+      type: object
+      additionalProperties: false
+      description: A virtual receptionist.
+      x-description-fr: Un réceptionniste virtuel.
+      required:
+        - id
+        - org_id
+        - description
+        - audio_file_id
+        - language
+        - incoming_calls
+        - general_settings
+        - after_audio_file_settings
+        - creation_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The virtual receptionist's id.
+          x-description-fr: L'id du réceptionniste virtuel.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: string
+          description: The virtual receptionist's description, shown as its name.
+          x-description-fr: La description du réceptionniste virtuel, affichée comme son nom.
+        audio_file_id:
+          type: string
+          description: The greeting played to the caller, an audio file of your organization.
+          x-description-fr: Le message d'accueil joué à l'appelant, un fichier audio de votre organisation.
+        language:
+          type: string
+          enum:
+            - en
+            - fr
+          description: >-
+            The language of the messages the caller hears from it (invalid option, directory,
+            mailbox, ringing, busy).
+          x-description-fr: >-
+            La langue des messages que l'appelant y entend (option non valide, répertoire, boîte
+            vocale, sonnerie, occupé).
+        incoming_calls:
+          allOf:
+            - $ref: '#/components/schemas/IncomingCalls'
+          description: Where each key sends the caller.
+          x-description-fr: Où chaque touche envoie l'appelant.
+        general_settings:
+          allOf:
+            - $ref: '#/components/schemas/GeneralSettings'
+          description: Whether the caller may dial an extension's number.
+          x-description-fr: Si l'appelant peut composer le numéro d'un poste.
+        after_audio_file_settings:
+          allOf:
+            - $ref: '#/components/schemas/AfterAudioFileSettings'
+          description: What happens once the greeting has played.
+          x-description-fr: Ce qui arrive une fois le message d'accueil joué.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the virtual receptionist was added, in Unix milliseconds.
+          x-description-fr: Quand le réceptionniste virtuel a été ajouté, en millisecondes Unix.
+    IncomingCalls:
+      type: object
+      additionalProperties: false
+      description: Where each keypad key sends the caller.
+      x-description-fr: Où chaque touche du clavier envoie l'appelant.
+      required:
+        - zero
+        - one
+        - two
+        - three
+        - four
+        - five
+        - six
+        - seven
+        - eight
+        - nine
+        - star
+        - pound
+      properties:
+        zero:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 0.
+          x-description-fr: Touche 0.
+        one:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 1.
+          x-description-fr: Touche 1.
+        two:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 2.
+          x-description-fr: Touche 2.
+        three:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 3.
+          x-description-fr: Touche 3.
+        four:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 4.
+          x-description-fr: Touche 4.
+        five:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 5.
+          x-description-fr: Touche 5.
+        six:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 6.
+          x-description-fr: Touche 6.
+        seven:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 7.
+          x-description-fr: Touche 7.
+        eight:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 8.
+          x-description-fr: Touche 8.
+        nine:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key 9.
+          x-description-fr: Touche 9.
+        star:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Key *.
+          x-description-fr: Touche *.
+        pound:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: 'Key #.'
+          x-description-fr: 'Touche #.'
+    TransferConfig:
+      type: object
+      additionalProperties: false
+      description: |
+        Where the caller goes. The destination field of the option's type is
+        set; the other is null.
+      x-description-fr: |
+        Où va l'appelant. Le champ de destination du type de l'option est
+        rempli ; l'autre est null.
+      required:
+        - type
+        - destination_extension
+        - destination_ivr
+      properties:
+        type:
+          type: string
+          enum:
+            - EXTENSION
+            - IVR
+            - VOICEMAIL
+            - DIRECTORY
+            - HANGUP
+            - DISABLED
+          description: >
+            - EXTENSION: an extension of your organization, in destination_extension.
+
+            - IVR: another virtual receptionist, in destination_ivr.
+
+            - VOICEMAIL: the mailbox of the extension in destination_extension, without ringing it.
+
+            - DIRECTORY: the directory, to reach an extension by name.
+
+            - HANGUP: the call ends.
+
+            - DISABLED: not routed. For a key, the caller hears that the option is invalid, then the
+            menu plays again. At the end of the greeting (on_audio_complete), the greeting plays
+            again.
+
+            An EXTENSION, VOICEMAIL or IVR option whose destination no longer exists appears as
+            DISABLED in the answer (without X-Flatten-Response: true).
+          x-description-fr: "- EXTENSION\_: un numéro de poste de votre organisation, dans destination_extension.\n- IVR\_: un autre réceptionniste virtuel, dans destination_ivr.\n- VOICEMAIL\_: la boîte vocale du numéro de poste dans destination_extension, sans le faire sonner.\n- DIRECTORY\_: le répertoire, pour joindre un poste par son nom.\n- HANGUP\_: l'appel se termine.\n- DISABLED\_: pas de destination. Pour une touche, l'appelant entend que l'option n'est pas valide, puis le menu est rejoué. À la fin du message d'accueil (on_audio_complete), le message d'accueil est joué de nouveau.\nUne option EXTENSION, VOICEMAIL ou IVR dont la destination n'existe plus apparaît comme DISABLED dans la réponse (sans X-Flatten-Response: true).\n"
+        destination_extension:
+          allOf:
+            - $ref: '#/components/schemas/TransferDestinationExtension'
+          nullable: true
+          description: The extension, for EXTENSION and VOICEMAIL; null otherwise.
+          x-description-fr: Le numéro de poste, pour EXTENSION et VOICEMAIL ; null sinon.
+        destination_ivr:
+          allOf:
+            - $ref: '#/components/schemas/TransferDestinationIVR'
+          nullable: true
+          description: The virtual receptionist, for IVR; null otherwise.
+          x-description-fr: Le réceptionniste virtuel, pour IVR ; null sinon.
+    TransferDestinationExtension:
+      type: object
+      additionalProperties: false
+      description: An extension of your organization.
+      x-description-fr: Un numéro de poste de votre organisation.
+      required:
+        - id
+        - number
+        - description
+      properties:
+        id:
+          type: string
+          description: The extension's id.
+          x-description-fr: L'id du numéro de poste.
+        number:
+          type: integer
+          description: 'The extension''s number; 0 with X-Flatten-Response: true.'
+          x-description-fr: 'Le numéro de poste ; 0 avec X-Flatten-Response: true.'
+        description:
+          type: string
+          description: 'The extension''s description; empty with X-Flatten-Response: true.'
+          x-description-fr: 'La description du numéro de poste ; vide avec X-Flatten-Response: true.'
+    TransferDestinationIVR:
+      type: object
+      additionalProperties: false
+      description: A virtual receptionist of your organization.
+      x-description-fr: Un réceptionniste virtuel de votre organisation.
+      required:
+        - id
+        - description
+      properties:
+        id:
+          type: string
+          description: The virtual receptionist's id.
+          x-description-fr: L'id du réceptionniste virtuel.
+        description:
+          type: string
+          description: 'The virtual receptionist''s description; empty with X-Flatten-Response: true.'
+          x-description-fr: 'La description du réceptionniste virtuel ; vide avec X-Flatten-Response: true.'
+    AfterAudioFileSettings:
+      type: object
+      additionalProperties: false
+      description: |
+        Once the greeting has played: wait wait_nb_seconds for a key, replay
+        it up to play_audio_nb_times times in all, then send the caller to
+        on_audio_complete.
+      x-description-fr: "Une fois le message d'accueil joué\_: attendre une touche\nwait_nb_seconds secondes, le rejouer jusqu'à play_audio_nb_times fois\nen tout, puis envoyer l'appelant à on_audio_complete.\n"
+      required:
+        - wait_nb_seconds
+        - play_audio_nb_times
+        - on_audio_complete
+      properties:
+        wait_nb_seconds:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: How long to wait for a key, in seconds, from 0 to 5.
+          x-description-fr: Combien de temps attendre une touche, en secondes, de 0 à 5.
+        play_audio_nb_times:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: How many times the greeting plays in all, from 1 to 5.
+          x-description-fr: Combien de fois le message d'accueil est joué en tout, de 1 à 5.
+        on_audio_complete:
+          allOf:
+            - $ref: '#/components/schemas/TransferConfig'
+          description: Where the caller goes when no key was pressed after the last play.
+          x-description-fr: Où va l'appelant quand aucune touche n'a été pressée après la dernière lecture.
+    GeneralSettings:
+      type: object
+      additionalProperties: false
+      description: The general settings.
+      x-description-fr: Les réglages généraux.
+      required:
+        - allow_extension_dialing
+      properties:
+        allow_extension_dialing:
+          type: boolean
+          description: true lets the caller dial an extension's number instead of pressing a key.
+          x-description-fr: true permet à l'appelant de composer le numéro d'un poste au lieu de presser une touche.
+    IVRTransferConfig:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - destination
+      description: Where a key, or the end of the greeting, sends the caller.
+      x-description-fr: Où une touche, ou la fin du message d'accueil, envoie l'appelant.
+      properties:
+        type:
+          type: string
+          enum:
+            - EXTENSION
+            - IVR
+            - VOICEMAIL
+            - DIRECTORY
+            - HANGUP
+            - DISABLED
+          description: >
+            - EXTENSION: ring an extension of your organization.
+
+            - IVR: another virtual receptionist of your organization.
+
+            - VOICEMAIL: the mailbox of an extension of your organization, without ringing it.
+
+            - DIRECTORY: the directory, to reach an extension by name.
+
+            - HANGUP: the call ends.
+
+            - DISABLED: not routed. For a key, the caller hears that the option is invalid, then the
+            menu plays again. At the end of the greeting (on_audio_complete), the greeting plays
+            again.
+          x-description-fr: "- EXTENSION\_: faire sonner un numéro de poste de votre organisation.\n- IVR\_: un autre réceptionniste virtuel de votre organisation.\n- VOICEMAIL\_: la boîte vocale d'un numéro de poste de votre organisation, sans le faire sonner.\n- DIRECTORY\_: le répertoire, pour joindre un poste par son nom.\n- HANGUP\_: l'appel se termine.\n- DISABLED\_: pas de destination. Pour une touche, l'appelant entend que l'option n'est pas valide, puis le menu est rejoué. À la fin du message d'accueil (on_audio_complete), le message d'accueil est joué de nouveau.\n"
+        destination:
+          type: string
+          description: >
+            - EXTENSION or VOICEMAIL: the extension's id. Refused when empty, or when the extension
+            doesn't exist in your organization.
+
+            - IVR: the virtual receptionist's id. Refused when it is this virtual receptionist
+            itself, or one that doesn't exist in your organization (empty included).
+
+            - DIRECTORY, HANGUP or DISABLED: not used; send it empty.
+          x-description-fr: "- EXTENSION ou VOICEMAIL\_: l'id du numéro de poste. Refusé s'il est vide, ou si le numéro de poste n'existe pas dans votre organisation.\n- IVR\_: l'id du réceptionniste virtuel. Refusé si c'est ce réceptionniste virtuel lui-même, ou un réceptionniste virtuel qui n'existe pas dans votre organisation (vide compris).\n- DIRECTORY, HANGUP ou DISABLED\_: pas utilisé ; envoyez-le vide.\n"
