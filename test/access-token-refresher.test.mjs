@@ -107,10 +107,15 @@ test("calls for the same scopes at the same time share one token request", async
   );
   const refresher = newRefresher(http);
   const calls = [refresher.getAccessToken(["a", "b"]), refresher.getAccessToken(["b", "a"])];
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal(http.requests.length, 1);
+  // Wait for the request itself, not a fixed time: signing the assertion
+  // takes longer than a few milliseconds on a busy machine.
+  for (let i = 0; answer === undefined && i < 5000; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
   answer(token("t-1"));
   assert.deepEqual(await Promise.all(calls), ["t-1", "t-1"]);
+  // Both calls are settled, so a second request would have been made by now.
+  assert.equal(http.requests.length, 1);
 });
 
 test("other scope sets don't wait for a pending request", async () => {
