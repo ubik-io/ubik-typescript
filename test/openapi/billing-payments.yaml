@@ -438,9 +438,8 @@ paths:
           description: |
             Server error:
             - The payment method or its card's details couldn't be read. Try again later.
-            - The payment processor no longer has this card.
             Body: empty.
-          x-description-fr: "Erreur du serveur\_:\n- Le mode de paiement ou les détails de sa carte n'ont pas pu être lus. Réessayez plus tard.\n- Le processeur de paiement n'a plus cette carte.\nCorps\_: vide.\n"
+          x-description-fr: "Erreur du serveur\_:\n- Le mode de paiement ou les détails de sa carte n'ont pas pu être lus. Réessayez plus tard.\nCorps\_: vide.\n"
           content:
             text/plain:
               schema:
@@ -919,13 +918,12 @@ components:
         credit_card_info:
           nullable: true
           description: >-
-            The card's details, for AUTOMATIC_CREDIT_CARD. null for MANUAL, and for a card whose
-            details the payment processor doesn't give; in a list, also for a card the payment
-            processor no longer has.
+            The card's details, for AUTOMATIC_CREDIT_CARD. null for MANUAL, for a card whose details
+            the payment processor doesn't give, and for a card the payment processor no longer has.
           x-description-fr: >-
-            Les détails de la carte, pour AUTOMATIC_CREDIT_CARD. null pour MANUAL, et pour une carte
-            dont le processeur de paiement ne donne pas les détails ; dans une liste, aussi pour une
-            carte que le processeur de paiement n'a plus.
+            Les détails de la carte, pour AUTOMATIC_CREDIT_CARD. null pour MANUAL, pour une carte
+            dont le processeur de paiement ne donne pas les détails, et pour une carte que le
+            processeur de paiement n'a plus.
           allOf:
             - $ref: '#/components/schemas/CreditCardInfo'
         creation_timestamp_milli:
