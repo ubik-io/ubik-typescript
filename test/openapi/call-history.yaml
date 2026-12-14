@@ -89,12 +89,16 @@ paths:
                     answered: true
                     answer_timestamp_milli: 1790892878747
                     billable_duration_milli: 30
+                    answered_by: ''
+                    forwarded_to: ''
                     created_timestamp_milli: 1790892880000
                     from:
                       resource_type: PHONE
                       resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
                       label_snapshot: Reception
                       deleted: false
+                      roles: []
+                      extension: null
                       phone:
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
                         description: Reception
@@ -102,11 +106,20 @@ paths:
                           id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                           fullname: Julie Gagnon
                           picture_url: ''
+                      user: null
+                      ivr: null
+                      phone_number: null
                     to:
                       resource_type: NUMBER
                       resource_id: '+14385550199'
                       label_snapshot: '+14385550199'
                       deleted: false
+                      roles: []
+                      extension: null
+                      phone: null
+                      user: null
+                      ivr: null
+                      phone_number: null
                     recording_session_count: 2
                 total: 1
         '400':
@@ -202,12 +215,16 @@ paths:
                 answered: true
                 answer_timestamp_milli: 1790892878747
                 billable_duration_milli: 30
+                answered_by: ''
+                forwarded_to: ''
                 created_timestamp_milli: 1790892880000
                 from:
                   resource_type: PHONE
                   resource_id: fd1e353a-83ab-52e5-8859-1de5fecad017
                   label_snapshot: Reception
                   deleted: false
+                  roles: []
+                  extension: null
                   phone:
                     id: fd1e353a-83ab-52e5-8859-1de5fecad017
                     description: Reception
@@ -215,17 +232,31 @@ paths:
                       id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                       fullname: Julie Gagnon
                       picture_url: ''
+                  user: null
+                  ivr: null
+                  phone_number: null
                 to:
                   resource_type: NUMBER
                   resource_id: '+14385550199'
                   label_snapshot: '+14385550199'
                   deleted: false
+                  roles: []
+                  extension: null
+                  phone: null
+                  user: null
+                  ivr: null
+                  phone_number: null
                 recording_session_count: 2
                 timeline:
                   - id: 459d8eb3-3834-5bfd-bc95-af58fa30e083
+                    parent_id: ''
                     type: INIT
                     start_timestamp_milli: 1790892878566
                     end_timestamp_milli: 1790892878781
+                    outcome: ''
+                    resource: null
+                    members: []
+                    attributes: {}
                   - id: 51eb957e-a8b8-5e6d-955d-320d8da8fb45
                     parent_id: 459d8eb3-3834-5bfd-bc95-af58fa30e083
                     type: FROM_SIP_PHONE
@@ -271,6 +302,7 @@ paths:
                           id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                           language: en
                           org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    members: []
                     attributes:
                       caller_id:
                         external:
@@ -293,6 +325,8 @@ paths:
                     start_timestamp_milli: 1790892878574
                     end_timestamp_milli: 1790892878775
                     outcome: ANSWERED
+                    resource: null
+                    members: []
                     attributes:
                       caller_id:
                         external:
@@ -311,6 +345,8 @@ paths:
                     start_timestamp_milli: 1790892878574
                     end_timestamp_milli: 1790892878775
                     outcome: ANSWERED
+                    resource: null
+                    members: []
                     attributes:
                       caller_id:
                         external:
@@ -329,6 +365,8 @@ paths:
                     start_timestamp_milli: 1790892878574
                     end_timestamp_milli: 1790892878775
                     outcome: ANSWERED
+                    resource: null
+                    members: []
                     attributes:
                       caller_id:
                         external:
@@ -346,6 +384,8 @@ paths:
                     start_timestamp_milli: 1790892878580
                     end_timestamp_milli: 1790892878777
                     outcome: TERMINATED
+                    resource: null
+                    members: []
                     attributes:
                       answered_at_milli: 1790892878764
                       callee_response: ANSWERED
@@ -364,13 +404,18 @@ paths:
                     start_timestamp_milli: 1790892878747
                     end_timestamp_milli: 1790892878789
                     outcome: TERMINATED
+                    resource: null
+                    members: []
                     attributes:
                       answered_at_milli: 1790892878759
                       final_state: TERMINATED
                       music_on_hold_id: default
                   - id: announcement-0
+                    parent_id: ''
                     type: ANNOUNCEMENT
                     start_timestamp_milli: 1790892878747
+                    end_timestamp_milli: 0
+                    outcome: ''
                     resource:
                       type: PHONE
                       id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -410,11 +455,16 @@ paths:
                           id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                           language: en
                           org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    members: []
                     attributes:
                       audio_file_id: 75f18c97-6e31-5c3a-bbbd-4adcce828061
                   - id: recording-start-f0e02be9-ea12-528c-a1a6-8beb4b084a50
+                    parent_id: ''
                     type: RECORDING_START
                     start_timestamp_milli: 1790892878747
+                    end_timestamp_milli: 0
+                    outcome: ''
+                    resource: null
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -458,8 +508,12 @@ paths:
                       reason: AUTOMATIC
                       recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
                   - id: recording-stop-f0e02be9-ea12-528c-a1a6-8beb4b084a50
+                    parent_id: ''
                     type: RECORDING_STOP
                     start_timestamp_milli: 1790892878760
+                    end_timestamp_milli: 0
+                    outcome: ''
+                    resource: null
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -503,8 +557,12 @@ paths:
                       reason: ON_DEMAND
                       recording_session_id: f0e02be9-ea12-528c-a1a6-8beb4b084a50
                   - id: recording-start-03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
+                    parent_id: ''
                     type: RECORDING_START
                     start_timestamp_milli: 1790892878765
+                    end_timestamp_milli: 0
+                    outcome: ''
+                    resource: null
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -548,8 +606,12 @@ paths:
                       reason: ON_DEMAND
                       recording_session_id: 03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
                   - id: recording-stop-03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
+                    parent_id: ''
                     type: RECORDING_STOP
                     start_timestamp_milli: 1790892878777
+                    end_timestamp_milli: 0
+                    outcome: ''
+                    resource: null
                     members:
                       - type: PHONE
                         id: fd1e353a-83ab-52e5-8859-1de5fecad017
@@ -593,6 +655,7 @@ paths:
                       reason: CALL_END
                       recording_session_id: 03e6b96b-7cc5-5eec-9f20-b73f10e9a81b
                 hangup_by: CALLER
+                disposition_details: ''
                 links: []
                 resources:
                   - resource_type: PHONE
@@ -601,6 +664,7 @@ paths:
                     deleted: false
                     roles:
                       - FROM_SIP_PHONE
+                    extension: null
                     phone:
                       id: fd1e353a-83ab-52e5-8859-1de5fecad017
                       description: Reception
@@ -608,16 +672,23 @@ paths:
                         id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                         fullname: Julie Gagnon
                         picture_url: ''
+                    user: null
+                    ivr: null
+                    phone_number: null
                   - resource_type: USER
                     resource_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                     label_snapshot: Julie Gagnon
                     deleted: false
                     roles:
                       - FROM_SIP_PHONE
+                    extension: null
+                    phone: null
                     user:
                       id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                       fullname: Julie Gagnon
                       picture_url: ''
+                    ivr: null
+                    phone_number: null
                   - resource_type: NUMBER
                     resource_id: '+15145550100'
                     label_snapshot: '+15145550100'
@@ -625,12 +696,22 @@ paths:
                     roles:
                       - CALLER
                       - CALLER_ID
+                    extension: null
+                    phone: null
+                    user: null
+                    ivr: null
+                    phone_number: null
                   - resource_type: NUMBER
                     resource_id: '+14385550199'
                     label_snapshot: '+14385550199'
                     deleted: false
                     roles:
                       - CALLED
+                    extension: null
+                    phone: null
+                    user: null
+                    ivr: null
+                    phone_number: null
                 quality:
                   available: true
                   expires_at_milli: 1792188878564
@@ -1710,6 +1791,7 @@ paths:
                       resource_id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                       label_snapshot: Julie Gagnon
                       deleted: false
+                      phone: null
                       user:
                         id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                         fullname: Julie Gagnon
@@ -1730,6 +1812,7 @@ paths:
                           id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
                           fullname: Julie Gagnon
                           picture_url: ''
+                      user: null
                     call_count: 4
                     answered_count: 3
                     billable_duration_milli: 287000
@@ -2564,6 +2647,8 @@ components:
         - resource_id
         - label_snapshot
         - deleted
+        - phone
+        - user
       properties:
         resource_type:
           type: string
@@ -2586,31 +2671,33 @@ components:
           type: boolean
           description: |
             True when the user or the phone no longer exists: user and phone
-            are then absent. Always false when X-Flatten-Response is true, or
+            are then null. Always false when X-Flatten-Response is true, or
             when it couldn't be looked up.
-          x-description-fr: "Vrai si l'utilisateur ou le téléphone n'existe plus\_: user et\nphone sont alors absents. Toujours faux si X-Flatten-Response vaut\ntrue, ou s'il n'a pas pu être obtenu.\n"
+          x-description-fr: "Vrai si l'utilisateur ou le téléphone n'existe plus\_: user et\nphone valent alors null. Toujours faux si X-Flatten-Response vaut\ntrue, ou s'il n'a pas pu être obtenu.\n"
         phone:
           allOf:
             - $ref: '#/components/schemas/PhoneView'
+          nullable: true
           description: |
             The phone as it is now, with its user, when resource_type is
-            PHONE. Absent when X-Flatten-Response is true, when the phone no
+            PHONE. null for a USER, when X-Flatten-Response is true, when the phone no
             longer exists, or when it couldn't be looked up.
           x-description-fr: |
             Le téléphone tel qu'il est maintenant, avec son utilisateur, quand
-            resource_type vaut PHONE. Absent quand X-Flatten-Response vaut
+            resource_type vaut PHONE. null pour un USER, quand X-Flatten-Response vaut
             true, quand le téléphone n'existe plus ou quand il n'a pas pu être
             obtenu.
         user:
           allOf:
             - $ref: '#/components/schemas/UserView'
+          nullable: true
           description: |
-            The user as it is now, when resource_type is USER. Absent when
+            The user as it is now, when resource_type is USER. null for a PHONE, when
             X-Flatten-Response is true, when the user no longer exists, or
             when it couldn't be looked up.
           x-description-fr: |
             L'utilisateur tel qu'il est maintenant, quand resource_type vaut
-            USER. Absent quand X-Flatten-Response vaut true, quand
+            USER. null pour un PHONE, quand X-Flatten-Response vaut true, quand
             l'utilisateur n'existe plus ou quand il n'a pas pu être obtenu.
     ListCDRResponse:
       type: object
@@ -2648,7 +2735,11 @@ components:
         - answered
         - answer_timestamp_milli
         - billable_duration_milli
+        - answered_by
+        - forwarded_to
         - created_timestamp_milli
+        - from
+        - to
         - recording_session_count
       properties:
         id:
@@ -2747,19 +2838,23 @@ components:
         answered_by:
           type: string
           enum:
+            - ''
             - VOICEMAIL
             - FORWARD
             - IVR
           description: |
-            What answered when no person did; absent when a person answered.
+            What answered when no person did; "" when a person answered or
+            the call was not answered.
             - VOICEMAIL: the voicemail.
             - FORWARD: a forward to an outside number (forwarded_to).
             - IVR: an automated attendant.
-          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; absent si une personne a répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
         forwarded_to:
           type: string
-          description: The outside number a FORWARD sent the call to.
-          x-description-fr: Le numéro externe vers lequel un FORWARD a renvoyé l'appel.
+          description: The outside number a FORWARD sent the call to; "" when the call was not forwarded.
+          x-description-fr: >-
+            Le numéro externe vers lequel un FORWARD a renvoyé l'appel ; "" si l'appel n'a pas été
+            renvoyé.
         created_timestamp_milli:
           type: integer
           format: int64
@@ -2768,13 +2863,15 @@ components:
         from:
           allOf:
             - $ref: '#/components/schemas/ResourceRef'
-          description: Who the call was from, as it is now; absent when the call has none.
-          x-description-fr: De qui venait l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+          nullable: true
+          description: Who the call was from, as it is now; null when the call has none.
+          x-description-fr: De qui venait l'appel, tel que c'est maintenant ; null si l'appel n'en a pas.
         to:
           allOf:
             - $ref: '#/components/schemas/ResourceRef'
-          description: Who the call was for, as it is now; absent when the call has none.
-          x-description-fr: Pour qui était l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+          nullable: true
+          description: Who the call was for, as it is now; null when the call has none.
+          x-description-fr: Pour qui était l'appel, tel que c'est maintenant ; null si l'appel n'en a pas.
         recording_session_count:
           type: integer
           minimum: 0
@@ -2800,11 +2897,18 @@ components:
         - answered
         - answer_timestamp_milli
         - billable_duration_milli
+        - answered_by
+        - forwarded_to
         - created_timestamp_milli
+        - from
+        - to
         - recording_session_count
         - timeline
+        - hangup_by
+        - disposition_details
         - links
         - resources
+        - quality
         - recording_session_list
       properties:
         id:
@@ -2903,19 +3007,23 @@ components:
         answered_by:
           type: string
           enum:
+            - ''
             - VOICEMAIL
             - FORWARD
             - IVR
           description: |
-            What answered when no person did; absent when a person answered.
+            What answered when no person did; "" when a person answered or
+            the call was not answered.
             - VOICEMAIL: the voicemail.
             - FORWARD: a forward to an outside number (forwarded_to).
             - IVR: an automated attendant.
-          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; absent si une personne a répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un standard automatique.\n"
         forwarded_to:
           type: string
-          description: The outside number a FORWARD sent the call to.
-          x-description-fr: Le numéro externe vers lequel un FORWARD a renvoyé l'appel.
+          description: The outside number a FORWARD sent the call to; "" when the call was not forwarded.
+          x-description-fr: >-
+            Le numéro externe vers lequel un FORWARD a renvoyé l'appel ; "" si l'appel n'a pas été
+            renvoyé.
         created_timestamp_milli:
           type: integer
           format: int64
@@ -2924,13 +3032,15 @@ components:
         from:
           allOf:
             - $ref: '#/components/schemas/ResourceRef'
-          description: Who the call was from, as it is now; absent when the call has none.
-          x-description-fr: De qui venait l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+          nullable: true
+          description: Who the call was from, as it is now; null when the call has none.
+          x-description-fr: De qui venait l'appel, tel que c'est maintenant ; null si l'appel n'en a pas.
         to:
           allOf:
             - $ref: '#/components/schemas/ResourceRef'
-          description: Who the call was for, as it is now; absent when the call has none.
-          x-description-fr: Pour qui était l'appel, tel que c'est maintenant ; absent si l'appel n'en a pas.
+          nullable: true
+          description: Who the call was for, as it is now; null when the call has none.
+          x-description-fr: Pour qui était l'appel, tel que c'est maintenant ; null si l'appel n'en a pas.
         recording_session_count:
           type: integer
           minimum: 0
@@ -2947,6 +3057,7 @@ components:
         hangup_by:
           type: string
           enum:
+            - ''
             - CALLER
             - CALLEE
             - SYSTEM
@@ -2955,14 +3066,14 @@ components:
             - CALLER: the caller.
             - CALLEE: the person called.
             - SYSTEM: UBIK.
-            Absent when it is unknown: for calls from before October 1, 2026,
+            "" when it is unknown: for calls from before October 1, 2026,
             which don't record it, and when the call's signalling shows no
             hang-up and no refusal.
-          x-description-fr: "Qui a terminé l'appel.\n- CALLER\_: l'appelant.\n- CALLEE\_: l'appelé.\n- SYSTEM\_: UBIK.\nAbsent quand on ne le sait pas\_: pour les appels d'avant le\n1er octobre 2026, qui ne l'enregistrent pas, et quand la\nsignalisation de l'appel ne montre ni raccrochage ni refus.\n"
+          x-description-fr: "Qui a terminé l'appel.\n- CALLER\_: l'appelant.\n- CALLEE\_: l'appelé.\n- SYSTEM\_: UBIK.\n\"\" quand on ne le sait pas\_: pour les appels d'avant le\n1er octobre 2026, qui ne l'enregistrent pas, et quand la\nsignalisation de l'appel ne montre ni raccrochage ni refus.\n"
         disposition_details:
           type: string
-          description: More detail on how the call ended, when there is some.
-          x-description-fr: Plus de détails sur la fin de l'appel, s'il y en a.
+          description: More detail on how the call ended; "" when there is none.
+          x-description-fr: Plus de détails sur la fin de l'appel ; "" s'il n'y en a pas.
         links:
           type: array
           description: CDRs linked to this one by an attended transfer.
@@ -3009,8 +3120,14 @@ components:
       additionalProperties: false
       required:
         - id
+        - parent_id
         - type
         - start_timestamp_milli
+        - end_timestamp_milli
+        - outcome
+        - resource
+        - members
+        - attributes
       description: One step of the call.
       x-description-fr: Une étape de l'appel.
       properties:
@@ -3020,8 +3137,8 @@ components:
           x-description-fr: L'id de l'étape.
         parent_id:
           type: string
-          description: The step this one is part of; absent for the first step.
-          x-description-fr: L'étape dont celle-ci fait partie ; absent pour la première étape.
+          description: The step this one is part of; "" for the first step.
+          x-description-fr: L'étape dont celle-ci fait partie ; "" pour la première étape.
         type:
           type: string
           description: |
@@ -3051,12 +3168,12 @@ components:
         end_timestamp_milli:
           type: integer
           format: int64
-          description: When the step ended, in Unix milliseconds.
-          x-description-fr: La fin de l'étape, en millisecondes Unix.
+          description: When the step ended, in Unix milliseconds; 0 when the step has no end.
+          x-description-fr: La fin de l'étape, en millisecondes Unix ; 0 si l'étape n'a pas de fin.
         outcome:
           type: string
           description: >
-            How the step ended. Other values can appear.
+            How the step ended; "" when it has no outcome. Other values can appear.
 
             - ANSWERED: the step answered the call.
 
@@ -3066,13 +3183,23 @@ components:
 
             - TRANSFERRED: a HOLD step: the holder started a transfer while the call was on hold;
             the step ends at the transfer request.
-          x-description-fr: "Comment l'étape s'est terminée. D'autres valeurs peuvent apparaître.\n- ANSWERED\_: l'étape a répondu à l'appel.\n- RETRIEVED\_: une étape HOLD\_: l'appel a été repris.\n- NOT_RETRIEVED\_: une étape HOLD\_: l'appel n'a jamais été repris ; il s'est terminé alors qu'il était en attente.\n- TRANSFERRED\_: une étape HOLD\_: la personne qui a mis l'appel en attente a lancé un transfert pendant l'attente ; l'étape prend fin au moment de la demande de transfert.\n"
+          x-description-fr: "Comment l'étape s'est terminée ; \"\" si elle n'a pas de résultat. D'autres valeurs peuvent apparaître.\n- ANSWERED\_: l'étape a répondu à l'appel.\n- RETRIEVED\_: une étape HOLD\_: l'appel a été repris.\n- NOT_RETRIEVED\_: une étape HOLD\_: l'appel n'a jamais été repris ; il s'est terminé alors qu'il était en attente.\n- TRANSFERRED\_: une étape HOLD\_: la personne qui a mis l'appel en attente a lancé un transfert pendant l'attente ; l'étape prend fin au moment de la demande de transfert.\n"
         resource:
-          $ref: '#/components/schemas/TimelineResource'
+          allOf:
+            - $ref: '#/components/schemas/TimelineResource'
+          nullable: true
+          description: The resource the step acted on; null when it acted on none.
+          x-description-fr: La ressource sur laquelle l'étape a agi ; null si elle n'a agi sur aucune.
         members:
           type: array
-          description: A ring group's phones, all of them, whether they rang or not.
-          x-description-fr: Les téléphones d'un groupe d'appel, tous, qu'ils aient sonné ou non.
+          description: |
+            A ring group's phones, all of them, whether they rang or not; on a
+            RECORDING_START or RECORDING_STOP step, the recorded phones. Empty
+            when the step has none.
+          x-description-fr: |
+            Les téléphones d'un groupe d'appel, tous, qu'ils aient sonné ou
+            non ; pour une étape RECORDING_START ou RECORDING_STOP, les
+            téléphones enregistrés. Vide si l'étape n'en a pas.
           items:
             $ref: '#/components/schemas/TimelineResource'
         attributes:
@@ -3080,16 +3207,20 @@ components:
           additionalProperties: true
           description: |
             Facts about the step, such as the caller ID shown or the keys
-            pressed. They depend on the step type; new ones can appear.
+            pressed. They depend on the step type; new ones can appear. {}
+            when the step has none.
           x-description-fr: |
             Des faits sur l'étape, comme l'afficheur présenté ou les touches
-            entrées. Ils dépendent du type d'étape ; d'autres peuvent apparaître.
+            entrées. Ils dépendent du type d'étape ; d'autres peuvent apparaître. {}
+            si l'étape n'en a pas.
     TimelineResource:
       type: object
       additionalProperties: false
       required:
         - type
         - id
+        - label
+        - snapshot
       description: The resource a step acted on, as it was during the call.
       x-description-fr: La ressource sur laquelle une étape a agi, telle qu'elle était pendant l'appel.
       properties:
@@ -3103,12 +3234,14 @@ components:
           x-description-fr: L'id de la ressource.
         label:
           type: string
-          description: Its name during the call.
-          x-description-fr: Son nom pendant l'appel.
+          description: Its name during the call; "" when the call recorded none.
+          x-description-fr: Son nom pendant l'appel ; "" si l'appel n'en a pas gardé.
         snapshot:
+          nullable: true
           description: >
             The resource as it was during the call, kept even after the resource is deleted or
-            changed. Its fields depend on type; new fields can appear.
+            changed; null when the call recorded none. Its fields depend on type; new fields can
+            appear.
 
             - PHONE: the phone, with its emergency address.
 
@@ -3117,7 +3250,7 @@ components:
             - EXTENSION: the extension.
 
             - IVR: the automated attendant.
-          x-description-fr: "La ressource telle qu'elle était pendant l'appel, conservée même après sa suppression ou sa modification. Ses champs dépendent de type ; d'autres peuvent s'ajouter.\n- PHONE\_: le téléphone, avec son adresse d'urgence.\n- PHONE_NUMBER\_: le numéro de téléphone, avec son adresse d'urgence.\n- EXTENSION\_: le poste.\n- IVR\_: le standard automatique.\n"
+          x-description-fr: "La ressource telle qu'elle était pendant l'appel, conservée même après sa suppression ou sa modification ; null si l'appel ne l'a pas gardée. Ses champs dépendent de type ; d'autres peuvent s'ajouter.\n- PHONE\_: le téléphone, avec son adresse d'urgence.\n- PHONE_NUMBER\_: le numéro de téléphone, avec son adresse d'urgence.\n- EXTENSION\_: le poste.\n- IVR\_: le standard automatique.\n"
           anyOf:
             - $ref: '#/components/schemas/PhoneSnapshot'
             - $ref: '#/components/schemas/PhoneNumberSnapshot'
@@ -3161,6 +3294,12 @@ components:
         - resource_id
         - label_snapshot
         - deleted
+        - roles
+        - extension
+        - phone
+        - user
+        - ivr
+        - phone_number
       description: A resource the call involved, as it is now.
       x-description-fr: Une ressource touchée par l'appel, telle qu'elle est maintenant.
       properties:
@@ -3196,24 +3335,69 @@ components:
         roles:
           type: array
           description: |
-            What it was in the call. Other values can appear.
+            What it was in the call; empty outside the CDR's resources. Other values can appear.
             - CALLER: it placed the call.
             - CALLED: it was called.
             - CALLER_ID: the number shown to the person called.
             - A step type (see timeline): it took part in that step.
-          x-description-fr: "Son rôle dans l'appel. D'autres valeurs peuvent apparaître.\n- CALLER\_: elle a fait l'appel.\n- CALLED\_: elle a été appelée.\n- CALLER_ID\_: le numéro affiché à la personne appelée.\n- Un type d'étape (voir timeline)\_: elle a pris part à cette étape.\n"
+          x-description-fr: "Son rôle dans l'appel ; vide hors des resources du CDR. D'autres valeurs peuvent apparaître.\n- CALLER\_: elle a fait l'appel.\n- CALLED\_: elle a été appelée.\n- CALLER_ID\_: le numéro affiché à la personne appelée.\n- Un type d'étape (voir timeline)\_: elle a pris part à cette étape.\n"
           items:
             type: string
         extension:
-          $ref: '#/components/schemas/ExtensionView'
+          allOf:
+            - $ref: '#/components/schemas/ExtensionView'
+          nullable: true
+          description: >-
+            The extension as it is now, when resource_type is EXTENSION; null otherwise, when it no
+            longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
+          x-description-fr: >-
+            Le poste tel qu'il est maintenant, quand resource_type vaut EXTENSION ; null sinon,
+            quand la ressource n'existe plus, quand X-Flatten-Response vaut true ou quand elle n'a
+            pas pu être obtenue.
         phone:
-          $ref: '#/components/schemas/PhoneView'
+          allOf:
+            - $ref: '#/components/schemas/PhoneView'
+          nullable: true
+          description: >-
+            The phone as it is now, when resource_type is PHONE; null otherwise, when it no longer
+            exists, when X-Flatten-Response is true, or when it couldn't be looked up.
+          x-description-fr: >-
+            Le téléphone tel qu'il est maintenant, quand resource_type vaut PHONE ; null sinon,
+            quand la ressource n'existe plus, quand X-Flatten-Response vaut true ou quand elle n'a
+            pas pu être obtenue.
         user:
-          $ref: '#/components/schemas/UserView'
+          allOf:
+            - $ref: '#/components/schemas/UserView'
+          nullable: true
+          description: >-
+            The user as it is now, when resource_type is USER; null otherwise, when it no longer
+            exists, when X-Flatten-Response is true, or when it couldn't be looked up.
+          x-description-fr: >-
+            L'utilisateur tel qu'il est maintenant, quand resource_type vaut USER ; null sinon,
+            quand la ressource n'existe plus, quand X-Flatten-Response vaut true ou quand elle n'a
+            pas pu être obtenue.
         ivr:
-          $ref: '#/components/schemas/IVRView'
+          allOf:
+            - $ref: '#/components/schemas/IVRView'
+          nullable: true
+          description: >-
+            The automated attendant as it is now, when resource_type is IVR; null otherwise, when it
+            no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
+          x-description-fr: >-
+            Le standard automatique tel qu'il est maintenant, quand resource_type vaut IVR ; null
+            sinon, quand la ressource n'existe plus, quand X-Flatten-Response vaut true ou quand
+            elle n'a pas pu être obtenue.
         phone_number:
-          $ref: '#/components/schemas/PhoneNumberView'
+          allOf:
+            - $ref: '#/components/schemas/PhoneNumberView'
+          nullable: true
+          description: >-
+            The phone number as it is now, when resource_type is PHONE_NUMBER; null otherwise, when
+            it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
+          x-description-fr: >-
+            Le numéro de téléphone tel qu'il est maintenant, quand resource_type vaut PHONE_NUMBER ;
+            null sinon, quand la ressource n'existe plus, quand X-Flatten-Response vaut true ou
+            quand elle n'a pas pu être obtenue.
     ExtensionView:
       type: object
       additionalProperties: false
@@ -3688,6 +3872,7 @@ components:
       required:
         - leg_id
         - side
+        - resource
         - codec_name
         - ptime_milli
         - start_timestamp_milli
@@ -3695,6 +3880,9 @@ components:
         - page_count
         - page_duration_sec
         - complete
+        - loss_percent
+        - lost_packets
+        - jitter_milli
       description: One leg of one of your organization's phones, summarized.
       x-description-fr: Une jambe d'un des téléphones de votre organisation, résumée.
       properties:
@@ -3712,7 +3900,11 @@ components:
             - CALLEE: the phone was called.
           x-description-fr: "- CALLER\_: le téléphone a fait l'appel.\n- CALLEE\_: le téléphone a été appelé.\n"
         resource:
-          $ref: '#/components/schemas/LegTarget'
+          allOf:
+            - $ref: '#/components/schemas/LegTarget'
+          nullable: true
+          description: The phone on the leg, as in the CDR's resources; null when unknown.
+          x-description-fr: Le téléphone de la jambe, comme dans les resources du CDR ; null s'il est inconnu.
         codec_name:
           type: string
           description: The audio codec's name.
@@ -3746,35 +3938,35 @@ components:
           x-description-fr: Faux si le rapport final de la jambe n'est jamais arrivé.
         loss_percent:
           type: number
+          nullable: true
           description: |
             The share of packets that didn't play, lost on the network or
-            discarded before playing, in percent. Absent when the leg has no
-            summary (see complete).
-          x-description-fr: |
-            La part des paquets qui n'ont pas joué, perdus sur le réseau ou
-            écartés avant d'être joués, en pourcentage. Absent si la jambe n'a
-            pas de résumé (voir complete).
+            discarded before playing, in percent. null when the leg has no
+            summary (see complete): nothing was measured. 0 is a measurement.
+          x-description-fr: "La part des paquets qui n'ont pas joué, perdus sur le réseau ou\nécartés avant d'être joués, en pourcentage. null si la jambe n'a\npas de résumé (voir complete)\_: rien n'a été mesuré. 0 est une mesure.\n"
         lost_packets:
           type: integer
           format: int64
           minimum: 0
+          nullable: true
           description: |
             How many packets didn't play: the count behind loss_percent. A few
             packets lost in a long call round loss_percent to 0; this count
-            still shows them. Absent when the leg has no summary.
-          x-description-fr: "Le nombre de paquets qui n'ont pas joué\_: le compte derrière\nloss_percent. Quelques paquets perdus dans un long appel arrondissent\nloss_percent à 0 ; ce compte les montre quand même. Absent si la\njambe n'a pas de résumé.\n"
+            still shows them. null when the leg has no summary.
+          x-description-fr: "Le nombre de paquets qui n'ont pas joué\_: le compte derrière\nloss_percent. Quelques paquets perdus dans un long appel arrondissent\nloss_percent à 0 ; ce compte les montre quand même. null si la\njambe n'a pas de résumé.\n"
         jitter_milli:
           type: number
-          description: The interarrival jitter (RFC 3550), in milliseconds. Absent when the leg has no summary.
-          x-description-fr: La gigue d'arrivée (RFC 3550), en millisecondes. Absente si la jambe n'a pas de résumé.
+          nullable: true
+          description: The interarrival jitter (RFC 3550), in milliseconds. null when the leg has no summary.
+          x-description-fr: La gigue d'arrivée (RFC 3550), en millisecondes. null si la jambe n'a pas de résumé.
     LegTarget:
       type: object
       additionalProperties: false
       required:
         - resource_type
         - resource_id
-      description: The phone on the leg, as in the CDR's resources; absent when unknown.
-      x-description-fr: Le téléphone de la jambe, comme dans les resources du CDR ; absent s'il est inconnu.
+      description: The phone on the leg, as in the CDR's resources.
+      x-description-fr: Le téléphone de la jambe, comme dans les resources du CDR.
       properties:
         resource_type:
           type: string
@@ -3876,13 +4068,13 @@ components:
       description: |
         One recording of the call, with a link to its mixdown when it is
         PROCESSED. A PROCESSED recording whose mixdown was just deleted is
-        returned with state EXPIRED, without download_url, but still with
-        its mixdown_file_id and channel_list.
+        returned with state EXPIRED, with an empty download_url, but still
+        with its mixdown_file_id and channel_list.
       x-description-fr: |
         Un enregistrement de l'appel, avec un lien vers son fichier mixé quand
         il est PROCESSED. Un enregistrement PROCESSED dont le fichier mixé vient
-        d'être supprimé est renvoyé avec l'état EXPIRED, sans download_url,
-        mais toujours avec son mixdown_file_id et sa channel_list.
+        d'être supprimé est renvoyé avec l'état EXPIRED, avec un download_url
+        vide, mais toujours avec son mixdown_file_id et sa channel_list.
       required:
         - recording_session_id
         - start_timestamp_milli
@@ -3894,6 +4086,7 @@ components:
         - mixdown_duration_milli
         - mixdown_file_id
         - channel_list
+        - download_url
       properties:
         recording_session_id:
           type: string
@@ -3966,9 +4159,10 @@ components:
             $ref: '#/components/schemas/RecordingChannel'
         download_url:
           type: string
-          minLength: 1
-          description: A temporary link to the mixdown (MP3), valid 5 minutes. Only when state is PROCESSED.
-          x-description-fr: "Un lien temporaire vers le fichier mixé (MP3), valide 5\_minutes. Seulement quand state vaut PROCESSED."
+          description: >-
+            A temporary link to the mixdown (MP3), valid 5 minutes, when state is PROCESSED; "" in
+            every other state.
+          x-description-fr: "Un lien temporaire vers le fichier mixé (MP3), valide 5\_minutes, quand state vaut PROCESSED ; \"\" dans tous les autres états."
     PhoneSnapshot:
       title: Phone snapshot
       x-title-fr: Instantané d'un téléphone

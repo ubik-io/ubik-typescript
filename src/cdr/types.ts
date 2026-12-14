@@ -45,10 +45,10 @@ export type Direction =
   | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
-export type AnsweredBy = "VOICEMAIL" | "FORWARD" | "IVR" | (string & {});
+export type AnsweredBy = "" | "VOICEMAIL" | "FORWARD" | "IVR" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
-export type HangupBy = "CALLER" | "CALLEE" | "SYSTEM" | (string & {});
+export type HangupBy = "" | "CALLER" | "CALLEE" | "SYSTEM" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
 export type LinkKind = "ATTENDED_TRANSFER" | (string & {});
@@ -367,22 +367,22 @@ export interface OutboundResourceRef {
   label_snapshot: string;
   /**
    * True when the user or the phone no longer exists: user and phone
-   * are then absent. Always false when X-Flatten-Response is true, or
+   * are then null. Always false when X-Flatten-Response is true, or
    * when it couldn't be looked up.
    */
   deleted: boolean;
   /**
    * The phone as it is now, with its user, when resource_type is
-   * PHONE. Absent when X-Flatten-Response is true, when the phone no
+   * PHONE. null for a USER, when X-Flatten-Response is true, when the phone no
    * longer exists, or when it couldn't be looked up.
    */
-  phone?: PhoneView;
+  phone: PhoneView | null;
   /**
-   * The user as it is now, when resource_type is USER. Absent when
+   * The user as it is now, when resource_type is USER. null for a PHONE, when
    * X-Flatten-Response is true, when the user no longer exists, or
    * when it couldn't be looked up.
    */
-  user?: UserView;
+  user: UserView | null;
 }
 
 /**
@@ -455,28 +455,29 @@ export interface CDRItem {
    */
   billable_duration_milli: number;
   /**
-   * What answered when no person did; absent when a person answered.
+   * What answered when no person did; "" when a person answered or
+   * the call was not answered.
    * - VOICEMAIL: the voicemail.
    * - FORWARD: a forward to an outside number (forwarded_to).
    * - IVR: an automated attendant.
    */
-  answered_by?: AnsweredBy;
+  answered_by: AnsweredBy;
   /**
-   * The outside number a FORWARD sent the call to.
+   * The outside number a FORWARD sent the call to; "" when the call was not forwarded.
    */
-  forwarded_to?: string;
+  forwarded_to: string;
   /**
    * When the CDR was created, in Unix milliseconds.
    */
   created_timestamp_milli: number;
   /**
-   * Who the call was from, as it is now; absent when the call has none.
+   * Who the call was from, as it is now; null when the call has none.
    */
-  from?: ResourceRef;
+  from: ResourceRef | null;
   /**
-   * Who the call was for, as it is now; absent when the call has none.
+   * Who the call was for, as it is now; null when the call has none.
    */
-  to?: ResourceRef;
+  to: ResourceRef | null;
   /**
    * How many recordings the call has, in any state: as many as the CDR's
    * recording_session_list. 0 when the call has none.
@@ -554,28 +555,29 @@ export interface CDRDetail {
    */
   billable_duration_milli: number;
   /**
-   * What answered when no person did; absent when a person answered.
+   * What answered when no person did; "" when a person answered or
+   * the call was not answered.
    * - VOICEMAIL: the voicemail.
    * - FORWARD: a forward to an outside number (forwarded_to).
    * - IVR: an automated attendant.
    */
-  answered_by?: AnsweredBy;
+  answered_by: AnsweredBy;
   /**
-   * The outside number a FORWARD sent the call to.
+   * The outside number a FORWARD sent the call to; "" when the call was not forwarded.
    */
-  forwarded_to?: string;
+  forwarded_to: string;
   /**
    * When the CDR was created, in Unix milliseconds.
    */
   created_timestamp_milli: number;
   /**
-   * Who the call was from, as it is now; absent when the call has none.
+   * Who the call was from, as it is now; null when the call has none.
    */
-  from?: ResourceRef;
+  from: ResourceRef | null;
   /**
-   * Who the call was for, as it is now; absent when the call has none.
+   * Who the call was for, as it is now; null when the call has none.
    */
-  to?: ResourceRef;
+  to: ResourceRef | null;
   /**
    * How many recordings the call has, in any state: as many as the CDR's
    * recording_session_list. 0 when the call has none.
@@ -590,15 +592,15 @@ export interface CDRDetail {
    * - CALLER: the caller.
    * - CALLEE: the person called.
    * - SYSTEM: UBIK.
-   * Absent when it is unknown: for calls from before October 1, 2026,
+   * "" when it is unknown: for calls from before October 1, 2026,
    * which don't record it, and when the call's signalling shows no
    * hang-up and no refusal.
    */
-  hangup_by?: HangupBy;
+  hangup_by: HangupBy;
   /**
-   * More detail on how the call ended, when there is some.
+   * More detail on how the call ended; "" when there is none.
    */
-  disposition_details?: string;
+  disposition_details: string;
   /**
    * CDRs linked to this one by an attended transfer.
    */
@@ -610,7 +612,7 @@ export interface CDRDetail {
   /**
    * Whether the call has audio quality data.
    */
-  quality?: QualityInfo;
+  quality: QualityInfo;
   /**
    * The CDR's recordings.
    */
@@ -644,9 +646,9 @@ export interface TimelineEntry {
    */
   id: string;
   /**
-   * The step this one is part of; absent for the first step.
+   * The step this one is part of; "" for the first step.
    */
-  parent_id?: string;
+  parent_id: string;
   /**
    * What the step is. Other values can appear.
    * - INIT: the call starts.
@@ -672,30 +674,33 @@ export interface TimelineEntry {
    */
   start_timestamp_milli: number;
   /**
-   * When the step ended, in Unix milliseconds.
+   * When the step ended, in Unix milliseconds; 0 when the step has no end.
    */
-  end_timestamp_milli?: number;
+  end_timestamp_milli: number;
   /**
-   * How the step ended. Other values can appear.
+   * How the step ended; "" when it has no outcome. Other values can appear.
    * - ANSWERED: the step answered the call.
    * - RETRIEVED: a HOLD step: the call was taken off hold.
    * - NOT_RETRIEVED: a HOLD step: never taken off hold: the call ended while on hold.
    * - TRANSFERRED: a HOLD step: the holder started a transfer while the call was on hold; the step ends at the transfer request.
    */
-  outcome?: string;
+  outcome: string;
   /**
-   * The resource a step acted on, as it was during the call.
+   * The resource the step acted on; null when it acted on none.
    */
-  resource?: TimelineResource;
+  resource: TimelineResource | null;
   /**
-   * A ring group's phones, all of them, whether they rang or not.
+   * A ring group's phones, all of them, whether they rang or not; on a
+   * RECORDING_START or RECORDING_STOP step, the recorded phones. Empty
+   * when the step has none.
    */
-  members?: TimelineResource[];
+  members: TimelineResource[];
   /**
    * Facts about the step, such as the caller ID shown or the keys
-   * pressed. They depend on the step type; new ones can appear.
+   * pressed. They depend on the step type; new ones can appear. {}
+   * when the step has none.
    */
-  attributes?: { [key: string]: unknown };
+  attributes: { [key: string]: unknown };
 }
 
 /**
@@ -711,17 +716,17 @@ export interface TimelineResource {
    */
   id: string;
   /**
-   * Its name during the call.
+   * Its name during the call; "" when the call recorded none.
    */
-  label?: string;
+  label: string;
   /**
-   * The resource as it was during the call, kept even after the resource is deleted or changed. Its fields depend on type; new fields can appear.
+   * The resource as it was during the call, kept even after the resource is deleted or changed; null when the call recorded none. Its fields depend on type; new fields can appear.
    * - PHONE: the phone, with its emergency address.
    * - PHONE_NUMBER: the phone number, with its emergency address.
    * - EXTENSION: the extension.
    * - IVR: the automated attendant.
    */
-  snapshot?: { [key: string]: unknown };
+  snapshot: { [key: string]: unknown } | null;
 }
 
 /**
@@ -769,33 +774,33 @@ export interface ResourceRef {
    */
   deleted: boolean;
   /**
-   * What it was in the call. Other values can appear.
+   * What it was in the call; empty outside the CDR's resources. Other values can appear.
    * - CALLER: it placed the call.
    * - CALLED: it was called.
    * - CALLER_ID: the number shown to the person called.
    * - A step type (see timeline): it took part in that step.
    */
-  roles?: string[];
+  roles: string[];
   /**
-   * The extension, when resource_type is EXTENSION.
+   * The extension as it is now, when resource_type is EXTENSION; null otherwise, when it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
    */
-  extension?: ExtensionView;
+  extension: ExtensionView | null;
   /**
-   * The phone, when resource_type is PHONE.
+   * The phone as it is now, when resource_type is PHONE; null otherwise, when it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
    */
-  phone?: PhoneView;
+  phone: PhoneView | null;
   /**
-   * A user.
+   * The user as it is now, when resource_type is USER; null otherwise, when it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
    */
-  user?: UserView;
+  user: UserView | null;
   /**
-   * The automated attendant, when resource_type is IVR.
+   * The automated attendant as it is now, when resource_type is IVR; null otherwise, when it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
    */
-  ivr?: IVRView;
+  ivr: IVRView | null;
   /**
-   * The phone number, when resource_type is PHONE_NUMBER.
+   * The phone number as it is now, when resource_type is PHONE_NUMBER; null otherwise, when it no longer exists, when X-Flatten-Response is true, or when it couldn't be looked up.
    */
-  phone_number?: PhoneNumberView;
+  phone_number: PhoneNumberView | null;
 }
 
 /**
@@ -1136,9 +1141,9 @@ export interface QualityLeg {
    */
   side: QualityLegSide;
   /**
-   * The phone on the leg, as in the CDR's resources; absent when unknown.
+   * The phone on the leg, as in the CDR's resources; null when unknown.
    */
-  resource?: LegTarget;
+  resource: LegTarget | null;
   /**
    * The audio codec's name.
    */
@@ -1169,24 +1174,24 @@ export interface QualityLeg {
   complete: boolean;
   /**
    * The share of packets that didn't play, lost on the network or
-   * discarded before playing, in percent. Absent when the leg has no
-   * summary (see complete).
+   * discarded before playing, in percent. null when the leg has no
+   * summary (see complete): nothing was measured. 0 is a measurement.
    */
-  loss_percent?: number;
+  loss_percent: number | null;
   /**
    * How many packets didn't play: the count behind loss_percent. A few
    * packets lost in a long call round loss_percent to 0; this count
-   * still shows them. Absent when the leg has no summary.
+   * still shows them. null when the leg has no summary.
    */
-  lost_packets?: number;
+  lost_packets: number | null;
   /**
-   * The interarrival jitter (RFC 3550), in milliseconds. Absent when the leg has no summary.
+   * The interarrival jitter (RFC 3550), in milliseconds. null when the leg has no summary.
    */
-  jitter_milli?: number;
+  jitter_milli: number | null;
 }
 
 /**
- * The phone on the leg, as in the CDR's resources; absent when unknown.
+ * The phone on the leg, as in the CDR's resources.
  */
 export interface LegTarget {
   /**
@@ -1266,8 +1271,8 @@ export interface QualityBucket {
 /**
  * One recording of the call, with a link to its mixdown when it is
  * PROCESSED. A PROCESSED recording whose mixdown was just deleted is
- * returned with state EXPIRED, without download_url, but still with
- * its mixdown_file_id and channel_list.
+ * returned with state EXPIRED, with an empty download_url, but still
+ * with its mixdown_file_id and channel_list.
  */
 export interface Recording {
   /**
@@ -1319,9 +1324,9 @@ export interface Recording {
    */
   channel_list: RecordingChannel[];
   /**
-   * A temporary link to the mixdown (MP3), valid 5 minutes. Only when state is PROCESSED.
+   * A temporary link to the mixdown (MP3), valid 5 minutes, when state is PROCESSED; "" in every other state.
    */
-  download_url?: string;
+  download_url: string;
 }
 
 /**

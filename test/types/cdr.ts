@@ -45,8 +45,18 @@ export async function app(ubik: UBIK): Promise<string> {
     list_query: { sort: { field_name: "direction", is_ascending: true } },
   };
 
-  const resource: Cdrs.TimelineResource | undefined = cdr.timeline[0]?.resource;
-  const phone = resource === undefined ? undefined : phoneSnapshot(resource);
+  // Every field is always sent: an empty object is null, not a missing key.
+  const resource: Cdrs.TimelineResource | null | undefined = cdr.timeline[0]?.resource;
+  const phone = resource == null ? undefined : phoneSnapshot(resource);
+  // @ts-expect-error: a step's resource can be null, checking undefined is not enough
+  const notNull: Cdrs.TimelineResource | undefined = cdr.timeline[0]?.resource;
+  const from: Cdrs.ResourceRef | null = cdr.from;
+  // @ts-expect-error: from is always sent, null when the call has no known caller
+  const fromMissing: Cdrs.ResourceRef | undefined = cdr.from;
+  const answeredBy: string = cdr.answered_by;
+  const step: Cdrs.TimelineEntry | undefined = cdr.timeline[0];
+  // end_timestamp_milli is always sent (0 when the end is unknown).
+  const end: number = step === undefined ? 0 : step.end_timestamp_milli;
   const description: string | undefined = phone?.description;
   const extra: unknown = phone?.not_in_the_file;
 
@@ -126,6 +136,11 @@ export async function app(ubik: UBIK): Promise<string> {
     network,
     ready,
     eventType,
+    notNull,
+    from,
+    fromMissing,
+    answeredBy,
+    end,
     held,
     badTotals,
     badOperator,
