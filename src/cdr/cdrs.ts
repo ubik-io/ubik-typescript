@@ -27,9 +27,10 @@ import type {
   OutboundTotalsResponse,
   Quality,
   QualityPage,
-  TotalsListQuery,
+  TotalsOperation,
   TotalsResourceType,
   TotalsResponse,
+  TotalsSortFieldName,
 } from "./types.js";
 
 /**
@@ -70,6 +71,25 @@ interface ListCDRQuery {
 interface ListCDRResponse {
   data: CDRItem[] | null;
   total: number;
+}
+
+/**
+ * The totals' list_query: the period and the resource of resource_type, in a
+ * standard list query. Its sort and limit are accepted, checked as the call
+ * list's, and change nothing: the totals are neither sorted nor paged.
+ */
+interface TotalsListQuery {
+  /**
+   * Each filter once.
+   * - start_timestamp_milli >=: the period's start, in Unix milliseconds. Required.
+   * - start_timestamp_milli <: the period's end, in Unix milliseconds, at most 366 days after its start. Required.
+   * - resource_id =: the id of the resource of resource_type. Only with resource_type. An empty value is the same as no resource_id filter.
+   */
+  filter: { operation_list: TotalsOperation[] };
+  /** Empty, or by start_timestamp_milli. It changes nothing. */
+  sort?: Sort<TotalsSortFieldName>;
+  /** Optional: nb_per_page from 1 to 100, page from 1. It changes nothing. */
+  limit?: Limit;
 }
 
 /**
@@ -298,6 +318,7 @@ export declare namespace Cdrs {
     ListCDRQuery,
     ListCDRRequest,
     OutboundTotalsRequest,
+    TotalsListQuery,
     TotalsRequest,
   };
 }
@@ -323,7 +344,6 @@ export declare namespace Cdrs {
   export type Side = Types.Side;
   export type QualityState = Types.QualityState;
   export type QualityLegSide = Types.QualityLegSide;
-  export type TotalsListQuery = Types.TotalsListQuery;
   export type TotalsOperation = Types.TotalsOperation;
   export type TotalsResponse = Types.TotalsResponse;
   export type TotalRow = Types.TotalRow;

@@ -88,50 +88,6 @@ export type QualityState = "AVAILABLE" | "EXPIRED" | "NONE" | (string & {});
 export type QualityLegSide = "CALLER" | "CALLEE" | (string & {});
 
 /**
- * The period and the resource of resource_type, in a standard list query. Its sort and limit are accepted, and change nothing; the totals are neither sorted nor paged.
- */
-export interface TotalsListQuery {
-  /**
-   * The filters.
-   */
-  filter: {
-    /**
-     * Each filter once.
-     * - start_timestamp_milli >=: the period's start, in Unix milliseconds. Required.
-     * - start_timestamp_milli <: the period's end, in Unix milliseconds, at most 366 days after its start. Required.
-     * - resource_id =: the id of the resource of resource_type. Only with resource_type. An empty value is the same as no resource_id filter.
-     */
-    operation_list: TotalsOperation[];
-  };
-  /**
-   * The order, as in the call list. It changes nothing.
-   */
-  sort?: {
-    /**
-     * Empty, or start_timestamp_milli.
-     */
-    field_name?: TotalsSortFieldName;
-    /**
-     * Any value.
-     */
-    is_ascending?: boolean;
-  };
-  /**
-   * The page, as in the call list. Optional; it changes nothing.
-   */
-  limit?: {
-    /**
-     * From 1 to 100.
-     */
-    nb_per_page: number;
-    /**
-     * 1 or more.
-     */
-    page: number;
-  };
-}
-
-/**
  * One filter.
  */
 export interface TotalsOperation {
