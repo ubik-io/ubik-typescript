@@ -496,8 +496,8 @@ await phoneNumbers.remove(id); // can't be undone
 ```
 
 `list` gives the phone numbers by `phone_number_e164` unless `sort` says otherwise, up to 100 per
-page; numbers pending activation are listed too. Answers are always complete: the extensions, phone
-numbers and virtual receptionists calls go to come filled in. An emergency address sent with `update`
+page; numbers pending activation are listed too. Answers are always complete: each phone number's
+destination, where its calls go, comes filled in. An emergency address sent with `update`
 is checked with the emergency service provider first; when the provider can't be asked, it is a
 `UBIKError` with `statusCode` 503 and nothing changes. Removing the organization's last phone number
 that is active or pending activation is a `UBIKError` with `statusCode` 409; a phone number that
