@@ -17,8 +17,9 @@
 import { ConnectionError, UBIKError } from "../errors.js";
 import { normalizeText } from "../internal/normalize-text.js";
 import { segment } from "../internal/segment.js";
-import { askWhy, type SubscribeRoute, subscribe } from "../internal/subscription.js";
+import { askWhy, classify, type SubscribeRoute, subscribe } from "../internal/subscription.js";
 import type { Transport } from "../internal/transport.js";
+import { isTokenError } from "../internal/transport.js";
 import { FileStatusError } from "../storage/file-status-error.js";
 import {
   addFile,
@@ -345,12 +346,19 @@ async function waitForStatus<T>(
   options: WaitOptions<T>,
 ): Promise<{ result: Promise<FinalStatus>; close(): void }> {
   const { transport, route, signal } = options;
+  // The route's own 410 or 500 say the status; any other refusal, or a
+  // token's 5xx, is the error.
+  const saysStatus = (refusal: UBIKError): boolean =>
+    (refusal.statusCode === 410 || refusal.statusCode === 500) && !isTokenError(refusal);
   const refused = async (refusal: UBIKError): Promise<FinalStatus> => {
-    if (refusal.statusCode !== 410 && refusal.statusCode !== 500) {
+    if (!saysStatus(refusal)) {
       throw refusal;
     }
     return options.onRefused(refusal);
   };
+  // Aborted when the wait ends: a check still running stops.
+  const ended = new AbortController();
+  const checkSignal = AbortSignal.any([signal, ended.signal]);
 
   let resolveResult!: (value: FinalStatus) => void;
   let rejectResult!: (error: unknown) => void;
@@ -370,6 +378,7 @@ async function waitForStatus<T>(
     }
     done = true;
     signal.removeEventListener("abort", onAbort);
+    ended.abort();
     subscription?.close();
     outcome().then(resolveResult, rejectResult);
   };
@@ -378,10 +387,12 @@ async function waitForStatus<T>(
   // after the upgrade), so a status published between the 101 and
   // Subscribe() is in neither this answer nor the socket. The window is that
   // one step on the server; the job timeout bounds it.
+  // Only a refusal for good ends the wait; one worth trying again (no
+  // answer, a 401, a busy service) leaves it to the subscription.
   const askAgain = async (): Promise<void> => {
     try {
-      const refusal = await askWhy(transport, route, signal);
-      if (refusal !== undefined && !done) {
+      const refusal = await askWhy(transport, route, checkSignal);
+      if (refusal !== undefined && classify(refusal) === "stop") {
         finish(() => refused(refusal));
       }
     } catch (error) {
@@ -403,7 +414,9 @@ async function waitForStatus<T>(
       signal,
     });
   } catch (error) {
-    if (error instanceof UBIKError && !signal.aborted) {
+    // Refused with 410 or 500: the status is known. Any other refusal ends
+    // the upload here, before the content is sent.
+    if (error instanceof UBIKError && !signal.aborted && saysStatus(error)) {
       const refusal = refused(error);
       refusal.catch(() => {});
       return { result: refusal, close() {} };

@@ -490,3 +490,43 @@ test("a failed opening is tried again on the backoff curve, not at once", async 
     assert.ok(gap >= bases[i - 1] / 2 - 20, `attempt ${i + 1} came after ${gap} ms`);
   }
 });
+
+for (const [name, options, check] of [
+  ["404", { storageOpen: [404], storageAsk: [404] }, (e) => e instanceof NotFoundError],
+  ["401, twice", { storageOpen: [401], storageAsk: [401] }, (e) => e.statusCode === 401],
+  ["403", { storageOpen: [403], storageAsk: [403] }, (e) => e.statusCode === 403],
+  [
+    "a failure 3 times while the route would open",
+    { storageOpen: [502], storageAsk: [400] },
+    (e) => e instanceof ConnectionError,
+  ],
+]) {
+  test(`the file's first opening refused (${name}): upload() rejects before sending the content`, async (t) => {
+    reconnectWith(t);
+    const { ubik, server } = await fakeUBIK(options);
+    t.after(() => server.close());
+    await assert.rejects(ubik.audio().upload(CONTENT, { filename: "x.mp3" }), check);
+    assert.ok(!steps(server).includes("POST /api/v1/storage/upload"), "the content was sent");
+  });
+}
+
+test("the check once open is cancelled when the wait ends: no request outlives upload()", async (t) => {
+  let aborted = false;
+  const { ubik, server } = await fakeUBIK({
+    hold: {
+      [`GET ${STORAGE_SUBSCRIBE}`]: (request) =>
+        new Promise((resolve) => {
+          const timer = setTimeout(resolve, 3_000);
+          request.socket.on("close", () => {
+            aborted = true;
+            clearTimeout(timer);
+            resolve();
+          });
+        }),
+    },
+  });
+  t.after(() => server.close());
+  assert.deepEqual(await ubik.audio().upload(CONTENT, { filename: "x.mp3" }), CONVERTED);
+  await sleep(100);
+  assert.ok(aborted, "the file's check was still running");
+});

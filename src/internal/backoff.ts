@@ -55,6 +55,11 @@ export class ExponentialBackoff {
     this.#currentBaseMs = 0;
   }
 
+  /** The next attempt waits the most (a 429: the server asks for less load). */
+  resetToMax(): void {
+    this.#currentBaseMs = this.#settings.maxDelayMs;
+  }
+
   /**
    * How long to wait before the next attempt, and moves the curve on. The
    * time since the last attempt counts toward the delay.

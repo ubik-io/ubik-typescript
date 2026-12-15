@@ -116,7 +116,7 @@ export async function fakeUBIK(options = {}) {
   const server = await startServer({
     onRequest: async (request) => {
       const path = request.url.split("?")[0];
-      await o.hold[`${request.method} ${path}`]?.();
+      await o.hold[`${request.method} ${path}`]?.(request);
       if (request.method === "POST" && path === "/api/v1/storage/file") {
         return json(201, fileDescriptor(FILE_ID, "WAITING_FOR_UPLOAD"));
       }

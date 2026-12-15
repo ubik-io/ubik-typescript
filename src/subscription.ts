@@ -19,28 +19,38 @@ import type { UBIKError } from "./errors.js";
 /**
  * A subscribe route being followed (ubik.storage().subscribe(),
  * ubik.audio().subscribe()). It reconnects on its own after a close, an
- * error or 60 seconds of silence, until close() or its signal.
+ * error or 60 seconds of silence, until close() or its signal; a route that
+ * announces its close (RECONNECT_SOON) gets its next socket before the old
+ * one closes.
  */
 export interface Subscription {
   /** Stops following: closes the websocket and any reconnection. */
   close(): void;
 }
 
-/** What the subscribe calls take. */
+/**
+ * What the subscribe calls take. A callback that throws, or returns a
+ * promise that rejects, is ignored: the subscription goes on, and nothing is
+ * logged. Catch your own errors.
+ */
 export interface SubscribeOptions<T> {
-  /** Each update the route sends, decoded, as it comes. */
-  onUpdate: (update: T) => void;
+  /**
+   * Each update the route sends, decoded, as it comes. Around a reconnection
+   * the same update can come twice: handle it so that twice does no harm.
+   */
+  onUpdate: (update: T) => void | Promise<void>;
   /**
    * After each reconnection. The route keeps no cursor: updates sent while
    * the socket was down are lost, so read the current state again (get()).
    */
-  onReconnect?: () => void;
+  onReconnect?: () => void | Promise<void>;
   /**
    * When a reconnection is refused for good (the file is gone: NotFoundError;
-   * already DONE: 410; already failed: 500; or any other refusal that trying
-   * again can't fix). The subscription is closed by then.
+   * already DONE: 410; already failed: 500; a token refused twice: 401; or
+   * any other refusal that trying again can't fix). The subscription is
+   * closed by then. Without onError, it stops silently.
    */
-  onError?: (error: UBIKError) => void;
+  onError?: (error: UBIKError) => void | Promise<void>;
   /** Closes the subscription when it aborts. */
   signal?: AbortSignal;
 }

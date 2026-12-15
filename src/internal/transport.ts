@@ -221,23 +221,42 @@ export class Transport {
   }
 }
 
+/** The errors getToken threw: the token's, not the API call's. */
+const tokenErrors = new WeakSet<UBIKError>();
+
+/**
+ * True when the error is about getting the access token (the AuthClient or
+ * the token endpoint), not the API call's own answer.
+ */
+export function isTokenError(error: unknown): boolean {
+  return error instanceof UBIKError && tokenErrors.has(error);
+}
+
 /** The AuthClient's token, or the UBIKError saying why there is none. */
 async function getToken(authClient: AuthClient, scopes: string[], sentId: string): Promise<string> {
   let token: unknown;
   try {
     token = await authClient.getAccessToken(scopes);
   } catch (error) {
-    if (error instanceof UBIKError) {
-      throw error;
-    }
-    throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, sentId, {
-      cause: error,
-    });
+    throw tokenError(
+      error instanceof UBIKError
+        ? error
+        : new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, sentId, {
+            cause: error,
+          }),
+    );
   }
   if (typeof token !== "string" || token === "") {
-    throw new UBIKError("Getting an access token failed: the AuthClient gave no token", 0, sentId);
+    throw tokenError(
+      new UBIKError("Getting an access token failed: the AuthClient gave no token", 0, sentId),
+    );
   }
   return token;
+}
+
+function tokenError(error: UBIKError): UBIKError {
+  tokenErrors.add(error);
+  return error;
 }
 
 async function read(
