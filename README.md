@@ -708,19 +708,17 @@ for (const member of view.member_list) {
 }
 
 // Your favorite view is always there, empty until you save members in it. Only its members change.
+// member_list replaces them all: read the view just before, and send each member once.
 const favorites = await views.get("favorite");
-await views.update(favorites.id, {
-  member_list: {
-    value: [
-      ...favorites.member_list.map(({ org_id, resource_type, resource_id }) => ({
-        org_id,
-        resource_type,
-        resource_id,
-      })),
-      { org_id: "your-org-id", resource_type: "EXTENSION", resource_id: extensionId },
-    ],
-  },
-});
+if (!favorites.member_list.some((member) => member.resource_id === extensionId)) {
+  const members = favorites.member_list.map(({ org_id, resource_type, resource_id }) => ({
+    org_id,
+    resource_type,
+    resource_id,
+  }));
+  members.push({ org_id: "your-org-id", resource_type: "EXTENSION", resource_id: extensionId });
+  await views.update("favorite", { member_list: { value: members } });
+}
 
 // Notices for your personal contacts and views (resource_type PERSONAL_CONTACT or CONTACT_VIEW,
 // org_id empty): read the item again with personalContacts().get() or contactViews().get().
@@ -731,13 +729,15 @@ subscription.close();
 You have one favorite view, whose id is `favorite`: it can't be added, renamed or removed, and no
 other view can be a favorite (HTTP 400). Its `description` is empty, so your app shows its own name
 for it, and its `creation_timestamp_milli` is 0, so it comes first in a list with the default order.
+Its first save sends an `UPDATE` notice, like every later one.
 
-A view has at most 100 members. You see, and may save, your personal contacts and the members of
-the organizations your token is a member of (`login:{org_id}:rw`). Members of organizations your
-token can't see are kept in the view, after the ones you see, and count toward the 100, but are not
-in `member_list`. A new `member_list` replaces the members you see; a stored member sent again that
-no longer exists is dropped. A member that no longer exists has `extension` and `contact` both null,
-and leaves the view soon. An update that changes nothing returns the item and sends no notice.
+A view has at most 100 members, each once. You see, and may save, your personal contacts and the
+members of the organizations your token is a member of (`login:{org_id}:rw`). Members of
+organizations your token can't see are kept in the view, after the ones you see, and count toward
+the 100, but are not in `member_list`. A new `member_list` replaces the members you see; a stored
+member sent again that no longer exists is dropped. A member that no longer exists has `extension`
+and `contact` both null, and leaves the view soon. An update that changes nothing returns the item
+and sends no notice.
 
 ## Faxes
 

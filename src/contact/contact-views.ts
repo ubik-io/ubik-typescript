@@ -117,11 +117,13 @@ export class ContactViews {
 
   /**
    * Changes some of a view's fields: a field left out stays as it is. A new
-   * member_list replaces the members you see; the members of organizations
-   * your token can't see are kept, after them (not in member_list). A new
-   * member must exist; a stored member sent again that no longer exists is
-   * dropped. An update that changes nothing returns the view and sends no
-   * notice. In your favorite view (id "favorite"), only member_list changes.
+   * member_list replaces the members you see, each sent once: read the view
+   * just before, so a change made on another device isn't lost; the members of
+   * organizations your token can't see are kept, after them (not in
+   * member_list). A new member must exist; a stored member sent again that no
+   * longer exists is dropped. An update that changes nothing returns the view
+   * and sends no notice. In your favorite view (id "favorite"), only
+   * member_list changes.
    *
    * @returns the view, as updated
    * @throws UBIKError 400 when a member is refused, favorite isn't the value

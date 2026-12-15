@@ -532,6 +532,7 @@ test("the sockets' messages are the shape the SDK reads: DATA holds a ChangeNoti
 });
 
 test("the favorite view before its first save matches ContactView", () => {
+  // A shape guard: the file's ContactView must keep accepting this answer, of
   // ringo-contact newFavoriteView (contact/favorite-view.go): reserved id, no
   // description, no creation time, no member.
   validate("contacts", "ContactView", {
