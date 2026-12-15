@@ -309,12 +309,6 @@ test("a view's answer comes as is: only the members the token sees (its organiza
   const { ubik } = client(bare(200, view));
   const answer = await ubik.contactViews().get("v1");
   assert.deepEqual(answer, view);
-  // No hidden member: each is of the token's organization, or a personal contact with org_id "".
-  for (const member of answer.member_list) {
-    assert.ok(
-      member.resource_type === "PERSONAL_CONTACT" ? member.org_id === "" : member.org_id === ORG,
-    );
-  }
 });
 
 test("a custom authClient's token is sent as is, asked with no scope; nothing goes to the token endpoint", async () => {

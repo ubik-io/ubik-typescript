@@ -1,8 +1,8 @@
 // The request goldens of the contacts modules: test/requests/contacts/ holds
 // one JSON file per request body shape the SDK can send
 // (test/contact-request-shapes.mjs), as the SDK sends it: { method, path,
-// body }. ringo-contact's handler tests feed them through the service's real
-// entry path. This test fails when a body the SDK sends stops matching its
+// body }. ringo-contact's handler test will feed these through its real
+// entry path (requested 2026-12-15). This test fails when a body the SDK sends stops matching its
 // golden, when a golden is missing, or when one no shape sends. After an
 // intended change: UPDATE_GOLDENS=1 npm test, then
 // npx --no-install biome format --write test/requests (the files are compared
@@ -20,7 +20,7 @@ const DIR = new URL("requests/contacts/", import.meta.url);
 const UPDATE = process.env.UPDATE_GOLDENS === "1";
 
 const ajv = new Ajv({ strict: false, validateFormats: false, allErrors: true });
-for (const file of ["contacts", "ringo-contact"]) {
+for (const file of ["contacts"]) {
   ajv.addSchema(
     parse(readFileSync(new URL(`openapi/${file}.yaml`, import.meta.url), "utf8")),
     file,

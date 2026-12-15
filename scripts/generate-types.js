@@ -170,14 +170,7 @@ const MODULES = [
     },
   },
   {
-    // ringo-contact's own file (client/openapi.yaml at ceacc56, byte for
-    // byte as ubik-www vendors it), until the developer site's contacts.yaml
-    // has every route: the site publishes the organization contact routes
-    // only so far; the personal contacts, the contact views and their socket
-    // come next. test/contact-contract.test.mjs checks that each schema of
-    // contacts.yaml is this file's. Then: point this entry at contacts.yaml
-    // and remove ringo-contact.yaml.
-    openapi: "test/openapi/ringo-contact.yaml",
+    openapi: "test/openapi/contacts.yaml",
     types: "src/contact/types.ts",
     namespace: { file: "src/contact/contacts.ts", name: "Contacts" },
     // The requests that carry org_id or wrap update and list_query are
@@ -198,7 +191,6 @@ const MODULES = [
       "Values",
       "Limit",
       "SocketMessage",
-      "ReconnectSoon",
     ],
     enums: {
       // The organization and personal contact lists take the same fields.

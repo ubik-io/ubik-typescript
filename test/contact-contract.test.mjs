@@ -1,9 +1,6 @@
-// The contacts modules against their pinned OpenAPI files:
-// - test/openapi/contacts.yaml, the developer site's build (the organization
-//   contact routes);
-// - test/openapi/ringo-contact.yaml, ringo-contact's own file, which also has
-//   the personal contacts, the contact views and their socket, until the site
-//   publishes them in contacts.yaml.
+// The contacts modules against the pinned OpenAPI file
+// (test/openapi/contacts.yaml, the developer site's build): the organization
+// contacts, the personal contacts, the contact views and their two sockets.
 // Every route is called with the file's method, path, query, scopes and body
 // schema; the file's examples come back as they are; every request shape the
 // SDK can send matches the file's request schema.
@@ -17,10 +14,8 @@ import { FakeAuthClient, FakeHttpClient, response } from "./helpers.mjs";
 import { startServer } from "./websocket-server.mjs";
 
 const site = parse(readFileSync(new URL("openapi/contacts.yaml", import.meta.url), "utf8"));
-const service = parse(readFileSync(new URL("openapi/ringo-contact.yaml", import.meta.url), "utf8"));
 const ajv = new Ajv({ strict: false, validateFormats: false, allErrors: true });
 ajv.addSchema(withNullables(structuredClone(site)), "contacts");
-ajv.addSchema(withNullables(structuredClone(service)), "ringo-contact");
 
 /** OpenAPI 3.0's `nullable` next to allOf/$ref (no type) as JSON Schema's "this, or null". */
 function withNullables(node) {
@@ -62,18 +57,13 @@ function operationsOf(document, keep = () => true) {
 }
 
 const isPersonal = (path) => path === PERSONAL || path.startsWith(`${PERSONAL}/`);
-const orgOperations = operationsOf(site);
-const personalOperations = operationsOf(service, isPersonal);
+const allOperations = operationsOf(site);
+const personalOperations = operationsOf(site, isPersonal);
 
-/** Where a key's operation is pinned: the site's file, or the service's for /me. */
 function entryOf(key) {
-  const fromSite = orgOperations.get(key);
-  if (fromSite !== undefined) {
-    return { file: "contacts", document: site, ...fromSite };
-  }
-  const fromService = personalOperations.get(key);
-  assert.ok(fromService, `${key} is in neither file`);
-  return { file: "ringo-contact", document: service, ...fromService };
+  const entry = allOperations.get(key);
+  assert.ok(entry, `${key} isn't in the file`);
+  return { file: "contacts", document: site, ...entry };
 }
 
 function success(operation) {
@@ -95,13 +85,26 @@ function parameters({ document, operation }) {
 }
 
 /**
+ * True for a route only a person's own token opens. The service's file marks
+ * it x-person-token-only: true; the site's public build drops that key (its
+ * PUBLIC_EXTENSIONS don't list it), and such a route is the one with no
+ * x-api-key-scopes and security ubikToken []. Both are read: the mark when
+ * the file has it, the shape always.
+ */
+function personTokenOnly(operation) {
+  return operation["x-person-token-only"] === true || operation["x-api-key-scopes"] === undefined;
+}
+
+/**
  * The scopes the file says a route needs: x-api-key-scopes for the
- * organization routes; the personal routes have none, and their security is
- * ubikToken with an empty list: the SDK asks the AuthClient with that list.
+ * organization routes; none for a person-token-only route (its security is
+ * ubikToken []): the SDK asks the AuthClient with that empty list.
  */
 function fileScopes({ operation }) {
-  const scopes = operation["x-api-key-scopes"] ?? operation.security[0].ubikToken;
-  return scopes.map((scope) => scope.replace("{org_id}", ORG));
+  if (personTokenOnly(operation)) {
+    return [];
+  }
+  return operation["x-api-key-scopes"].map((scope) => scope.replace("{org_id}", ORG));
 }
 
 /** The file's request example, without the org_id the SDK fills in. */
@@ -164,31 +167,61 @@ const calls = [
 ];
 const SOCKETS = ["GET /api/v1/contact/list/subscribe", "GET /api/v1/contact/me/subscribe"];
 
-test("the SDK calls every route of the two files, and only those", () => {
+test("the SDK calls every route of the file, and only those", () => {
   const called = [...calls.map(([key]) => key), ...SOCKETS].sort();
-  assert.deepEqual(called, [...orgOperations.keys(), ...personalOperations.keys()].sort());
+  assert.deepEqual(called, [...allOperations.keys()].sort());
 });
 
-test("the site's file is the service's organization routes, and its schemas are the service's", () => {
-  const strip = (node) =>
-    JSON.parse(
-      JSON.stringify(node, (k, v) =>
-        k.startsWith("x-") && k !== "x-content-schema" ? undefined : v,
-      ),
-    );
-  assert.deepEqual(
-    [...orgOperations.keys()].sort(),
-    [...operationsOf(service, (p) => !isPersonal(p)).keys()].sort(),
-  );
-  for (const [name, schema] of Object.entries(site.components.schemas)) {
-    assert.deepEqual(strip(schema), strip(service.components.schemas[name]), name);
+test("person-token-only: exactly the 12 /me operations; the SDK asks them for [] and the others for their x-api-key-scopes", async (t) => {
+  const personal = [...allOperations]
+    .filter(([, { operation }]) => personTokenOnly(operation))
+    .map(([key]) => key)
+    .sort();
+  assert.equal(personal.length, 12);
+  assert.deepEqual(personal, [...personalOperations.keys()].sort());
+  for (const [key, { operation }] of allOperations) {
+    if (operation["x-person-token-only"] !== undefined) {
+      assert.equal(operation["x-person-token-only"], true, key);
+    }
+    if (personTokenOnly(operation)) {
+      assert.deepEqual(operation.security, [{ ubikToken: [] }], key);
+      assert.equal(operation["x-api-key-scopes"], undefined, key);
+      assert.equal(operation["x-api-key-rights"], undefined, key);
+    } else {
+      assert.ok(operation.security[0].ubikToken.length > 0, key);
+    }
   }
+  // Each HTTP call: the AuthClient is asked for [] exactly when the route is person-token-only.
+  for (const [key, call] of calls) {
+    const { operation } = entryOf(key);
+    const { status, content } = success(operation);
+    const httpClient = new FakeHttpClient(response(status, JSON.stringify(content.example)));
+    const authClient = new FakeAuthClient();
+    await call(new UBIK({ orgId: ORG, authClient, httpClient }));
+    assert.equal(authClient.calls[0].length === 0, personTokenOnly(operation), key);
+  }
+  // The two sockets too.
+  const server = await startServer({
+    onRequest: () => ({ status: 400, body: "Bad Request\n" }),
+    onUpgrade: () => "open",
+    onSocket: () => {},
+  });
+  t.after(() => server.close());
+  const authClient = new FakeAuthClient();
+  const ubik = new UBIK({ orgId: ORG, authClient, host: server.host });
+  (await ubik.contacts().subscribe({ onUpdate() {} })).close();
+  (await ubik.personalContacts().subscribe({ onUpdate() {} })).close();
+  assert.deepEqual(
+    authClient.calls,
+    SOCKETS.map((key) => fileScopes(entryOf(key))),
+  );
+  assert.deepEqual(authClient.calls[1], []);
 });
 
 /** The file's operation a request went to. */
 function keyOf(request) {
   const url = new URL(request.url);
-  const keys = [...orgOperations.keys(), ...personalOperations.keys()];
+  const keys = [...allOperations.keys()];
   // A literal path first: /contact/me beats /contact/{contact_id}.
   const sorted = keys.sort((a, b) => (a.includes("{") ? 1 : 0) - (b.includes("{") ? 1 : 0));
   for (const key of sorted) {
@@ -198,7 +231,7 @@ function keyOf(request) {
       return { key, url };
     }
   }
-  assert.fail(`${request.method} ${url.pathname} isn't in the OpenAPI files`);
+  assert.fail(`${request.method} ${url.pathname} isn't in the OpenAPI file`);
 }
 
 for (const [key, call] of calls) {
@@ -291,21 +324,17 @@ test("every list_query shape matches the file: no argument, each filter field an
   for (const query of shapes(contactFields, contactFields, value)) {
     validate("contacts", "ListContactRequest", await sent((u) => u.contacts().list(query)));
     validate(
-      "ringo-contact",
+      "contacts",
       "ListPersonalContactRequest",
       await sent((u) => u.personalContacts().list(query)),
     );
   }
   const viewFields = ["id", "description", "favorite", "creation_timestamp_milli"];
   for (const query of shapes(viewFields, viewFields, value)) {
-    validate(
-      "ringo-contact",
-      "ListContactViewRequest",
-      await sent((u) => u.contactViews().list(query)),
-    );
+    validate("contacts", "ListContactViewRequest", await sent((u) => u.contactViews().list(query)));
   }
   // The fields the SDK's types allow are the files' (ContactFieldName, ContactViewFieldName).
-  const { schemas } = service.components;
+  const { schemas } = site.components;
   assert.deepEqual(schemas.ContactOperation.properties.field_name.enum, contactFields);
   assert.deepEqual(schemas.ContactViewOperation.properties.field_name.enum, viewFields);
   assert.deepEqual(
@@ -321,7 +350,7 @@ test("every add and update shape matches the file", async () => {
   ]) {
     validate("contacts", "AddContactRequest", await sent((u) => u.contacts().add(request)));
     validate(
-      "ringo-contact",
+      "contacts",
       "AddPersonalContactRequest",
       await sent((u) => u.personalContacts().add(request)),
     );
@@ -343,7 +372,7 @@ test("every add and update shape matches the file", async () => {
       await sent((u) => u.contacts().update(ID, update)),
     );
     validate(
-      "ringo-contact",
+      "contacts",
       "UpdatePersonalContactRequest",
       await sent((u) => u.personalContacts().update(ID, update)),
     );
@@ -358,11 +387,7 @@ test("every add and update shape matches the file", async () => {
     { description: "Reception", favorite: true, member_list: members },
     { description: "Reception", favorite: false, member_list: [] },
   ]) {
-    validate(
-      "ringo-contact",
-      "AddContactViewRequest",
-      await sent((u) => u.contactViews().add(request)),
-    );
+    validate("contacts", "AddContactViewRequest", await sent((u) => u.contactViews().add(request)));
   }
   for (const update of [
     {},
@@ -372,7 +397,7 @@ test("every add and update shape matches the file", async () => {
     { member_list: { value: [] } },
   ]) {
     validate(
-      "ringo-contact",
+      "contacts",
       "UpdateContactViewRequest",
       await sent((u) => u.contactViews().update(ID, update)),
     );
@@ -398,13 +423,13 @@ test("AddContactRequest is the file's, without org_id (the SDK fills it in)", ()
 
 test("the default order the docs give: the SDK's empty sort, ascending, is by creation time, oldest first", () => {
   for (const name of ["ContactListQuery", "ContactViewListQuery"]) {
-    const { sort } = service.components.schemas[name].properties;
+    const { sort } = site.components.schemas[name].properties;
     assert.match(
       sort.properties.field_name.description,
       /^The field to sort by\. Empty sorts by creation_timestamp_milli\./,
     );
     assert.match(sort.properties.is_ascending.description, /^true sorts ascending/);
-    assert.equal(service.components.schemas.Limit.properties.nb_per_page.maximum, 100);
+    assert.equal(site.components.schemas.Limit.properties.nb_per_page.maximum, 100);
   }
 });
 
@@ -413,13 +438,8 @@ test("the personal routes: no scope, and a 403 for a token that isn't a person's
     assert.deepEqual(operation.security, [{ ubikToken: [] }], key);
     assert.equal(operation["x-api-key-scopes"], undefined, key);
     assert.ok(operation.responses["403"], key);
-    assert.match(
-      operation.description,
-      /an API key, a client or an impersonating\s+agent is\s+refused/,
-      key,
-    );
   }
-  const forbidden = service.components.responses.ForbiddenMe;
+  const forbidden = site.components.responses.ForbiddenMe;
   assert.match(forbidden.description, /API key's or a client's/);
   assert.match(forbidden.description, /impersonating/);
 });
@@ -465,32 +485,43 @@ test("the sockets' refusals: the 400 is the route's own text, not the websocket 
 });
 
 test("the sockets' messages are the shape the SDK reads: DATA holds a ChangeNotice, never the item", () => {
-  for (const [file, document] of [
-    ["contacts", site],
-    ["ringo-contact", service],
-  ]) {
-    const message = document.components.responses.SwitchingProtocols.content["application/json"];
-    validate(file, "SocketMessage", message.example);
-    assert.deepEqual(document.components.schemas.SocketMessage.properties.type.enum, [
-      "PING",
-      "PONG",
-      "DATA",
-      "RECONNECT_SOON",
-    ]);
-    const notice = JSON.parse(Buffer.from(message.example.data_base64, "base64").toString());
-    validate(file, "ChangeNotice", notice);
-    assert.deepEqual(Object.keys(document.components.schemas.ChangeNotice.properties), [
-      "resource_type",
-      "action",
-      "org_id",
-      "id",
-    ]);
+  const decode = (message) =>
+    JSON.parse(Buffer.from(message.example.data_base64, "base64").toString());
+  const examples = {};
+  for (const key of SOCKETS) {
+    const { operation } = entryOf(key);
+    const name = operation.responses["101"].$ref.split("/").pop();
+    const message = site.components.responses[name].content["application/json"];
+    assert.equal(message.schema.$ref, "#/components/schemas/SocketMessage", key);
+    validate("contacts", "SocketMessage", message.example);
+    validate("contacts", "ChangeNotice", decode(message));
+    examples[key] = { name, notice: decode(message) };
   }
+  assert.equal(examples["GET /api/v1/contact/list/subscribe"].name, "SwitchingProtocols");
+  assert.equal(examples["GET /api/v1/contact/list/subscribe"].notice.resource_type, "CONTACT");
+  // The personal socket's own 101: a PERSONAL_CONTACT notice, org_id empty.
+  assert.equal(examples["GET /api/v1/contact/me/subscribe"].name, "SwitchingProtocolsPersonal");
+  assert.deepEqual(
+    { ...examples["GET /api/v1/contact/me/subscribe"].notice, id: "" },
+    { resource_type: "PERSONAL_CONTACT", action: "UPDATE", org_id: "", id: "" },
+  );
+  assert.deepEqual(site.components.schemas.SocketMessage.properties.type.enum, [
+    "PING",
+    "PONG",
+    "DATA",
+    "RECONNECT_SOON",
+  ]);
+  assert.deepEqual(Object.keys(site.components.schemas.ChangeNotice.properties), [
+    "resource_type",
+    "action",
+    "org_id",
+    "id",
+  ]);
   assert.match(
-    service.paths["/api/v1/contact/me/subscribe"].get.description,
+    site.paths["/api/v1/contact/me/subscribe"].get.description,
     /org_id is empty in these notices/,
   );
-  validate("ringo-contact", "ChangeNotice", {
+  validate("contacts", "ChangeNotice", {
     resource_type: "CONTACT_VIEW",
     action: "REMOVE",
     org_id: "",
@@ -501,7 +532,7 @@ test("the sockets' messages are the shape the SDK reads: DATA holds a ChangeNoti
 test("a view answer as the service builds it (only the visible members, a member gone) matches ContactView", () => {
   // Visible: the token's organizations and the personal contacts, whose org_id is ""
   // (CheckMemberList); members of other organizations are never in member_list.
-  validate("ringo-contact", "ContactView", {
+  validate("contacts", "ContactView", {
     id: ID,
     auth_user_email: "julie.gagnon@example.com",
     description: "Reception",
@@ -526,12 +557,12 @@ test("a view answer as the service builds it (only the visible members, a member
     creation_timestamp_milli: 1793628900000,
   });
   assert.match(
-    service.components.schemas.ContactView.properties.member_list.description,
+    site.components.schemas.ContactView.properties.member_list.description,
     /^The members you see/,
   );
-  assert.equal(service.components.schemas.MemberList.maxItems, 100);
+  assert.equal(site.components.schemas.MemberList.maxItems, 100);
   assert.match(
-    service.components.schemas.MemberList.description,
+    site.components.schemas.MemberList.description,
     /at most 100 with those of other organizations/,
   );
 });

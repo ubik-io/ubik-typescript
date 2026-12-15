@@ -667,7 +667,8 @@ the signed-in person's token, which UBIK's apps (the softphone, UBIK's web apps)
 - Refused (`PermissionDeniedError`, HTTP 403): an API key or a client, which belongs to the
   organization, not to a person. An agent impersonating someone is refused too.
 
-These routes will be documented on the developer site.
+Reference: [List your personal contacts](https://ubik.io/en/developers/reference/list-personal-contacts)
+and [List your contact views](https://ubik.io/en/developers/reference/list-contact-views).
 
 How UBIK's apps give the token:
 
