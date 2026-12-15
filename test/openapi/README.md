@@ -12,6 +12,7 @@ this library sends, and every webhook it reads, against them.
 | billing-contacts.yaml      | UBIK API billing contacts      | <https://ubik.io/developers/openapi/billing-contacts.yaml>      |
 | billing-invoices.yaml      | UBIK API invoices              | <https://ubik.io/developers/openapi/billing-invoices.yaml>      |
 | billing-payments.yaml      | UBIK API payments              | <https://ubik.io/developers/openapi/billing-payments.yaml>      |
+| contacts.yaml              | UBIK API contacts              | <https://ubik.io/developers/openapi/contacts.yaml> (not live yet) |
 | call-history.yaml          | UBIK API call history          | <https://ubik.io/developers/openapi/call-history.yaml>          |
 | extensions.yaml            | UBIK API extensions            | <https://ubik.io/developers/openapi/extensions.yaml>            |
 | fax.yaml                   | UBIK API Fax                   | <https://ubik.io/developers/openapi/fax.yaml>                   |
@@ -27,3 +28,18 @@ changes, copy the new version here, run `npm run generate`, review the diff, the
 
 `files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
+
+`contacts.yaml` is the site's own build, not the live file yet: `client/scripts/check-developers.mjs
+--write` run in a scratch copy of ubik-www `contact-reference` aad4223 (built from ringo-contact
+ceacc56); the same build gives every other file here byte for byte. To replace with the live
+site's file once ubik-www publishes it, then add `contacts` to `.github/workflows/drift.yml` (the
+live URL still answers 404).
+
+`ringo-contact.yaml` is ringo-contact's own `client/openapi.yaml` at ceacc56, byte for byte as
+ubik-www vendors it (`client/openapi/ringo-contact.yaml` at aad4223). It has the routes the site
+doesn't publish yet: the personal contacts, the contact views and their socket
+(`/api/v1/contact/me`). The contact types are generated from it, and
+`test/contact-contract.test.mjs` checks that every schema of `contacts.yaml` is this file's. Once
+the site's `contacts.yaml` has those routes, point the contacts entry of
+`scripts/generate-types.js` and the contract test at `contacts.yaml`, and remove this file. It has
+no public URL: it isn't in the drift workflow, the contract tests cover it.

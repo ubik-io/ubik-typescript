@@ -1,0 +1,270 @@
+/*
+ * Copyright 2026 UBIK inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { normalizeText } from "../internal/normalize-text.js";
+import { listPages } from "../internal/pages.js";
+import { segment } from "../internal/segment.js";
+import { subscribe } from "../internal/subscription.js";
+import type { Transport } from "../internal/transport.js";
+import type { ListQuery, PagePromise } from "../list.js";
+import type { SubscribeOptions, Subscription } from "../subscription.js";
+import type * as Types from "./types.js";
+import type {
+  ChangeNotice,
+  Contact,
+  ContactFieldName,
+  ContactUpdate,
+  ContactViewFieldName,
+  ListContactResponse,
+  PhoneNumberList,
+} from "./types.js";
+
+/** What ubik.contacts().add() takes. */
+interface AddContactRequest {
+  /** The person's full name, 1 to 320 characters. */
+  fullname: string;
+  /** The person's company, at most 320 characters. Left out, empty. */
+  company_name?: string;
+  /** 1 to 10 numbers in E.164 format (+15145550123), each once. */
+  phone_number_list: PhoneNumberList;
+}
+
+/**
+ * What ubik.contacts().list() takes: the filters, the order and the page.
+ * Every part is optional: every contact, by creation time from the oldest,
+ * 100 per page (the most), page 1.
+ */
+type ListContactQuery = ListQuery<ContactFieldName>;
+
+/**
+ * What ubik.personalContacts().list() takes: the filters, the order and the
+ * page. Every part is optional: every personal contact, by creation time from
+ * the oldest, 100 per page (the most), page 1.
+ */
+type ListPersonalContactQuery = ListQuery<ContactFieldName>;
+
+/**
+ * What ubik.contactViews().list() takes: the filters, the order and the page.
+ * Every part is optional: every contact view, by creation time from the
+ * oldest, 100 per page (the most), page 1. A favorite filter takes "true" or
+ * "false".
+ */
+type ListContactViewQuery = ListQuery<ContactViewFieldName>;
+
+/** The scopes to read the organization's contacts, or follow them. */
+function contactReadScopes(orgId: string): string[] {
+  return [`login:${orgId}:rw`];
+}
+
+/** The scopes to add, update or remove an organization contact. */
+function contactWriteScopes(orgId: string): string[] {
+  return [`login:${orgId}:rw`, `contact:${orgId}:rw`];
+}
+
+/**
+ * The organization's contacts, which every member sees. Get it with
+ * ubik.contacts(). Reading and following need no right: every API key can.
+ * Adding, updating and removing need the right "Organization contacts: Read /
+ * Write". A person's own contacts are ubik.personalContacts().
+ */
+export class Contacts {
+  readonly #transport: Transport;
+
+  /** Internal: use ubik.contacts(). */
+  constructor(transport: Transport) {
+    this.#transport = transport;
+  }
+
+  /**
+   * Searches the contacts by name, company or phone number, as typed in a
+   * search box: the first matches, and how many match in all. To go through
+   * every contact, use list().
+   *
+   * @param q the text to search for; spaces at both ends and control
+   *   characters are ignored
+   */
+  async search(q: string): Promise<ListContactResponse> {
+    checkQ(q);
+    const transport = this.#transport;
+    return transport.request<ListContactResponse>({
+      method: "GET",
+      path: "/api/v1/contact/search",
+      query: { org_id: transport.orgId, q },
+      scopes: contactReadScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * The organization's contacts, by creation time from the oldest unless
+   * query.sort says otherwise. Returns the first page; `for await` walks
+   * every page.
+   */
+  list(query: ListContactQuery = {}): PagePromise<Contact> {
+    const transport = this.#transport;
+    return listPages<Contact>(async (list_query) => {
+      const answer = await transport.request<ListContactResponse>({
+        method: "POST",
+        path: "/api/v1/contact/list",
+        body: { org_id: transport.orgId, list_query },
+        scopes: contactReadScopes(transport.orgId),
+      });
+      return { data: answer.data, total: answer.total };
+    }, query);
+  }
+
+  /**
+   * One contact.
+   *
+   * @throws NotFoundError when the contact doesn't exist in the organization
+   */
+  async get(id: string): Promise<Contact> {
+    const transport = this.#transport;
+    return transport.request<Contact>({
+      method: "GET",
+      path: `/api/v1/contact/${segment(id, "id")}`,
+      query: { org_id: transport.orgId },
+      scopes: contactReadScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * Adds a contact every member of the organization sees.
+   *
+   * @returns the contact, as added
+   */
+  async add(request: AddContactRequest): Promise<Contact> {
+    const transport = this.#transport;
+    return transport.request<Contact>({
+      method: "POST",
+      path: "/api/v1/contact",
+      body: { ...request, org_id: transport.orgId },
+      scopes: contactWriteScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * Changes some of a contact's fields: a field left out stays as it is. A
+   * new phone_number_list replaces every number.
+   *
+   * @returns the contact, as updated
+   * @throws NotFoundError when the contact doesn't exist in the organization
+   */
+  async update(id: string, update: ContactUpdate): Promise<Contact> {
+    const transport = this.#transport;
+    return transport.request<Contact>({
+      method: "PATCH",
+      path: `/api/v1/contact/${segment(id, "id")}`,
+      body: { org_id: transport.orgId, update },
+      scopes: contactWriteScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * Removes a contact. It can't be undone. It leaves every contact view that
+   * held it.
+   *
+   * @throws NotFoundError when the contact doesn't exist in the organization
+   */
+  async remove(id: string): Promise<void> {
+    const transport = this.#transport;
+    await transport.request<null>({
+      method: "DELETE",
+      path: `/api/v1/contact/${segment(id, "id")}`,
+      query: { org_id: transport.orgId },
+      scopes: contactWriteScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * Follows the organization's contacts: onUpdate gets a notice each time
+   * one is added, changed or removed. A notice holds the contact's id, never
+   * the contact: read it again with get(), where a NotFoundError means it was
+   * removed. The subscription reconnects on its own (onReconnect: notices
+   * sent while it was down are lost, read what you show again) until you
+   * close it.
+   *
+   * @returns once the websocket is open
+   * @throws PermissionDeniedError when the token isn't a member of the
+   *   organization
+   */
+  async subscribe(options: SubscribeOptions<ChangeNotice>): Promise<Subscription> {
+    const transport = this.#transport;
+    return subscribe<ChangeNotice>(
+      transport,
+      {
+        path: "/api/v1/contact/list/subscribe",
+        query: { org_id: transport.orgId },
+        scopes: contactReadScopes(transport.orgId),
+      },
+      options,
+    );
+  }
+}
+
+/** Refuses an empty search text before any call, as the API would (400). */
+export function checkQ(q: string): void {
+  if (typeof q !== "string" || normalizeText(q) === "") {
+    throw new Error("q is required");
+  }
+}
+
+/**
+ * The contact types, as Contacts.<type>: what the methods of ubik.contacts(),
+ * ubik.personalContacts() and ubik.contactViews() take and give, as the API
+ * names them.
+ */
+export declare namespace Contacts {
+  export type {
+    AddContactRequest,
+    ListContactQuery,
+    ListContactViewQuery,
+    ListPersonalContactQuery,
+  };
+}
+
+// generate-types:namespace:start
+// Generated by scripts/generate-types.js from test/openapi/ringo-contact.yaml: its types,
+// as Contacts.<type>. Do not edit: run `npm run generate`.
+export declare namespace Contacts {
+  export type ContactFieldName = Types.ContactFieldName;
+  export type ContactViewFieldName = Types.ContactViewFieldName;
+  export type MemberResourceType = Types.MemberResourceType;
+  export type ChangeNoticeResourceType = Types.ChangeNoticeResourceType;
+  export type Action = Types.Action;
+  export type PhoneNumber = Types.PhoneNumber;
+  export type PhoneNumberList = Types.PhoneNumberList;
+  export type Contact = Types.Contact;
+  export type PersonalContact = Types.PersonalContact;
+  export type ListContactResponse = Types.ListContactResponse;
+  export type ListPersonalContactResponse = Types.ListPersonalContactResponse;
+  export type AddPersonalContactRequest = Types.AddPersonalContactRequest;
+  export type StringValue = Types.StringValue;
+  export type BoolValue = Types.BoolValue;
+  export type PhoneNumberListValue = Types.PhoneNumberListValue;
+  export type ContactUpdate = Types.ContactUpdate;
+  export type Member = Types.Member;
+  export type MemberList = Types.MemberList;
+  export type AddContactViewRequest = Types.AddContactViewRequest;
+  export type MemberListValue = Types.MemberListValue;
+  export type ContactViewUpdate = Types.ContactViewUpdate;
+  export type ContactView = Types.ContactView;
+  export type ViewMember = Types.ViewMember;
+  export type ViewMemberExtension = Types.ViewMemberExtension;
+  export type ViewMemberContact = Types.ViewMemberContact;
+  export type ListContactViewResponse = Types.ListContactViewResponse;
+  export type ChangeNotice = Types.ChangeNotice;
+}
+// generate-types:namespace:end

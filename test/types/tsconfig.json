@@ -20,6 +20,7 @@
     "user.ts",
     "fax.ts",
     "billing.ts",
-    "storage.ts"
+    "storage.ts",
+    "contact.ts"
   ]
 }

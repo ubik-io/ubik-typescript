@@ -1,0 +1,2624 @@
+# Vendored from ringo-contact client/openapi.yaml at commit ceacc56 (origin/main).
+# Do not edit: change the service's file, then run client/scripts/sync-openapi.sh.
+openapi: 3.0.3
+info:
+  title: UBIK API contacts
+  x-title-fr: Contacts de l'API UBIK
+  version: "1"
+  description: |
+    ringo-contact's routes, all public (/api/): your organization's
+    contacts, your own personal contacts, your contact views, and two
+    websockets that announce their changes. ringo-contact's handler tests
+    check every answer against this file.
+
+    The routes take the caller's token as "Authorization: Bearer <token>",
+    the two websockets too; a page of UBIK's site, which cannot set headers
+    on a websocket, sends it in access_token instead.
+
+    Known differences with the wire:
+    - ringo-contact sets no Content-Type on its answers, so net/http sniffs one:
+      "text/plain; charset=utf-8" on the JSON answers too. This file
+      declares application/json for them; callers ignore the header. Error
+      answers are plain text, sometimes empty, and an empty one has no
+      Content-Type: read it as an empty text/plain message.
+    - ringo-contact reads a request body as JSON whatever its Content-Type, and
+      callers send none: read a body with no Content-Type as
+      application/json.
+  x-description-fr: |
+    Les routes de ringo-contact, toutes publiques (/api/) : les contacts de
+    votre organisation, vos contacts personnels, vos vues de contacts, et
+    deux websockets qui annoncent leurs changements. Les tests de
+    ringo-contact vérifient chaque réponse avec ce fichier.
+
+    Les routes prennent le jeton de l'appelant dans « Authorization: Bearer
+    <jeton> », les deux websockets aussi ; une page du site d'UBIK, qui
+    ne peut pas mettre d'en-tête sur un websocket, l'envoie plutôt dans
+    access_token.
+
+    Différences connues avec ce qui est envoyé :
+    - ringo-contact ne fixe aucun Content-Type sur ses réponses, net/http en
+      devine un : « text/plain; charset=utf-8 », aussi pour les réponses
+      JSON. Ce fichier déclare application/json pour celles-ci ; les
+      clients ignorent l'en-tête. Les réponses d'erreur sont du texte brut,
+      parfois vide, et une réponse vide n'a pas de Content-Type : lisez-la
+      comme un message text/plain vide.
+    - ringo-contact lit le corps d'une requête comme du JSON quel que soit son
+      Content-Type, et les clients n'en envoient pas : lisez un corps sans
+      Content-Type comme du application/json.
+paths:
+  /api/v1/contact/search:
+    get:
+      operationId: SearchContact
+      security:
+        - ubikToken: ["login:{org_id}:rw"]
+      x-api-key-scopes: ["login:{org_id}:rw"]
+      x-api-key-rights:
+        - en: "None: every API key has this access"
+          fr: "Aucun\u00a0: toute clé d'API a cet accès"
+      summary: Search your organization's contacts
+      x-summary-fr: Chercher les contacts de l'organisation
+      description: |
+        Search your organization's contacts by name, company or phone number,
+        as typed in a search box. You get the first matches and how many match
+        in all. To page through every contact, use List your organization's
+        contacts.
+      x-description-fr: |
+        Cherchez les contacts de votre organisation par nom, entreprise ou
+        numéro de téléphone, comme dans une boîte de recherche. Vous recevez
+        les premiers résultats et le nombre total de résultats. Pour parcourir
+        tous les contacts page par page, utilisez Lister les contacts de
+        l'organisation.
+      parameters:
+        - $ref: "#/components/parameters/OrgIDQuery"
+        - $ref: "#/components/parameters/Q"
+      responses:
+        "200":
+          description: |
+            The first matching contacts, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Les premiers contacts correspondants, et le nombre total de résultats.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListContactResponse"
+              example:
+                {
+                  "data": [
+                    {
+                      "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "fullname": "Marie Tremblay",
+                      "company_name": "Plomberie Gagnon inc.",
+                      "phone_number_list": [
+                        {
+                          "phone_number_e164": "+15145550142",
+                          "description": "Cellulaire"
+                        },
+                        {
+                          "phone_number_e164": "+14505550187",
+                          "description": "Bureau"
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628900000
+                    }
+                  ],
+                  "total": 1
+                }
+        "400":
+          description: |
+            Request refused:
+            - org_id is empty.
+            - q is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - org_id est vide.
+            - q est vide.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "field q cannot be empty"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenLogin"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/list:
+    post:
+      operationId: ListContact
+      security:
+        - ubikToken: ["login:{org_id}:rw"]
+      x-api-key-scopes: ["login:{org_id}:rw"]
+      x-api-key-rights:
+        - en: "None: every API key has this access"
+          fr: "Aucun\u00a0: toute clé d'API a cet accès"
+      summary: List your organization's contacts
+      x-summary-fr: Lister les contacts de l'organisation
+      description: |
+        List your organization's contacts, one page at a time, with filters
+        and an order.
+      x-description-fr: |
+        Listez les contacts de votre organisation, une page à la fois, avec
+        des filtres et un ordre.
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListContactRequest"
+            example:
+              {
+                "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                "list_query": {
+                  "filter": {
+                    "operation_list": []
+                  },
+                  "sort": {
+                    "field_name": "fullname",
+                    "is_ascending": true
+                  },
+                  "limit": {
+                    "nb_per_page": 50,
+                    "page": 1
+                  }
+                }
+              }
+      responses:
+        "200":
+          description: |
+            The contacts of this page, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Les contacts de cette page, et le nombre total de résultats.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListContactResponse"
+              example:
+                {
+                  "data": [
+                    {
+                      "id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37",
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "fullname": "Luc Bergeron",
+                      "company_name": "Électricité Bergeron",
+                      "phone_number_list": [
+                        {
+                          "phone_number_e164": "+14185550163",
+                          "description": "Bureau"
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628840000
+                    },
+                    {
+                      "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "fullname": "Marie Tremblay",
+                      "company_name": "Plomberie Gagnon inc.",
+                      "phone_number_list": [
+                        {
+                          "phone_number_e164": "+15145550142",
+                          "description": "Cellulaire"
+                        },
+                        {
+                          "phone_number_e164": "+14505550187",
+                          "description": "Bureau"
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628900000
+                    }
+                  ],
+                  "total": 2
+                }
+        "400":
+          description: |
+            Request refused:
+            - org_id is empty.
+            - The body isn't JSON, or a field has the wrong type.
+            - list_query has a filter or a sort on a field not listed, an unknown operator, a filter without a value, a creation_timestamp_milli value that isn't a whole number, a page below 1, or nb_per_page outside 1 to 100.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - org_id est vide.
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - list_query a un filtre ou un tri sur un champ qui n'est pas dans la liste, un opérateur inconnu, un filtre sans valeur, une valeur de creation_timestamp_milli qui n'est pas un nombre entier, une page sous 1, ou un nb_per_page hors de 1 à 100.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "nb_per_page cannot be greater than 100"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenLogin"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact:
+    post:
+      operationId: AddContact
+      security:
+        - ubikToken: ["login:{org_id}:rw", "contact:{org_id}:rw"]
+      x-api-key-scopes: ["login:{org_id}:rw", "contact:{org_id}:rw"]
+      x-api-key-rights:
+        - en: "Organization contacts: Read / Write"
+          fr: "Contacts de l'organisation\u00a0: Lecture / écriture"
+      summary: Add an organization contact
+      x-summary-fr: Ajouter un contact de l'organisation
+      description: |
+        Add a contact every member of your organization sees.
+      x-description-fr: |
+        Ajoutez un contact que tous les membres de votre organisation voient.
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddContactRequest"
+            example:
+              {
+                "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                "fullname": "Nathalie Roy",
+                "company_name": "Toitures Roy et fils",
+                "phone_number_list": [
+                  {
+                    "phone_number_e164": "+15145550176",
+                    "description": "Cellulaire"
+                  }
+                ]
+              }
+      responses:
+        "201":
+          description: |
+            The contact added.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le contact ajouté.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+              example:
+                {
+                  "id": "c2a8e5f1-7b3d-4e9c-9a6f-4d1b8e2c7f93",
+                  "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                  "fullname": "Nathalie Roy",
+                  "company_name": "Toitures Roy et fils",
+                  "phone_number_list": [
+                    {
+                      "phone_number_e164": "+15145550176",
+                      "description": "Cellulaire"
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793629800000
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - fullname is empty, or longer than 320 characters.
+            - company_name is longer than 320 characters.
+            - phone_number_list has no number or more than 10, a number isn't in E.164 format (+15145550123), is there twice, or its description is longer than 320 characters.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - org_id est vide.
+            - fullname est vide, ou a plus de 320 caractères.
+            - company_name a plus de 320 caractères.
+            - phone_number_list n'a aucun numéro ou en a plus de 10, un numéro n'est pas au format E.164 (+15145550123), y est deux fois, ou sa description a plus de 320 caractères.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "field phone_number_list[0].phone_number_e164 '514-555-0176' is not a valid E.164 phone number"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenContactWrite"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/{contact_id}:
+    get:
+      operationId: GetContact
+      security:
+        - ubikToken: ["login:{org_id}:rw"]
+      x-api-key-scopes: ["login:{org_id}:rw"]
+      x-api-key-rights:
+        - en: "None: every API key has this access"
+          fr: "Aucun\u00a0: toute clé d'API a cet accès"
+      summary: Get an organization contact
+      x-summary-fr: Lire un contact de l'organisation
+      description: |
+        Get one of your organization's contacts.
+      x-description-fr: |
+        Lisez un des contacts de votre organisation.
+      parameters:
+        - $ref: "#/components/parameters/ContactID"
+        - $ref: "#/components/parameters/OrgIDQuery"
+      responses:
+        "200":
+          description: |
+            The contact.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le contact.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+              example:
+                {
+                  "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                  "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                  "fullname": "Marie Tremblay",
+                  "company_name": "Plomberie Gagnon inc.",
+                  "phone_number_list": [
+                    {
+                      "phone_number_e164": "+15145550142",
+                      "description": "Cellulaire"
+                    },
+                    {
+                      "phone_number_e164": "+14505550187",
+                      "description": "Bureau"
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793628900000
+                }
+        "400":
+          $ref: "#/components/responses/BadRequestOrgID"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenLogin"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    patch:
+      operationId: UpdateContact
+      security:
+        - ubikToken: ["login:{org_id}:rw", "contact:{org_id}:rw"]
+      x-api-key-scopes: ["login:{org_id}:rw", "contact:{org_id}:rw"]
+      x-api-key-rights:
+        - en: "Organization contacts: Read / Write"
+          fr: "Contacts de l'organisation\u00a0: Lecture / écriture"
+      summary: Update an organization contact
+      x-summary-fr: Modifier un contact de l'organisation
+      description: |
+        Change the fields named in update; the others stay as they are. A
+        change that changes nothing is answered without being saved.
+      x-description-fr: |
+        Modifiez les champs nommés dans update ; les autres restent tels
+        quels. Une modification qui ne change rien reçoit sa réponse sans être
+        enregistrée.
+      parameters:
+        - $ref: "#/components/parameters/ContactID"
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateContactRequest"
+            example:
+              {
+                "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                "update": {
+                  "phone_number_list": {
+                    "value": [
+                      {
+                        "phone_number_e164": "+15145550142",
+                        "description": "Cellulaire"
+                      },
+                      {
+                        "phone_number_e164": "+14505550187",
+                        "description": "Bureau"
+                      },
+                      {
+                        "phone_number_e164": "+14505550120",
+                        "description": "Domicile"
+                      }
+                    ]
+                  }
+                }
+              }
+      responses:
+        "200":
+          description: |
+            The contact, changed.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le contact, modifié.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+              example:
+                {
+                  "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                  "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                  "fullname": "Marie Tremblay",
+                  "company_name": "Plomberie Gagnon inc.",
+                  "phone_number_list": [
+                    {
+                      "phone_number_e164": "+15145550142",
+                      "description": "Cellulaire"
+                    },
+                    {
+                      "phone_number_e164": "+14505550187",
+                      "description": "Bureau"
+                    },
+                    {
+                      "phone_number_e164": "+14505550120",
+                      "description": "Domicile"
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793628900000
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - fullname is empty, or longer than 320 characters.
+            - company_name is longer than 320 characters.
+            - phone_number_list has no number or more than 10, a number isn't in E.164 format (+15145550123), is there twice, or its description is longer than 320 characters.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - org_id est vide.
+            - fullname est vide, ou a plus de 320 caractères.
+            - company_name a plus de 320 caractères.
+            - phone_number_list n'a aucun numéro ou en a plus de 10, un numéro n'est pas au format E.164 (+15145550123), y est deux fois, ou sa description a plus de 320 caractères.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "field fullname cannot be empty"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenContactWrite"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: RemoveContact
+      security:
+        - ubikToken: ["login:{org_id}:rw", "contact:{org_id}:rw"]
+      x-api-key-scopes: ["login:{org_id}:rw", "contact:{org_id}:rw"]
+      x-api-key-rights:
+        - en: "Organization contacts: Read / Write"
+          fr: "Contacts de l'organisation\u00a0: Lecture / écriture"
+      summary: Remove an organization contact
+      x-summary-fr: Supprimer un contact de l'organisation
+      description: |
+        Remove one of your organization's contacts. It leaves every contact
+        view that held it.
+      x-description-fr: |
+        Supprimez un des contacts de votre organisation. Il quitte toutes les
+        vues de contacts qui le contenaient.
+      parameters:
+        - $ref: "#/components/parameters/ContactID"
+        - $ref: "#/components/parameters/OrgIDQuery"
+      responses:
+        "200":
+          description: |
+            The contact is deleted.
+            Body: JSON null.
+          x-description-fr: |
+            Le contact est supprimé.
+            Corps : JSON null.
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+                maxProperties: 0
+              example: null
+        "400":
+          $ref: "#/components/responses/BadRequestOrgID"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenContactWrite"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/me/search:
+    get:
+      operationId: SearchPersonalContact
+      security:
+        - ubikToken: []
+      summary: Search your personal contacts
+      x-summary-fr: Chercher vos contacts personnels
+      description: |
+        Search your own contacts by name, company or phone number. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Cherchez vos propres contacts par nom, entreprise ou numéro de
+        téléphone. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      parameters:
+        - $ref: "#/components/parameters/Q"
+      responses:
+        "200":
+          description: |
+            The first matching contacts, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Les premiers contacts correspondants, et le nombre total de résultats.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPersonalContactResponse"
+              example:
+                {
+                  "data": [
+                    {
+                      "id": "6c1e8f3b-5a9d-4e2c-8b7f-3a6d9e2c1f54",
+                      "auth_user_email": "julie.gagnon@example.com",
+                      "fullname": "Sylvie Gagnon",
+                      "company_name": "",
+                      "phone_number_list": [
+                        {
+                          "phone_number_e164": "+14185550129",
+                          "description": "Cellulaire"
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628900000
+                    }
+                  ],
+                  "total": 1
+                }
+        "400":
+          description: |
+            Request refused:
+            - q is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - q est vide.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "field q cannot be empty"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/me/list:
+    post:
+      operationId: ListPersonalContact
+      security:
+        - ubikToken: []
+      summary: List your personal contacts
+      x-summary-fr: Lister vos contacts personnels
+      description: |
+        List your own contacts, one page at a time. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Listez vos propres contacts, une page à la fois. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListPersonalContactRequest"
+            example:
+              {
+                "list_query": {
+                  "filter": {
+                    "operation_list": []
+                  },
+                  "sort": {
+                    "field_name": "fullname",
+                    "is_ascending": true
+                  },
+                  "limit": {
+                    "nb_per_page": 50,
+                    "page": 1
+                  }
+                }
+              }
+      responses:
+        "200":
+          description: |
+            The contacts of this page, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Les contacts de cette page, et le nombre total de résultats.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPersonalContactResponse"
+              example:
+                {
+                  "data": [
+                    {
+                      "id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                      "auth_user_email": "julie.gagnon@example.com",
+                      "fullname": "Denis Côté",
+                      "company_name": "Garage Côté",
+                      "phone_number_list": [
+                        {
+                          "phone_number_e164": "+14505550131",
+                          "description": "Garage"
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628840000
+                    },
+                    {
+                      "id": "6c1e8f3b-5a9d-4e2c-8b7f-3a6d9e2c1f54",
+                      "auth_user_email": "julie.gagnon@example.com",
+                      "fullname": "Sylvie Gagnon",
+                      "company_name": "",
+                      "phone_number_list": [
+                        {
+                          "phone_number_e164": "+14185550129",
+                          "description": "Cellulaire"
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628900000
+                    }
+                  ],
+                  "total": 2
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - list_query has a filter or a sort on a field not listed, an unknown operator, a filter without a value, a creation_timestamp_milli value that isn't a whole number, a page below 1, or nb_per_page outside 1 to 100.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - list_query a un filtre ou un tri sur un champ qui n'est pas dans la liste, un opérateur inconnu, un filtre sans valeur, une valeur de creation_timestamp_milli qui n'est pas un nombre entier, une page sous 1, ou un nb_per_page hors de 1 à 100.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "sort field 'auth_user_email' is not allowed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/me:
+    post:
+      operationId: AddPersonalContact
+      security:
+        - ubikToken: []
+      summary: Add a personal contact
+      x-summary-fr: Ajouter un contact personnel
+      description: |
+        Add a contact only you see, in every organization you belong to. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Ajoutez un contact que vous seul voyez, dans toutes vos organisations. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddPersonalContactRequest"
+            example:
+              {
+                "fullname": "Isabelle Lavoie",
+                "company_name": "",
+                "phone_number_list": [
+                  {
+                    "phone_number_e164": "+14185550158",
+                    "description": "Cellulaire"
+                  }
+                ]
+              }
+      responses:
+        "201":
+          description: |
+            The contact added.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le contact ajouté.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalContact"
+              example:
+                {
+                  "id": "c2a8e5f1-7b3d-4e9c-9a6f-4d1b8e2c7f93",
+                  "auth_user_email": "julie.gagnon@example.com",
+                  "fullname": "Isabelle Lavoie",
+                  "company_name": "",
+                  "phone_number_list": [
+                    {
+                      "phone_number_e164": "+14185550158",
+                      "description": "Cellulaire"
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793629800000
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - fullname is empty, or longer than 320 characters.
+            - company_name is longer than 320 characters.
+            - phone_number_list has no number or more than 10, a number isn't in E.164 format (+15145550123), is there twice, or its description is longer than 320 characters.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - fullname est vide, ou a plus de 320 caractères.
+            - company_name a plus de 320 caractères.
+            - phone_number_list n'a aucun numéro ou en a plus de 10, un numéro n'est pas au format E.164 (+15145550123), y est deux fois, ou sa description a plus de 320 caractères.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "field phone_number_list needs at least 1 phone number"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/me/{contact_id}:
+    get:
+      operationId: GetPersonalContact
+      security:
+        - ubikToken: []
+      summary: Get a personal contact
+      x-summary-fr: Lire un contact personnel
+      description: |
+        Get one of your own contacts. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Lisez un de vos propres contacts. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      parameters:
+        - $ref: "#/components/parameters/ContactID"
+      responses:
+        "200":
+          description: |
+            The contact.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le contact.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalContact"
+              example:
+                {
+                  "id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                  "auth_user_email": "julie.gagnon@example.com",
+                  "fullname": "Denis Côté",
+                  "company_name": "Garage Côté",
+                  "phone_number_list": [
+                    {
+                      "phone_number_e164": "+14505550131",
+                      "description": "Garage"
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793628840000
+                }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    patch:
+      operationId: UpdatePersonalContact
+      security:
+        - ubikToken: []
+      summary: Update a personal contact
+      x-summary-fr: Modifier un contact personnel
+      description: |
+        Change the fields named in update; the others stay as they are. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Modifiez les champs nommés dans update ; les autres restent tels
+        quels. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      parameters:
+        - $ref: "#/components/parameters/ContactID"
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePersonalContactRequest"
+            example:
+              {
+                "update": {
+                  "company_name": {
+                    "value": "Garage Côté et fils"
+                  }
+                }
+              }
+      responses:
+        "200":
+          description: |
+            The contact, changed.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le contact, modifié.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalContact"
+              example:
+                {
+                  "id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                  "auth_user_email": "julie.gagnon@example.com",
+                  "fullname": "Denis Côté",
+                  "company_name": "Garage Côté et fils",
+                  "phone_number_list": [
+                    {
+                      "phone_number_e164": "+14505550131",
+                      "description": "Garage"
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793628840000
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - fullname is empty, or longer than 320 characters.
+            - company_name is longer than 320 characters.
+            - phone_number_list has no number or more than 10, a number isn't in E.164 format (+15145550123), is there twice, or its description is longer than 320 characters.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - fullname est vide, ou a plus de 320 caractères.
+            - company_name a plus de 320 caractères.
+            - phone_number_list n'a aucun numéro ou en a plus de 10, un numéro n'est pas au format E.164 (+15145550123), y est deux fois, ou sa description a plus de 320 caractères.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "phone number '+14505550131' is in phone_number_list twice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: RemovePersonalContact
+      security:
+        - ubikToken: []
+      summary: Remove a personal contact
+      x-summary-fr: Supprimer un contact personnel
+      description: |
+        Remove one of your own contacts. It leaves every contact view that
+        held it. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Supprimez un de vos propres contacts. Il quitte toutes les vues de
+        contacts qui le contenaient. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      parameters:
+        - $ref: "#/components/parameters/ContactID"
+      responses:
+        "200":
+          description: |
+            The contact is deleted.
+            Body: JSON null.
+          x-description-fr: |
+            Le contact est supprimé.
+            Corps : JSON null.
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+                maxProperties: 0
+              example: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/me/view/list:
+    post:
+      operationId: ListContactView
+      security:
+        - ubikToken: []
+      summary: List your contact views
+      x-summary-fr: Lister vos vues de contacts
+      description: |
+        List your contact views, one page at a time. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Listez vos vues de contacts, une page à la fois. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListContactViewRequest"
+            example:
+              {
+                "list_query": {
+                  "filter": {
+                    "operation_list": []
+                  },
+                  "sort": {
+                    "field_name": "favorite",
+                    "is_ascending": false
+                  },
+                  "limit": {
+                    "nb_per_page": 50,
+                    "page": 1
+                  }
+                }
+              }
+      responses:
+        "200":
+          description: |
+            The views of this page, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Les vues de cette page, et le nombre total de résultats.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListContactViewResponse"
+              example:
+                {
+                  "data": [
+                    {
+                      "id": "2f6a9d3c-7e1b-4c8f-b5a2-8d3f6c9e1b70",
+                      "auth_user_email": "julie.gagnon@example.com",
+                      "description": "Fournisseurs",
+                      "favorite": true,
+                      "member_list": [
+                        {
+                          "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                          "resource_type": "EXTENSION",
+                          "resource_id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94",
+                          "extension": {
+                            "id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94",
+                            "number": 200,
+                            "description": "Reception"
+                          },
+                          "contact": null
+                        },
+                        {
+                          "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                          "resource_type": "CONTACT",
+                          "resource_id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                          "extension": null,
+                          "contact": {
+                            "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                            "fullname": "Marie Tremblay",
+                            "company_name": "Plomberie Gagnon inc.",
+                            "phone_number_list": [
+                              {
+                                "phone_number_e164": "+15145550142",
+                                "description": "Cellulaire"
+                              },
+                              {
+                                "phone_number_e164": "+14505550187",
+                                "description": "Bureau"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                          "resource_type": "CONTACT",
+                          "resource_id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37",
+                          "extension": null,
+                          "contact": {
+                            "id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37",
+                            "fullname": "Luc Bergeron",
+                            "company_name": "Électricité Bergeron",
+                            "phone_number_list": [
+                              {
+                                "phone_number_e164": "+14185550163",
+                                "description": "Bureau"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "org_id": "",
+                          "resource_type": "PERSONAL_CONTACT",
+                          "resource_id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                          "extension": null,
+                          "contact": {
+                            "id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                            "fullname": "Denis Côté",
+                            "company_name": "Garage Côté",
+                            "phone_number_list": [
+                              {
+                                "phone_number_e164": "+14505550131",
+                                "description": "Garage"
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628900000
+                    },
+                    {
+                      "id": "9b4e1c7f-2d8a-4f5b-9c3e-6a1d8f4b2e95",
+                      "auth_user_email": "julie.gagnon@example.com",
+                      "description": "Famille",
+                      "favorite": false,
+                      "member_list": [
+                        {
+                          "org_id": "",
+                          "resource_type": "PERSONAL_CONTACT",
+                          "resource_id": "6c1e8f3b-5a9d-4e2c-8b7f-3a6d9e2c1f54",
+                          "extension": null,
+                          "contact": {
+                            "id": "6c1e8f3b-5a9d-4e2c-8b7f-3a6d9e2c1f54",
+                            "fullname": "Sylvie Gagnon",
+                            "company_name": "",
+                            "phone_number_list": [
+                              {
+                                "phone_number_e164": "+14185550129",
+                                "description": "Cellulaire"
+                              }
+                            ]
+                          }
+                        }
+                      ],
+                      "creation_timestamp_milli": 1793628840000
+                    }
+                  ],
+                  "total": 2
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - list_query has a filter or a sort on a field not listed, an unknown operator, a filter without a value, a creation_timestamp_milli value that isn't a whole number, a page below 1, or nb_per_page outside 1 to 100.
+            - A favorite filter has a value other than true or false.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - list_query a un filtre ou un tri sur un champ qui n'est pas dans la liste, un opérateur inconnu, un filtre sans valeur, une valeur de creation_timestamp_milli qui n'est pas un nombre entier, une page sous 1, ou un nb_per_page hors de 1 à 100.
+            - Un filtre sur favorite a une valeur autre que true ou false.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "field favorite can only have the values true or false. Invalid value: oui"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/me/view:
+    post:
+      operationId: AddContactView
+      security:
+        - ubikToken: []
+      summary: Add a contact view
+      x-summary-fr: Ajouter une vue de contacts
+      description: |
+        Add a view: an ordered list of extensions, organization contacts and
+        personal contacts. You see, and may save, your personal contacts and the members of every
+        organization you are a member of (login:{org_id}:rw in your token);
+        members of other organizations stay in the view, after the others. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Ajoutez une vue : une liste ordonnée de postes, de contacts de
+        l'organisation et de contacts personnels. Vous voyez, et pouvez enregistrer, vos contacts personnels et les
+        membres de chaque organisation dont vous êtes membre (login:{org_id}:rw
+        dans votre jeton) ; les membres des autres organisations restent dans
+        la vue, après les autres. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddContactViewRequest"
+            example:
+              {
+                "description": "Électriciens",
+                "favorite": false,
+                "member_list": [
+                  {
+                    "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                    "resource_type": "CONTACT",
+                    "resource_id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37"
+                  },
+                  {
+                    "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                    "resource_type": "EXTENSION",
+                    "resource_id": "8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70"
+                  }
+                ]
+              }
+      responses:
+        "201":
+          description: |
+            The view added, each member with its details.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            La vue ajoutée, chaque membre avec ses détails.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactView"
+              example:
+                {
+                  "id": "c2a8e5f1-7b3d-4e9c-9a6f-4d1b8e2c7f93",
+                  "auth_user_email": "julie.gagnon@example.com",
+                  "description": "Électriciens",
+                  "favorite": false,
+                  "member_list": [
+                    {
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "resource_type": "CONTACT",
+                      "resource_id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37",
+                      "extension": null,
+                      "contact": {
+                        "id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37",
+                        "fullname": "Luc Bergeron",
+                        "company_name": "Électricité Bergeron",
+                        "phone_number_list": [
+                          {
+                            "phone_number_e164": "+14185550163",
+                            "description": "Bureau"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "resource_type": "EXTENSION",
+                      "resource_id": "8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70",
+                      "extension": {
+                        "id": "8c4f1e2a-6d3b-4a7e-b9c5-2f8e1d6a3b70",
+                        "number": 201,
+                        "description": "Sales"
+                      },
+                      "contact": null
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793629800000
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - description is empty, or longer than 320 characters.
+            - member_list has more than 100 members (those of other organizations included), a member twice, an unknown resource_type, a PERSONAL_CONTACT with an org_id, or another member without one.
+            - A member is in an organization your token isn't a member of.
+            - A new member doesn't exist: an extension or contact of that organization, or one of your personal contacts.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - description est vide, ou a plus de 320 caractères.
+            - member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.
+            - Un membre est dans une organisation dont votre jeton n'est pas membre.
+            - Un nouveau membre n'existe pas : un poste ou un contact de cette organisation, ou un de vos contacts personnels.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "field description cannot be empty"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/me/view/{view_id}:
+    get:
+      operationId: GetContactView
+      security:
+        - ubikToken: []
+      summary: Get a contact view
+      x-summary-fr: Lire une vue de contacts
+      description: |
+        Get one of your views, each member with its details. You see, and may save, your personal contacts and the members of every
+        organization you are a member of (login:{org_id}:rw in your token);
+        members of other organizations stay in the view, after the others. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Lisez une de vos vues, chaque membre avec ses détails. Vous voyez, et pouvez enregistrer, vos contacts personnels et les
+        membres de chaque organisation dont vous êtes membre (login:{org_id}:rw
+        dans votre jeton) ; les membres des autres organisations restent dans
+        la vue, après les autres. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      parameters:
+        - $ref: "#/components/parameters/ViewID"
+      responses:
+        "200":
+          description: |
+            The view.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            La vue.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactView"
+              example:
+                {
+                  "id": "2f6a9d3c-7e1b-4c8f-b5a2-8d3f6c9e1b70",
+                  "auth_user_email": "julie.gagnon@example.com",
+                  "description": "Fournisseurs",
+                  "favorite": true,
+                  "member_list": [
+                    {
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "resource_type": "EXTENSION",
+                      "resource_id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94",
+                      "extension": {
+                        "id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94",
+                        "number": 200,
+                        "description": "Reception"
+                      },
+                      "contact": null
+                    },
+                    {
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "resource_type": "CONTACT",
+                      "resource_id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                      "extension": null,
+                      "contact": {
+                        "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                        "fullname": "Marie Tremblay",
+                        "company_name": "Plomberie Gagnon inc.",
+                        "phone_number_list": [
+                          {
+                            "phone_number_e164": "+15145550142",
+                            "description": "Cellulaire"
+                          },
+                          {
+                            "phone_number_e164": "+14505550187",
+                            "description": "Bureau"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "resource_type": "CONTACT",
+                      "resource_id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37",
+                      "extension": null,
+                      "contact": {
+                        "id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37",
+                        "fullname": "Luc Bergeron",
+                        "company_name": "Électricité Bergeron",
+                        "phone_number_list": [
+                          {
+                            "phone_number_e164": "+14185550163",
+                            "description": "Bureau"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "org_id": "",
+                      "resource_type": "PERSONAL_CONTACT",
+                      "resource_id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                      "extension": null,
+                      "contact": {
+                        "id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                        "fullname": "Denis Côté",
+                        "company_name": "Garage Côté",
+                        "phone_number_list": [
+                          {
+                            "phone_number_e164": "+14505550131",
+                            "description": "Garage"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793628900000
+                }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    patch:
+      operationId: UpdateContactView
+      security:
+        - ubikToken: []
+      summary: Update a contact view
+      x-summary-fr: Modifier une vue de contacts
+      description: |
+        Change the fields named in update; the others stay as they are. A new
+        member_list replaces the members you see; a member that no longer
+        exists is dropped. You see, and may save, your personal contacts and the members of every
+        organization you are a member of (login:{org_id}:rw in your token);
+        members of other organizations stay in the view, after the others. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Modifiez les champs nommés dans update ; les autres restent tels quels.
+        Une nouvelle member_list remplace les membres que vous voyez ; un
+        membre qui n'existe plus est retiré. Vous voyez, et pouvez enregistrer, vos contacts personnels et les
+        membres de chaque organisation dont vous êtes membre (login:{org_id}:rw
+        dans votre jeton) ; les membres des autres organisations restent dans
+        la vue, après les autres. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      parameters:
+        - $ref: "#/components/parameters/ViewID"
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateContactViewRequest"
+            example:
+              {
+                "update": {
+                  "member_list": {
+                    "value": [
+                      {
+                        "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                        "resource_type": "CONTACT",
+                        "resource_id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48"
+                      },
+                      {
+                        "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                        "resource_type": "EXTENSION",
+                        "resource_id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94"
+                      },
+                      {
+                        "org_id": "",
+                        "resource_type": "PERSONAL_CONTACT",
+                        "resource_id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13"
+                      }
+                    ]
+                  }
+                }
+              }
+      responses:
+        "200":
+          description: |
+            The view, changed.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            La vue, modifiée.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactView"
+              example:
+                {
+                  "id": "2f6a9d3c-7e1b-4c8f-b5a2-8d3f6c9e1b70",
+                  "auth_user_email": "julie.gagnon@example.com",
+                  "description": "Fournisseurs",
+                  "favorite": true,
+                  "member_list": [
+                    {
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "resource_type": "CONTACT",
+                      "resource_id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                      "extension": null,
+                      "contact": {
+                        "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+                        "fullname": "Marie Tremblay",
+                        "company_name": "Plomberie Gagnon inc.",
+                        "phone_number_list": [
+                          {
+                            "phone_number_e164": "+15145550142",
+                            "description": "Cellulaire"
+                          },
+                          {
+                            "phone_number_e164": "+14505550187",
+                            "description": "Bureau"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+                      "resource_type": "EXTENSION",
+                      "resource_id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94",
+                      "extension": {
+                        "id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94",
+                        "number": 200,
+                        "description": "Reception"
+                      },
+                      "contact": null
+                    },
+                    {
+                      "org_id": "",
+                      "resource_type": "PERSONAL_CONTACT",
+                      "resource_id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                      "extension": null,
+                      "contact": {
+                        "id": "d8b5a2f7-3e6c-4b9d-a1f8-7c4e2b9d6a13",
+                        "fullname": "Denis Côté",
+                        "company_name": "Garage Côté",
+                        "phone_number_list": [
+                          {
+                            "phone_number_e164": "+14505550131",
+                            "description": "Garage"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "creation_timestamp_milli": 1793628900000
+                }
+        "400":
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - description is empty, or longer than 320 characters.
+            - member_list has more than 100 members (those of other organizations included), a member twice, an unknown resource_type, a PERSONAL_CONTACT with an org_id, or another member without one.
+            - A member is in an organization your token isn't a member of.
+            - A new member doesn't exist: an extension or contact of that organization, or one of your personal contacts.
+            Body: plain text, naming the problem.
+          x-description-fr: |
+            Requête refusée :
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+            - description est vide, ou a plus de 320 caractères.
+            - member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.
+            - Un membre est dans une organisation dont votre jeton n'est pas membre.
+            - Un nouveau membre n'existe pas : un poste ou un contact de cette organisation, ou un de vos contacts personnels.
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "contact '0e9d8c7b-6a59-4483-9271-605f4e3d2c1b' does not exist"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: RemoveContactView
+      security:
+        - ubikToken: []
+      summary: Remove a contact view
+      x-summary-fr: Supprimer une vue de contacts
+      description: |
+        Remove one of your views. Only a person's own token: an API key, a client or an impersonating
+        agent is refused.
+      x-description-fr: |
+        Supprimez une de vos vues. Seulement le jeton d'une personne : une clé d'API, un client ou un
+        agent UBIK connecté à votre place est refusé.
+      parameters:
+        - $ref: "#/components/parameters/ViewID"
+      responses:
+        "200":
+          description: |
+            The view is deleted.
+            Body: JSON null.
+          x-description-fr: |
+            La vue est supprimée.
+            Corps : JSON null.
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+                maxProperties: 0
+              example: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenMe"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/contact/list/subscribe:
+    get:
+      operationId: SubscribeContactList
+      security:
+        - ubikToken: ["login:{org_id}:rw"]
+      x-api-key-scopes: ["login:{org_id}:rw"]
+      x-api-key-rights:
+        - en: "None: every API key has this access"
+          fr: "Aucun\u00a0: toute clé d'API a cet accès"
+      summary: Follow your organization's contacts
+      x-summary-fr: Suivre les contacts de l'organisation
+      description: |
+        Get a notice when one of your organization's contacts is added,
+        changed or deleted. A websocket: send your token in the Authorization
+        header; a page of UBIK's site, which cannot set headers on a
+        websocket, sends it in access_token instead.
+
+        Each DATA message says what changed and how, with its id (the 101
+        answer shows its fields): re-read it with its route, a 404 means it
+        was deleted. RECONNECT_SOON says the websocket closes in close_in_ms
+        milliseconds: open the next one now, then close this one. A websocket
+        lives 10 minutes at most; after a dropped connection, open a new one
+        and re-read what you show, since changes made in between are not sent
+        again.
+
+        Every 20 seconds the websocket sends a PING message. You may answer it
+        with a PONG message holding the same data_base64; the websocket stays
+        open whether you answer or not. PONG is the only message to send: a
+        message that isn't JSON, whose data_base64 isn't base64 or JSON, or
+        whose type isn't PONG closes the websocket.
+      x-description-fr: |
+        Recevez un avis quand un contact de votre organisation est ajouté,
+        modifié ou supprimé. Un websocket : envoyez votre jeton dans l'en-tête
+        Authorization ; une page du site d'UBIK, qui ne peut pas mettre
+        d'en-tête sur un websocket, l'envoie plutôt dans access_token.
+
+        Chaque message DATA dit ce qui a changé et comment, avec son id (la
+        réponse 101 montre ses champs) : relisez-le avec sa route, un 404 veut
+        dire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme
+        dans close_in_ms millisecondes : ouvrez le prochain maintenant, puis
+        fermez celui-ci. Un websocket vit 10 minutes au plus ; après une
+        connexion perdue, ouvrez-en un nouveau et relisez ce que vous affichez,
+        car les changements faits entre-temps ne sont pas renvoyés.
+
+        Toutes les 20 secondes, le websocket envoie un message PING. Vous
+        pouvez y répondre par un message PONG qui porte le même data_base64 ;
+        le websocket reste ouvert que vous répondiez ou non. Le PONG est le
+        seul message à envoyer : un message qui n'est pas du JSON, dont le
+        data_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas
+        PONG ferme le websocket.
+      parameters:
+        - $ref: "#/components/parameters/AccessTokenQuery"
+        - $ref: "#/components/parameters/OrgIDQuery"
+      responses:
+        "101":
+          $ref: "#/components/responses/SwitchingProtocols"
+        "400":
+          $ref: "#/components/responses/BadRequestOrgID"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenSocketLogin"
+  /api/v1/contact/me/subscribe:
+    get:
+      operationId: SubscribePersonal
+      security:
+        - ubikToken: []
+      summary: Follow your personal contacts and views
+      x-summary-fr: Suivre vos contacts personnels et vos vues
+      description: |
+        Get a notice when one of your personal contacts or contact views is
+        added, changed or deleted (org_id is empty in these notices). Only a
+        person's own token: an API key, a client or an impersonating agent is
+        refused. A websocket: send your token in the Authorization header; a
+        page of UBIK's site, which cannot set headers on a websocket, sends it
+        in access_token instead.
+
+        Each DATA message says what changed and how, with its id (the 101
+        answer shows its fields): re-read it with its route, a 404 means it
+        was deleted. RECONNECT_SOON says the websocket closes in close_in_ms
+        milliseconds: open the next one now, then close this one. A websocket
+        lives 10 minutes at most; after a dropped connection, open a new one
+        and re-read what you show, since changes made in between are not sent
+        again.
+
+        Every 20 seconds the websocket sends a PING message. You may answer it
+        with a PONG message holding the same data_base64; the websocket stays
+        open whether you answer or not. PONG is the only message to send: a
+        message that isn't JSON, whose data_base64 isn't base64 or JSON, or
+        whose type isn't PONG closes the websocket.
+      x-description-fr: |
+        Recevez un avis quand un de vos contacts personnels ou une de vos vues
+        de contacts est ajouté, modifié ou supprimé (org_id est vide dans ces
+        avis). Seulement le jeton d'une personne : une clé d'API, un client ou
+        un agent UBIK connecté à votre place est refusé. Un websocket : envoyez
+        votre jeton dans l'en-tête Authorization ; une page du site d'UBIK, qui
+        ne peut pas mettre d'en-tête sur un websocket, l'envoie plutôt dans
+        access_token.
+
+        Chaque message DATA dit ce qui a changé et comment, avec son id (la
+        réponse 101 montre ses champs) : relisez-le avec sa route, un 404 veut
+        dire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme
+        dans close_in_ms millisecondes : ouvrez le prochain maintenant, puis
+        fermez celui-ci. Un websocket vit 10 minutes au plus ; après une
+        connexion perdue, ouvrez-en un nouveau et relisez ce que vous affichez,
+        car les changements faits entre-temps ne sont pas renvoyés.
+
+        Toutes les 20 secondes, le websocket envoie un message PING. Vous
+        pouvez y répondre par un message PONG qui porte le même data_base64 ;
+        le websocket reste ouvert que vous répondiez ou non. Le PONG est le
+        seul message à envoyer : un message qui n'est pas du JSON, dont le
+        data_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas
+        PONG ferme le websocket.
+      parameters:
+        - $ref: "#/components/parameters/AccessTokenQuery"
+      responses:
+        "101":
+          $ref: "#/components/responses/SwitchingProtocols"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/ForbiddenSocketMe"
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope. The routes under
+        /api/v1/contact/me need a person's own token, never an API key's.
+      x-description-fr: |
+        Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.
+        Obtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans
+        scope chaque portée dont la requête a besoin : le jeton n'a que les
+        portées demandées.
+        Le type de flux ci-dessous est un substitut : OpenAPI 3.0 n'a pas de
+        flux jwt-bearer. Demandez le jeton avec
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion
+        signée dans assertion, et les portées dans scope. Les routes sous
+        /api/v1/contact/me demandent le jeton d'une personne, jamais celui
+        d'une clé d'API.
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            "login:{org_id}:rw": Member of the organization. Every API key has it.
+            "contact:{org_id}:rw": Write the organization's contacts. The organization's administrator may too.
+          x-scopes-fr:
+            "login:{org_id}:rw": Membre de l'organisation. Toute clé d'API l'a.
+            "contact:{org_id}:rw": Écrire les contacts de l'organisation. L'administrateur de l'organisation le peut aussi.
+  parameters:
+    ContactID:
+      name: contact_id
+      in: path
+      required: true
+      description: The contact's id.
+      x-description-fr: L'id du contact.
+      schema:
+        type: string
+    ViewID:
+      name: view_id
+      in: path
+      required: true
+      description: The view's id.
+      x-description-fr: L'id de la vue.
+      schema:
+        type: string
+    OrgIDQuery:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      example: "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d"
+      schema:
+        type: string
+    Q:
+      name: q
+      in: query
+      required: true
+      description: The text to search for. Spaces at both ends and control characters are ignored.
+      x-description-fr: Le texte à chercher. Les espaces aux deux bouts et les caractères de contrôle sont ignorés.
+      example: "Gagnon"
+      schema:
+        type: string
+    AccessTokenQuery:
+      name: access_token
+      in: query
+      required: false
+      description: Your token, only for a page of UBIK's site, which cannot set headers on a websocket. Read only when no Authorization header is sent; a request with an Authorization header that isn't a valid token is refused, whatever access_token holds. Never written to a log.
+      x-description-fr: Votre jeton, seulement pour une page du site d'UBIK, qui ne peut pas mettre d'en-tête sur un websocket. Lu seulement quand aucun en-tête Authorization n'est envoyé ; une requête avec un en-tête Authorization qui n'est pas un jeton valide est refusée, quoi que contienne access_token. Jamais écrit dans un journal.
+      schema:
+        type: string
+  responses:
+    SwitchingProtocols:
+      description: |
+        The websocket is open. The answer has no body; the content below is the JSON of each message the websocket then sends.
+      x-description-fr: |
+        Le websocket est ouvert. La réponse n'a pas de corps ; le contenu ci-dessous est le JSON de chaque message que le websocket envoie ensuite.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SocketMessage"
+          example:
+            {
+              "type": "DATA",
+              "data_base64": "eyJyZXNvdXJjZV90eXBlIjoiQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZCIsImlkIjoiNGU3YjJkOWEtMWM1Zi00YThlLWIzZDYtOWYyYTdjMWU1YjQ4In0="
+            }
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: |
+        Requête refusée :
+        - org_id est vide.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: "field org_id cannot be empty"
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: |
+        Jeton d'accès refusé :
+        - Le jeton d'accès est absent.
+        - Le jeton d'accès a expiré.
+        - Le jeton d'accès est invalide.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: "Invalid access token"
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: "You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this request"
+    ForbiddenContactWrite:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The token can't write the organization's contacts (it lacks contact:{org_id}:rw, and isn't the organization's administrator).
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).
+        - Le jeton ne peut pas écrire les contacts de l'organisation (il n'a pas contact:{org_id}:rw, et n'est pas l'administrateur de l'organisation).
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: "You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this request"
+            cannot_write_contacts:
+              value: "You need scope 'contact:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this request"
+    ForbiddenMe:
+      description: |
+        Refused:
+        - The token is an API key's or a client's.
+        - The token is an agent's impersonating someone.
+        - The token names no person.
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton est celui d'une clé d'API ou d'un client.
+        - Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.
+        - Le jeton ne nomme aucune personne.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            api_key:
+              value: "A service account cannot use personal contacts or views"
+            impersonating:
+              value: "You cannot use personal contacts or views while impersonating"
+            no_person:
+              value: "access token has no identity"
+    ForbiddenSocketLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The request comes from a web page of another site.
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).
+        - La requête vient d'une page web d'un autre site.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: "You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this request"
+            other_site:
+              value: "Forbidden\n"
+    ForbiddenSocketMe:
+      description: |
+        Refused:
+        - The token is an API key's or a client's.
+        - The token is an agent's impersonating someone.
+        - The token names no person.
+        - The request comes from a web page of another site.
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton est celui d'une clé d'API ou d'un client.
+        - Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.
+        - Le jeton ne nomme aucune personne.
+        - La requête vient d'une page web d'un autre site.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            api_key:
+              value: "A service account cannot use personal contacts or views"
+            impersonating:
+              value: "You cannot use personal contacts or views while impersonating"
+            no_person:
+              value: "access token has no identity"
+            other_site:
+              value: "Forbidden\n"
+    NotFound:
+      description: |
+        Not found:
+        - No such item is yours (or your organization's).
+        Body: empty.
+      x-description-fr: |
+        Introuvable :
+        - Cet élément n'existe pas, ou il n'est pas à vous (ni à votre organisation).
+        Corps : vide.
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
+          example: ""
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: |
+        Erreur du serveur :
+        - Réessayez plus tard.
+        Corps : vide.
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
+          example: ""
+  schemas:
+    PhoneNumber:
+      type: object
+      additionalProperties: false
+      required: [phone_number_e164, description]
+      properties:
+        phone_number_e164:
+          type: string
+          description: The number in E.164 format, e.g. +15145550123.
+          x-description-fr: Le numéro au format E.164, p. ex. +15145550123.
+        description:
+          type: string
+          maxLength: 320
+          description: What the number is, e.g. Cell. May be empty.
+          x-description-fr: Ce qu'est le numéro, p. ex. Cellulaire. Peut être vide.
+    PhoneNumberList:
+      type: array
+      minItems: 1
+      maxItems: 10
+      description: 1 to 10 numbers, each once.
+      x-description-fr: 1 à 10 numéros, chacun une fois.
+      items:
+        $ref: "#/components/schemas/PhoneNumber"
+    Contact:
+      type: object
+      additionalProperties: false
+      required: [id, org_id, fullname, company_name, phone_number_list, creation_timestamp_milli]
+      description: A contact of your organization.
+      x-description-fr: Un contact de votre organisation.
+      properties:
+        id:
+          type: string
+          description: The contact's id.
+          x-description-fr: L'id du contact.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        fullname:
+          type: string
+          description: The person's full name.
+          x-description-fr: Le nom complet de la personne.
+        company_name:
+          type: string
+          description: The person's company. May be empty.
+          x-description-fr: L'entreprise de la personne. Peut être vide.
+        phone_number_list:
+          $ref: "#/components/schemas/PhoneNumberList"
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the contact was added, in Unix milliseconds.
+          x-description-fr: Quand le contact a été ajouté, en millisecondes Unix.
+    PersonalContact:
+      type: object
+      additionalProperties: false
+      required: [id, auth_user_email, fullname, company_name, phone_number_list, creation_timestamp_milli]
+      description: One of your personal contacts.
+      x-description-fr: Un de vos contacts personnels.
+      properties:
+        id:
+          type: string
+          description: The contact's id.
+          x-description-fr: L'id du contact.
+        auth_user_email:
+          type: string
+          description: Your email, the contact's owner.
+          x-description-fr: Votre courriel, celui du propriétaire du contact.
+        fullname:
+          type: string
+          description: The person's full name.
+          x-description-fr: Le nom complet de la personne.
+        company_name:
+          type: string
+          description: The person's company. May be empty.
+          x-description-fr: L'entreprise de la personne. Peut être vide.
+        phone_number_list:
+          $ref: "#/components/schemas/PhoneNumberList"
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the contact was added, in Unix milliseconds.
+          x-description-fr: Quand le contact a été ajouté, en millisecondes Unix.
+    ListContactResponse:
+      type: object
+      additionalProperties: false
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          description: The contacts.
+          x-description-fr: Les contacts.
+          items:
+            $ref: "#/components/schemas/Contact"
+        total:
+          type: integer
+          minimum: 0
+          description: How many contacts match, all pages together.
+          x-description-fr: Le nombre de contacts correspondants, toutes pages confondues.
+    ListPersonalContactResponse:
+      type: object
+      additionalProperties: false
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          description: The contacts.
+          x-description-fr: Les contacts.
+          items:
+            $ref: "#/components/schemas/PersonalContact"
+        total:
+          type: integer
+          minimum: 0
+          description: How many contacts match, all pages together.
+          x-description-fr: Le nombre de contacts correspondants, toutes pages confondues.
+    AddContactRequest:
+      type: object
+      additionalProperties: false
+      required: [org_id, fullname, phone_number_list]
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        fullname:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: The person's full name.
+          x-description-fr: Le nom complet de la personne.
+        company_name:
+          type: string
+          maxLength: 320
+          description: The person's company. Left out, empty.
+          x-description-fr: L'entreprise de la personne. Absente, vide.
+        phone_number_list:
+          $ref: "#/components/schemas/PhoneNumberList"
+    AddPersonalContactRequest:
+      type: object
+      additionalProperties: false
+      required: [fullname, phone_number_list]
+      properties:
+        fullname:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: The person's full name.
+          x-description-fr: Le nom complet de la personne.
+        company_name:
+          type: string
+          maxLength: 320
+          description: The person's company. Left out, empty.
+          x-description-fr: L'entreprise de la personne. Absente, vide.
+        phone_number_list:
+          $ref: "#/components/schemas/PhoneNumberList"
+    StringValue:
+      type: object
+      additionalProperties: false
+      required: [value]
+      description: The new value.
+      x-description-fr: La nouvelle valeur.
+      properties:
+        value:
+          type: string
+          description: The new value.
+          x-description-fr: La nouvelle valeur.
+    BoolValue:
+      type: object
+      additionalProperties: false
+      required: [value]
+      description: The new value.
+      x-description-fr: La nouvelle valeur.
+      properties:
+        value:
+          type: boolean
+          description: The new value.
+          x-description-fr: La nouvelle valeur.
+    PhoneNumberListValue:
+      type: object
+      additionalProperties: false
+      required: [value]
+      description: The new numbers, replacing the old ones.
+      x-description-fr: Les nouveaux numéros, qui remplacent les anciens.
+      properties:
+        value:
+          $ref: "#/components/schemas/PhoneNumberList"
+    ContactUpdate:
+      type: object
+      additionalProperties: false
+      description: The fields to change; a field left out stays as it is.
+      x-description-fr: Les champs à modifier ; un champ absent reste tel quel.
+      properties:
+        fullname:
+          $ref: "#/components/schemas/StringValue"
+        company_name:
+          $ref: "#/components/schemas/StringValue"
+        phone_number_list:
+          $ref: "#/components/schemas/PhoneNumberListValue"
+    UpdateContactRequest:
+      type: object
+      additionalProperties: false
+      required: [org_id, update]
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        update:
+          $ref: "#/components/schemas/ContactUpdate"
+    UpdatePersonalContactRequest:
+      type: object
+      additionalProperties: false
+      required: [update]
+      properties:
+        update:
+          $ref: "#/components/schemas/ContactUpdate"
+    ListContactRequest:
+      type: object
+      additionalProperties: false
+      required: [org_id, list_query]
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          $ref: "#/components/schemas/ContactListQuery"
+    ListPersonalContactRequest:
+      type: object
+      additionalProperties: false
+      required: [list_query]
+      properties:
+        list_query:
+          $ref: "#/components/schemas/ContactListQuery"
+    ListContactViewRequest:
+      type: object
+      additionalProperties: false
+      required: [list_query]
+      properties:
+        list_query:
+          $ref: "#/components/schemas/ContactViewListQuery"
+    ContactListQuery:
+      type: object
+      additionalProperties: false
+      required: [limit]
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          type: object
+          additionalProperties: false
+          description: The filters. Left out, every contact.
+          x-description-fr: Les filtres. Absents, tous les contacts.
+          properties:
+            operation_list:
+              type: array
+              nullable: true
+              description: All must match; the values of one operation are alternatives, whatever its operator.
+              x-description-fr: Toutes doivent correspondre ; les valeurs d'une même opération sont des choix, quel que soit son opérateur.
+              items:
+                $ref: "#/components/schemas/ContactOperation"
+        sort:
+          type: object
+          additionalProperties: false
+          description: The order. Left out, by creation_timestamp_milli, descending.
+          x-description-fr: L'ordre. Absent, par creation_timestamp_milli, en ordre décroissant.
+          properties:
+            field_name:
+              type: string
+              enum: ["", id, fullname, company_name, creation_timestamp_milli]
+              description: The field to sort by. Empty sorts by creation_timestamp_milli.
+              x-description-fr: Le champ de tri. Vide trie par creation_timestamp_milli.
+            is_ascending:
+              type: boolean
+              description: true sorts ascending; false (or left out) sorts descending.
+              x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+        limit:
+          $ref: "#/components/schemas/Limit"
+    ContactOperation:
+      type: object
+      additionalProperties: false
+      required: [field_name, operator, values]
+      description: One filter. Its values are alternatives. The values of creation_timestamp_milli are whole numbers.
+      x-description-fr: Un filtre. Ses valeurs sont des choix. Les valeurs de creation_timestamp_milli sont des nombres entiers.
+      properties:
+        field_name:
+          type: string
+          enum: [id, fullname, company_name, creation_timestamp_milli]
+          description: The field compared.
+          x-description-fr: Le champ comparé.
+        operator:
+          $ref: "#/components/schemas/Operator"
+        values:
+          $ref: "#/components/schemas/Values"
+    ContactViewListQuery:
+      type: object
+      additionalProperties: false
+      required: [limit]
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          type: object
+          additionalProperties: false
+          description: The filters. Left out, every view.
+          x-description-fr: Les filtres. Absents, toutes les vues.
+          properties:
+            operation_list:
+              type: array
+              nullable: true
+              description: All must match; the values of one operation are alternatives, whatever its operator.
+              x-description-fr: Toutes doivent correspondre ; les valeurs d'une même opération sont des choix, quel que soit son opérateur.
+              items:
+                $ref: "#/components/schemas/ContactViewOperation"
+        sort:
+          type: object
+          additionalProperties: false
+          description: The order. Left out, by creation_timestamp_milli, descending.
+          x-description-fr: L'ordre. Absent, par creation_timestamp_milli, en ordre décroissant.
+          properties:
+            field_name:
+              type: string
+              enum: ["", id, description, favorite, creation_timestamp_milli]
+              description: The field to sort by. Empty sorts by creation_timestamp_milli.
+              x-description-fr: Le champ de tri. Vide trie par creation_timestamp_milli.
+            is_ascending:
+              type: boolean
+              description: true sorts ascending; false (or left out) sorts descending.
+              x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+        limit:
+          $ref: "#/components/schemas/Limit"
+    ContactViewOperation:
+      type: object
+      additionalProperties: false
+      required: [field_name, operator, values]
+      description: One filter. Its values are alternatives. favorite takes true or false; creation_timestamp_milli whole numbers.
+      x-description-fr: Un filtre. Ses valeurs sont des choix. favorite prend true ou false ; creation_timestamp_milli des nombres entiers.
+      properties:
+        field_name:
+          type: string
+          enum: [id, description, favorite, creation_timestamp_milli]
+          description: The field compared.
+          x-description-fr: Le champ comparé.
+        operator:
+          $ref: "#/components/schemas/Operator"
+        values:
+          $ref: "#/components/schemas/Values"
+    Operator:
+      type: string
+      enum: ["=", "!=", ">", ">=", "<", "<="]
+      description: How the field compares to the values.
+      x-description-fr: Comment le champ se compare aux valeurs.
+    Values:
+      type: array
+      minItems: 1
+      description: The values, as strings.
+      x-description-fr: Les valeurs, en chaînes.
+      items:
+        type: string
+    Limit:
+      type: object
+      additionalProperties: false
+      required: [nb_per_page, page]
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Items per page.
+          x-description-fr: Éléments par page.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.
+    Member:
+      type: object
+      additionalProperties: false
+      required: [org_id, resource_type, resource_id]
+      description: One member of a view.
+      x-description-fr: Un membre d'une vue.
+      properties:
+        org_id:
+          type: string
+          description: The member's organization; empty for a PERSONAL_CONTACT.
+          x-description-fr: L'organisation du membre ; vide pour un PERSONAL_CONTACT.
+        resource_type:
+          type: string
+          enum: [EXTENSION, CONTACT, PERSONAL_CONTACT]
+          description: What the member is.
+          x-description-fr: Ce qu'est le membre.
+        resource_id:
+          type: string
+          description: The member's id.
+          x-description-fr: L'id du membre.
+    MemberList:
+      type: array
+      maxItems: 100
+      description: The members, in order; at most 100 with those of other organizations.
+      x-description-fr: Les membres, dans l'ordre ; au plus 100 avec ceux des autres organisations.
+      items:
+        $ref: "#/components/schemas/Member"
+    AddContactViewRequest:
+      type: object
+      additionalProperties: false
+      required: [description]
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: The view's name.
+          x-description-fr: Le nom de la vue.
+        favorite:
+          type: boolean
+          description: true shows the view on top. Left out, false.
+          x-description-fr: true montre la vue en haut. Absent, false.
+        member_list:
+          $ref: "#/components/schemas/MemberList"
+    MemberListValue:
+      type: object
+      additionalProperties: false
+      required: [value]
+      description: The members you see, replacing them.
+      x-description-fr: Les membres que vous voyez, qui les remplacent.
+      properties:
+        value:
+          $ref: "#/components/schemas/MemberList"
+    ContactViewUpdate:
+      type: object
+      additionalProperties: false
+      description: The fields to change; a field left out stays as it is.
+      x-description-fr: Les champs à modifier ; un champ absent reste tel quel.
+      properties:
+        description:
+          $ref: "#/components/schemas/StringValue"
+        favorite:
+          $ref: "#/components/schemas/BoolValue"
+        member_list:
+          $ref: "#/components/schemas/MemberListValue"
+    UpdateContactViewRequest:
+      type: object
+      additionalProperties: false
+      required: [update]
+      properties:
+        update:
+          $ref: "#/components/schemas/ContactViewUpdate"
+    ContactView:
+      type: object
+      additionalProperties: false
+      required: [id, auth_user_email, description, favorite, member_list, creation_timestamp_milli]
+      description: One of your contact views.
+      x-description-fr: Une de vos vues de contacts.
+      properties:
+        id:
+          type: string
+          description: The view's id.
+          x-description-fr: L'id de la vue.
+        auth_user_email:
+          type: string
+          description: Your email, the view's owner.
+          x-description-fr: Votre courriel, celui du propriétaire de la vue.
+        description:
+          type: string
+          description: The view's name.
+          x-description-fr: Le nom de la vue.
+        favorite:
+          type: boolean
+          description: true shows the view on top.
+          x-description-fr: true montre la vue en haut.
+        member_list:
+          type: array
+          description: The members you see, in order, each with its details.
+          x-description-fr: Les membres que vous voyez, dans l'ordre, chacun avec ses détails.
+          items:
+            $ref: "#/components/schemas/ViewMember"
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the view was added, in Unix milliseconds.
+          x-description-fr: Quand la vue a été ajoutée, en millisecondes Unix.
+    ViewMember:
+      type: object
+      additionalProperties: false
+      required: [org_id, resource_type, resource_id, extension, contact]
+      description: |
+        One member, with its details: extension for an EXTENSION, contact
+        for a CONTACT or PERSONAL_CONTACT, the other null. Both are null
+        when the member no longer exists; it leaves the view soon.
+      x-description-fr: |
+        Un membre, avec ses détails : extension pour un EXTENSION, contact
+        pour un CONTACT ou un PERSONAL_CONTACT, l'autre null. Les deux sont
+        null quand le membre n'existe plus ; il quitte bientôt la vue.
+      properties:
+        org_id:
+          type: string
+          description: The member's organization; empty for a PERSONAL_CONTACT.
+          x-description-fr: L'organisation du membre ; vide pour un PERSONAL_CONTACT.
+        resource_type:
+          type: string
+          enum: [EXTENSION, CONTACT, PERSONAL_CONTACT]
+          description: What the member is.
+          x-description-fr: Ce qu'est le membre.
+        resource_id:
+          type: string
+          description: The member's id.
+          x-description-fr: L'id du membre.
+        extension:
+          allOf:
+            - $ref: "#/components/schemas/ViewMemberExtension"
+          nullable: true
+          description: The extension, for an EXTENSION.
+          x-description-fr: Le poste, pour un EXTENSION.
+        contact:
+          allOf:
+            - $ref: "#/components/schemas/ViewMemberContact"
+          nullable: true
+          description: The contact, for a CONTACT or a PERSONAL_CONTACT.
+          x-description-fr: Le contact, pour un CONTACT ou un PERSONAL_CONTACT.
+    ViewMemberExtension:
+      type: object
+      additionalProperties: false
+      required: [id, number, description]
+      description: An extension.
+      x-description-fr: Un poste.
+      properties:
+        id:
+          type: string
+          description: The extension's id.
+          x-description-fr: L'id du poste.
+        number:
+          type: integer
+          description: The extension's number.
+          x-description-fr: Le numéro du poste.
+        description:
+          type: string
+          description: The extension's name.
+          x-description-fr: Le nom du poste.
+    ViewMemberContact:
+      type: object
+      additionalProperties: false
+      required: [id, fullname, company_name, phone_number_list]
+      description: A contact.
+      x-description-fr: Un contact.
+      properties:
+        id:
+          type: string
+          description: The contact's id.
+          x-description-fr: L'id du contact.
+        fullname:
+          type: string
+          description: The person's full name.
+          x-description-fr: Le nom complet de la personne.
+        company_name:
+          type: string
+          description: The person's company. May be empty.
+          x-description-fr: L'entreprise de la personne. Peut être vide.
+        phone_number_list:
+          type: array
+          description: The numbers.
+          x-description-fr: Les numéros.
+          items:
+            $ref: "#/components/schemas/PhoneNumber"
+    ListContactViewResponse:
+      type: object
+      additionalProperties: false
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          description: The views.
+          x-description-fr: Les vues.
+          items:
+            $ref: "#/components/schemas/ContactView"
+        total:
+          type: integer
+          minimum: 0
+          description: How many views match, all pages together.
+          x-description-fr: Le nombre de vues correspondantes, toutes pages confondues.
+    SocketMessage:
+      type: object
+      additionalProperties: false
+      required: [type, data_base64]
+      description: A websocket message.
+      x-description-fr: Un message du websocket.
+      properties:
+        type:
+          type: string
+          enum: [PING, PONG, DATA, RECONNECT_SOON]
+          description: DATA, a change to re-read; PING, a check that the websocket is alive; RECONNECT_SOON, the websocket closes soon; PONG, your answer to a PING.
+          x-description-fr: DATA, un changement à relire ; PING, une vérification que le websocket est actif ; RECONNECT_SOON, le websocket se ferme bientôt ; PONG, votre réponse à un PING.
+        data_base64:
+          type: string
+          format: byte
+          x-content-schema:
+            $ref: "#/components/schemas/ChangeNotice"
+          description: 'The message''s data, JSON in base64. DATA: a change, its fields below. PING: {"id":"..."}, to send back unchanged in your PONG. RECONNECT_SOON: {"close_in_ms":30000}, in how many milliseconds this websocket closes: open the next one now. PONG: the PING''s data_base64.'
+          x-description-fr: 'Les données du message, du JSON en base64. DATA : un changement, ses champs ci-dessous. PING : {"id":"..."}, à renvoyer tel quel dans votre PONG. RECONNECT_SOON : {"close_in_ms":30000}, dans combien de millisecondes ce websocket se ferme : ouvrez le prochain maintenant. PONG : le data_base64 du PING.'
+      example:
+        {
+          "type": "DATA",
+          "data_base64": "eyJyZXNvdXJjZV90eXBlIjoiQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZCIsImlkIjoiNGU3YjJkOWEtMWM1Zi00YThlLWIzZDYtOWYyYTdjMWU1YjQ4In0="
+        }
+    ChangeNotice:
+      type: object
+      additionalProperties: false
+      required: [resource_type, action, org_id, id]
+      description: Something changed, the data of a DATA message; re-read it with its route (a 404 means it was deleted).
+      x-description-fr: Quelque chose a changé, les données d'un message DATA ; relisez-le avec sa route (un 404 veut dire qu'il a été supprimé).
+      properties:
+        resource_type:
+          type: string
+          enum: [CONTACT, PERSONAL_CONTACT, CONTACT_VIEW]
+          description: What changed. CONTACT, an organization contact; PERSONAL_CONTACT, one of your personal contacts; CONTACT_VIEW, one of your contact views.
+          x-description-fr: Ce qui a changé. CONTACT, un contact de l'organisation ; PERSONAL_CONTACT, un de vos contacts personnels ; CONTACT_VIEW, une de vos vues de contacts.
+        action:
+          type: string
+          enum: [ADD, UPDATE, REMOVE]
+          description: How it changed. ADD, added; UPDATE, changed; REMOVE, deleted.
+          x-description-fr: Comment il a changé. ADD, ajouté ; UPDATE, modifié ; REMOVE, supprimé.
+        org_id:
+          type: string
+          description: The contact's organization; empty for a personal contact or a view.
+          x-description-fr: L'organisation du contact ; vide pour un contact personnel ou une vue.
+        id:
+          type: string
+          description: The id of what changed.
+          x-description-fr: L'id de ce qui a changé.
+      example:
+        {
+          "resource_type": "CONTACT",
+          "action": "UPDATE",
+          "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+          "id": "4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48"
+        }
+    ReconnectSoon:
+      type: object
+      additionalProperties: false
+      required: [close_in_ms]
+      description: The socket closes soon; open the next one now.
+      x-description-fr: Le socket se ferme bientôt ; ouvrez le prochain maintenant.
+      properties:
+        close_in_ms:
+          type: integer
+          description: In how many milliseconds this socket closes.
+          x-description-fr: Dans combien de millisecondes ce socket se ferme.
+
+      example:
+        {
+          "close_in_ms": 30000
+        }

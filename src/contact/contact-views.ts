@@ -1,0 +1,138 @@
+/*
+ * Copyright 2026 UBIK inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { listPages } from "../internal/pages.js";
+import { segment } from "../internal/segment.js";
+import type { Transport } from "../internal/transport.js";
+import type { PagePromise } from "../list.js";
+import type { Contacts } from "./contacts.js";
+import { personalScopes } from "./personal-contacts.js";
+import type {
+  AddContactViewRequest,
+  ContactView,
+  ContactViewUpdate,
+  ListContactViewResponse,
+} from "./types.js";
+
+/**
+ * Your contact views: ordered lists of extensions (EXTENSION), organization
+ * contacts (CONTACT) and personal contacts (PERSONAL_CONTACT). Get it with
+ * ubik.contactViews(). Follow them with ubik.personalContacts().subscribe().
+ *
+ * For UBIK's own apps (the softphone, UBIK's web apps), which give the
+ * signed-in person's token through their authClient, asked with no scope.
+ * Accepted: the token of a person signed in to a UBIK app; only UBIK's apps
+ * can get one. Refused (PermissionDeniedError, 403): an API key or a client,
+ * which belongs to the organization, not to a person; an agent impersonating
+ * someone is refused too.
+ *
+ * You see, and may save, your personal contacts and the members of every
+ * organization your token is a member of (login:{org_id}:rw). Members of
+ * other organizations stay in the view, after the ones you see, and count
+ * toward its 100 members. A member that no longer exists has extension and
+ * contact both null, and leaves the view soon.
+ */
+export class ContactViews {
+  readonly #transport: Transport;
+
+  /** Internal: use ubik.contactViews(). */
+  constructor(transport: Transport) {
+    this.#transport = transport;
+  }
+
+  /**
+   * Your contact views, by creation time from the oldest unless query.sort
+   * says otherwise. Returns the first page; `for await` walks every page.
+   *
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  list(query: Contacts.ListContactViewQuery = {}): PagePromise<ContactView> {
+    const transport = this.#transport;
+    return listPages<ContactView>(async (list_query) => {
+      const answer = await transport.request<ListContactViewResponse>({
+        method: "POST",
+        path: "/api/v1/contact/me/view/list",
+        body: { list_query },
+        scopes: personalScopes(),
+      });
+      return { data: answer.data, total: answer.total };
+    }, query);
+  }
+
+  /**
+   * One of your contact views, each member you see with its details.
+   *
+   * @throws NotFoundError when it isn't one of yours
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async get(id: string): Promise<ContactView> {
+    return this.#transport.request<ContactView>({
+      method: "GET",
+      path: `/api/v1/contact/me/view/${segment(id, "id")}`,
+      scopes: personalScopes(),
+    });
+  }
+
+  /**
+   * Adds a contact view. Each member must exist, in an organization your
+   * token is a member of (none for a PERSONAL_CONTACT): at most 100, each
+   * once.
+   *
+   * @returns the view, each member with its details
+   * @throws UBIKError 400 when a member is refused
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async add(request: AddContactViewRequest): Promise<ContactView> {
+    return this.#transport.request<ContactView>({
+      method: "POST",
+      path: "/api/v1/contact/me/view",
+      body: request,
+      scopes: personalScopes(),
+    });
+  }
+
+  /**
+   * Changes some of a view's fields: a field left out stays as it is. A new
+   * member_list replaces the members you see; the members of organizations
+   * your token isn't a member of stay, after them.
+   *
+   * @returns the view, as updated
+   * @throws NotFoundError when it isn't one of yours
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async update(id: string, update: ContactViewUpdate): Promise<ContactView> {
+    return this.#transport.request<ContactView>({
+      method: "PATCH",
+      path: `/api/v1/contact/me/view/${segment(id, "id")}`,
+      body: { update },
+      scopes: personalScopes(),
+    });
+  }
+
+  /**
+   * Removes a contact view. It can't be undone.
+   *
+   * @throws NotFoundError when it isn't one of yours
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async remove(id: string): Promise<void> {
+    await this.#transport.request<null>({
+      method: "DELETE",
+      path: `/api/v1/contact/me/view/${segment(id, "id")}`,
+      scopes: personalScopes(),
+    });
+  }
+}
