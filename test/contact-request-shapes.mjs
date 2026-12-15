@@ -101,13 +101,13 @@ const VIEW_ADDS = [
   ]),
   [
     "every-field",
-    { description: "Reception", favorite: true, member_list: Object.values(MEMBERS) },
+    { description: "Reception", favorite: false, member_list: Object.values(MEMBERS) },
   ],
 ];
 const VIEW_UPDATES = [
   ["empty", {}],
   ["description", { description: { value: "Front desk" } }],
-  ["favorite", { favorite: { value: true } }],
+  ["favorite", { favorite: { value: false } }],
   ["member-list-empty", { member_list: { value: [] } }],
   ...Object.entries(MEMBERS).map(([name, member]) => [
     `member-list-${name}`,
@@ -121,6 +121,12 @@ const VIEW_UPDATES = [
       member_list: { value: Object.values(MEMBERS) },
     },
   ],
+];
+// The favorite view: only its members change; favorite may be sent as it is.
+const FAVORITE_VIEW_UPDATES = [
+  ["member-list", { member_list: { value: Object.values(MEMBERS) } }],
+  ["member-list-empty", { member_list: { value: [] } }],
+  ["favorite", { favorite: { value: true } }],
 ];
 
 /**
@@ -181,5 +187,11 @@ export const shapes = [
     file: "contacts",
     schema: "UpdateContactViewRequest",
     call: (u) => u.contactViews().update(ID, update),
+  })),
+  ...FAVORITE_VIEW_UPDATES.map(([name, update]) => ({
+    name: `contact-views-update-favorite-view-${name}`,
+    file: "contacts",
+    schema: "UpdateContactViewRequest",
+    call: (u) => u.contactViews().update("favorite", update),
   })),
 ];

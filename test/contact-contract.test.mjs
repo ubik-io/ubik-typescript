@@ -386,15 +386,15 @@ test("every add and update shape matches the file", async () => {
   ];
   for (const request of [
     { description: "Reception" },
-    { description: "Reception", favorite: true, member_list: members },
-    { description: "Reception", favorite: false, member_list: [] },
+    { description: "Reception", favorite: false, member_list: members },
+    { description: "Reception", member_list: [] },
   ]) {
     validate("contacts", "AddContactViewRequest", await sent((u) => u.contactViews().add(request)));
   }
   for (const update of [
     {},
     { description: { value: "Front desk" } },
-    { favorite: { value: true } },
+    { favorite: { value: false } },
     { member_list: { value: members } },
     { member_list: { value: [] } },
   ]) {
@@ -528,6 +528,20 @@ test("the sockets' messages are the shape the SDK reads: DATA holds a ChangeNoti
     action: "REMOVE",
     org_id: "",
     id: ID,
+  });
+});
+
+test("the favorite view before its first save matches ContactView", () => {
+  // A shape guard: the file's ContactView must keep accepting this answer, of
+  // ringo-contact newFavoriteView (contact/favorite-view.go): reserved id, no
+  // description, no creation time, no member.
+  validate("contacts", "ContactView", {
+    id: "favorite",
+    auth_user_email: "julie.gagnon@example.com",
+    description: "",
+    favorite: true,
+    member_list: [],
+    creation_timestamp_milli: 0,
   });
 });
 

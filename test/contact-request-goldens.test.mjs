@@ -65,6 +65,18 @@ for (const shape of shapes) {
   });
 }
 
+// Protects: ringo-contact refuses (400) a view added as a favorite, or whose
+// favorite changes; only the view "favorite" has it true. A golden that asks
+// for a second favorite view would be a shape the service refuses.
+test("no shape asks for a second favorite view", async () => {
+  for (const shape of shapes.filter((s) => /^contact-views-(add|update)-/.test(s.name))) {
+    const { path, body } = await capture(shape.call);
+    const favorite = body.update ? body.update.favorite?.value : body.favorite;
+    if (favorite === undefined) continue;
+    assert.equal(favorite, path.endsWith("/view/favorite"), shape.name);
+  }
+});
+
 test("no golden without its shape", { skip: UPDATE }, () => {
   const files = readdirSync(DIR).sort();
   assert.deepEqual(files, shapes.map((s) => `${s.name}.json`).sort());

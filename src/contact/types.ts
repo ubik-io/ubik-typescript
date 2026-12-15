@@ -226,7 +226,7 @@ export interface AddContactViewRequest {
    */
   description: string;
   /**
-   * true shows the view on top. Left out, false.
+   * Only false, or left out. You have one favorite view, always there, whose id is "favorite".
    */
   favorite?: boolean;
   /**
@@ -246,7 +246,9 @@ export interface MemberListValue {
 }
 
 /**
- * The fields to change; a field left out stays as it is.
+ * The fields to change; a field left out stays as it is. favorite never
+ * changes: send the value the view has, or leave it out. The favorite
+ * view's description stays empty.
  */
 export interface ContactViewUpdate {
   /**
@@ -268,7 +270,7 @@ export interface ContactViewUpdate {
  */
 export interface ContactView {
   /**
-   * The view's id.
+   * The view's id; "favorite" for your favorite view.
    */
   id: string;
   /**
@@ -276,11 +278,11 @@ export interface ContactView {
    */
   auth_user_email: string;
   /**
-   * The view's name.
+   * The view's name; empty for your favorite view, which your app names.
    */
   description: string;
   /**
-   * true shows the view on top.
+   * true for your favorite view only, whose id is "favorite".
    */
   favorite: boolean;
   /**
@@ -288,7 +290,7 @@ export interface ContactView {
    */
   member_list: ViewMember[];
   /**
-   * When the view was added, in Unix milliseconds.
+   * When the view was added, in Unix milliseconds; 0 for your favorite view.
    */
   creation_timestamp_milli: number;
 }
@@ -389,7 +391,7 @@ export interface ChangeNotice {
    */
   org_id: string;
   /**
-   * The id of what changed.
+   * The id of what changed; "favorite" for your favorite view.
    */
   id: string;
 }
