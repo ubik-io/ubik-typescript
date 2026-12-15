@@ -29,6 +29,15 @@ const SILENCE_LIMIT_MS = 60_000;
 /** Openings tried when the route would open the socket but the opening failed. */
 const OPEN_ATTEMPTS = 3;
 
+/**
+ * The pauses of the subscribe websockets, in milliseconds. Internal, not
+ * exported by the package; the tests shorten them.
+ * - openRetryDelayMs: before trying a failed opening again.
+ * - reopenDelayMs: before opening again a socket that closed or went silent
+ *   (ubik.audio().upload()).
+ */
+export const timings = { openRetryDelayMs: 250, reopenDelayMs: 1_000 };
+
 /** The websocket of Node (undici): it takes headers, a browser's doesn't. */
 interface NodeWebSocket {
   readyState: number;
@@ -75,6 +84,9 @@ export async function openSubscription<T>(
   const WebSocket = nodeWebSocket();
   const url = transport.host.replace(/^http/, "ws") + route.path + queryString(route.query);
   for (let attempt = 1; attempt <= OPEN_ATTEMPTS; attempt++) {
+    if (attempt > 1) {
+      await pause(timings.openRetryDelayMs, signal);
+    }
     signal?.throwIfAborted();
     const token = await transport.accessToken(route.scopes);
     const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
@@ -84,6 +96,11 @@ export async function openSubscription<T>(
     const socket = new WebSocket(url, { headers });
     const subscription = new SocketSubscription<T>(socket, signal);
     if (await subscription.opened) {
+      // Aborted while it opened: the socket is closed, never handed over.
+      if (signal?.aborted === true) {
+        subscription.close();
+        throw signal.reason;
+      }
       return { kind: "open", subscription };
     }
     signal?.throwIfAborted();
@@ -130,6 +147,25 @@ export async function askWhy(
   }
 }
 
+/** Waits ms; rejects with the signal's reason when it aborts. */
+export function pause(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted === true) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 function nodeWebSocket(): NodeWebSocketConstructor {
   const WebSocket = (globalThis as unknown as { WebSocket?: NodeWebSocketConstructor }).WebSocket;
   if (nodeProcess() === undefined || WebSocket === undefined) {
@@ -150,6 +186,7 @@ export class SocketSubscription<T> implements Subscription<T> {
   readonly #signal: AbortSignal | undefined;
   readonly #queue: T[] = [];
   #ended: { error: unknown } | undefined;
+
   #wake: (() => void) | undefined;
   #silence: ReturnType<typeof setTimeout> | undefined;
   readonly #onAbort = (): void => this.#end(this.#signal?.reason);
@@ -179,7 +216,9 @@ export class SocketSubscription<T> implements Subscription<T> {
       });
     });
     socket.addEventListener("message", (event) => this.#receive(event.data));
-    if (signal !== undefined) {
+    if (signal?.aborted === true) {
+      this.#end(signal.reason);
+    } else if (signal !== undefined) {
       signal.addEventListener("abort", this.#onAbort, { once: true });
     }
   }

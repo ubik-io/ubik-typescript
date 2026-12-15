@@ -20,12 +20,20 @@ import { segment } from "../internal/segment.js";
 import {
   askWhy,
   openSubscription,
+  pause,
   type SocketSubscription,
   type SubscribeRoute,
+  timings,
 } from "../internal/subscription.js";
 import type { Transport } from "../internal/transport.js";
 import { FileStatusError } from "../storage/file-status-error.js";
-import { subscribeRoute as fileSubscribeRoute, Storage } from "../storage/storage.js";
+import {
+  addFile,
+  subscribeRoute as fileSubscribeRoute,
+  getFile,
+  Storage,
+  withSignal,
+} from "../storage/storage.js";
 import type { PublicGetFileResponse } from "../storage/types.js";
 import type { SubscribeOptions, Subscription } from "../subscription.js";
 import type * as Types from "./types.js";
@@ -74,8 +82,6 @@ const CONVERSION_IN_PROGRESS = new Set([
 
 /** Openings in a row the wait tries after its websocket closed or went silent. */
 const REOPEN_ATTEMPTS = 5;
-/** The pause before opening again. */
-const REOPEN_DELAY_MS = 1_000;
 
 /** Every audio files route needs the member scope only. */
 function audioScopes(orgId: string): string[] {
@@ -115,13 +121,7 @@ export class Audio {
    * @throws NotFoundError when no file has this file_id in the organization
    */
   async add(request: AddAudioFileRequest): Promise<AddAudioFileResponse> {
-    const transport = this.#transport;
-    return transport.request<AddAudioFileResponse>({
-      method: "POST",
-      path: "/api/v1/audio/file",
-      body: { ...request, org_id: transport.orgId },
-      scopes: audioScopes(transport.orgId),
-    });
+    return addAudioFile(this.#transport, request, undefined);
   }
 
   /**
@@ -209,8 +209,8 @@ export class Audio {
     const transport = this.#transport;
     const storage = new Storage(transport);
 
-    const file = await storage.add({ filename, context: "AUDIO_FILE" });
-    signal.throwIfAborted();
+    // Every request takes the signal: an abort or the timeout stops it at once.
+    const file = await addFile(transport, { filename, context: "AUDIO_FILE" }, signal);
 
     // Opened before the upload: no status is missed.
     progress.step = `following file ${file.id}`;
@@ -221,11 +221,16 @@ export class Audio {
       inProgress: FILE_IN_PROGRESS,
       // 410: DONE or DELETED; 500: failed. The file says which.
       onRefused: async (refusal) => {
-        const { status } = await storage.get(file.id);
+        const { status } = await getFile(transport, file.id, signal);
         if (refusal.statusCode === 500 && FILE_IN_PROGRESS.has(status)) {
           throw refusal;
         }
-        return status;
+        // The read gave the status (200); a 500's request id stays, to report it.
+        return {
+          status,
+          statusCode: 200,
+          requestId: refusal.statusCode === 500 ? refusal.requestId : "",
+        };
       },
       signal,
     });
@@ -237,21 +242,19 @@ export class Audio {
       throw error;
     }
     progress.step = `waiting for file ${file.id} to be scanned and stored`;
-    const { status, requestId } = await fileStatus.result;
-    if (status !== "DONE") {
+    const fileEnd = await fileStatus.result;
+    if (fileEnd.status !== "DONE") {
       throw new FileStatusError(
-        `File ${file.id} ended in ${status}: add it again`,
-        status,
+        `File ${file.id} ended in ${fileEnd.status}: add it again`,
+        fileEnd.status,
         file.id,
-        requestId === "" ? 0 : 500,
-        requestId,
+        fileEnd.statusCode,
+        fileEnd.requestId,
       );
     }
-    signal.throwIfAborted();
 
     progress.step = `converting file ${file.id}`;
-    const audioFile = await this.add({ file_id: file.id });
-    signal.throwIfAborted();
+    const audioFile = await addAudioFile(transport, { file_id: file.id }, signal);
     if (audioFile.status !== "DONE") {
       progress.step = `waiting for the conversion of audio file ${audioFile.id}`;
       const conversion = await waitForStatus({
@@ -260,10 +263,14 @@ export class Audio {
         statusOf: (update: { status?: unknown }) => update?.status,
         inProgress: CONVERSION_IN_PROGRESS,
         // 410: DONE; 500: failed, without saying how (or a server error).
-        onRefused: async (refusal) => (refusal.statusCode === 410 ? "DONE" : ""),
+        onRefused: async (refusal) => ({
+          status: refusal.statusCode === 410 ? "DONE" : "",
+          statusCode: refusal.statusCode,
+          requestId: refusal.requestId,
+        }),
         signal,
       });
-      const { status, requestId } = await conversion.result;
+      const { status, statusCode, requestId } = await conversion.result;
       if (status !== "DONE") {
         throw new FileStatusError(
           status === ""
@@ -271,14 +278,17 @@ export class Audio {
             : `The conversion of audio file ${audioFile.id} ended in ${status}`,
           status,
           audioFile.id,
-          requestId === "" ? 0 : 500,
+          statusCode,
           requestId,
         );
       }
     }
 
     progress.step = `getting audio file ${audioFile.id}`;
-    return storage.get(audioFile.id);
+    const converted = await getFile(transport, audioFile.id, signal);
+    // A get that answered just as the signal aborted: the file is not given.
+    signal.throwIfAborted();
+    return converted;
   }
 }
 
@@ -291,10 +301,35 @@ function audioSubscribeRoute(transport: Transport, id: string): SubscribeRoute {
   };
 }
 
-/** A final status, and the request id of the refusal that gave it ("" from a message). */
+/**
+ * A final status, with the HTTP status that gave it: 101 for a websocket
+ * message (the socket's opening), 200 for the file's read after a refusal,
+ * the refusal's own (410, 500) for a conversion. requestId: a 500
+ * refusal's, else "".
+ */
 interface FinalStatus {
   status: string;
+  statusCode: number;
   requestId: string;
+}
+
+/** Adds an audio file. Internal: upload() passes its signal. */
+async function addAudioFile(
+  transport: Transport,
+  request: AddAudioFileRequest,
+  signal: AbortSignal | undefined,
+): Promise<AddAudioFileResponse> {
+  return transport.request<AddAudioFileResponse>(
+    withSignal(
+      {
+        method: "POST",
+        path: "/api/v1/audio/file",
+        body: { ...request, org_id: transport.orgId },
+        scopes: audioScopes(transport.orgId),
+      },
+      signal,
+    ),
+  );
 }
 
 interface WaitOptions<T> {
@@ -304,7 +339,7 @@ interface WaitOptions<T> {
   statusOf: (update: T) => unknown;
   inProgress: Set<string>;
   /** The status a refused opening (410, 500) stands for; throws for any other refusal. */
-  onRefused: (refusal: UBIKError) => Promise<string>;
+  onRefused: (refusal: UBIKError) => Promise<FinalStatus>;
   signal: AbortSignal;
 }
 
@@ -317,6 +352,7 @@ interface WaitOptions<T> {
  * where the file is: a status reached between the route's check and the
  * socket's listening (the audio converter checks, then listens) would
  * otherwise never come. A socket that closes or goes silent is opened again.
+ * close() closes the socket and any socket still opening: none outlives it.
  */
 async function waitForStatus<T>(
   options: WaitOptions<T>,
@@ -326,8 +362,7 @@ async function waitForStatus<T>(
     if (refusal.statusCode !== 410 && refusal.statusCode !== 500) {
       throw refusal;
     }
-    const status = await options.onRefused(refusal);
-    return { status, requestId: refusal.statusCode === 500 ? refusal.requestId : "" };
+    return options.onRefused(refusal);
   };
 
   const first = await openSubscription<T>(transport, route, signal);
@@ -337,12 +372,20 @@ async function waitForStatus<T>(
     return { result, close() {} };
   }
   let current: SocketSubscription<T> = first.subscription;
-  let closed = false;
+  // Aborts with the signal, or on close(): stops a pause or an opening, whose
+  // socket openSubscription then closes instead of giving it.
+  const closing = new AbortController();
+  const abortOnClose = { signal: AbortSignal.any([signal, closing.signal]) };
   const result = (async (): Promise<FinalStatus> => {
     let failures = 0;
     for (;;) {
       const subscription = current;
       try {
+        // Practically, not strictly, race-free: this GET happens after the
+        // 101, but the converter subscribes the socket a moment later
+        // (Subscribe() after the upgrade), so a status published between the
+        // 101 and Subscribe() is in neither this answer nor the socket. The
+        // window is that one step on the server; the job timeout bounds it.
         const refusal = await askWhy(transport, route, signal);
         if (refusal !== undefined) {
           subscription.close();
@@ -352,21 +395,21 @@ async function waitForStatus<T>(
           failures = 0;
           const status = options.statusOf(update);
           if (typeof status === "string" && !options.inProgress.has(status)) {
-            return { status, requestId: "" };
+            return { status, statusCode: 101, requestId: "" };
           }
         }
         throw new ConnectionError("The websocket closed", "");
       } catch (error) {
         subscription.close();
-        if (closed || signal.aborted || !(error instanceof ConnectionError)) {
+        if (abortOnClose.signal.aborted || !(error instanceof ConnectionError)) {
           throw signal.aborted ? signal.reason : error;
         }
         failures++;
         if (failures > REOPEN_ATTEMPTS) {
           throw error;
         }
-        await pause(REOPEN_DELAY_MS, signal);
-        const next = await openSubscription<T>(transport, route, signal);
+        await pause(timings.reopenDelayMs, abortOnClose.signal);
+        const next = await openSubscription<T>(transport, route, abortOnClose.signal);
         if (next.kind === "refused") {
           return refused(next.error);
         }
@@ -379,24 +422,10 @@ async function waitForStatus<T>(
   return {
     result,
     close() {
-      closed = true;
+      closing.abort(new ConnectionError("The wait was closed", ""));
       current.close();
     },
   };
-}
-
-function pause(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const onAbort = (): void => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
 }
 
 /**

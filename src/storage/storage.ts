@@ -17,7 +17,7 @@
 import { type ListAnswer, listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import { openSubscription, type SubscribeRoute } from "../internal/subscription.js";
-import { FILE_TIMEOUT_MS, type Transport } from "../internal/transport.js";
+import { type ApiRequest, FILE_TIMEOUT_MS, type Transport } from "../internal/transport.js";
 import type { ListQuery, PagePromise } from "../list.js";
 import type { SubscribeOptions, Subscription } from "../subscription.js";
 import type * as Types from "./types.js";
@@ -123,13 +123,7 @@ export class Storage {
    *   organization
    */
   async add(request: AddFileRequest): Promise<FileDescriptor> {
-    const transport = this.#transport;
-    return transport.request<FileDescriptor>({
-      method: "POST",
-      path: "/api/v1/storage/file",
-      body: { ...request, org_id: transport.orgId },
-      scopes: fileScopes(transport.orgId),
-    });
+    return addFile(this.#transport, request, undefined);
   }
 
   /**
@@ -140,13 +134,7 @@ export class Storage {
    *   isn't shared with the API key
    */
   async get(id: string): Promise<PublicGetFileResponse> {
-    const transport = this.#transport;
-    return transport.request<PublicGetFileResponse>({
-      method: "GET",
-      path: `/api/v1/storage/file/${segment(id, "id")}`,
-      query: { org_id: transport.orgId },
-      scopes: fileScopes(transport.orgId),
-    });
+    return getFile(this.#transport, id, undefined);
   }
 
   /**
@@ -190,18 +178,19 @@ export class Storage {
         `The upload is ${bytes.length} bytes, multipart envelope included: the limit is ${UPLOAD_LIMIT_BYTES}`,
       );
     }
-    const request: Parameters<Transport["request"]>[0] = {
-      method: "POST",
-      path: "/api/v1/storage/upload",
-      headers: { FileID: id, OrgID: transport.orgId },
-      content: { type, bytes },
-      scopes: fileScopes(transport.orgId),
-      timeoutMs: FILE_TIMEOUT_MS,
-    };
-    if (options.signal !== undefined) {
-      request.signal = options.signal;
-    }
-    await transport.request<unknown>(request);
+    await transport.request<unknown>(
+      withSignal(
+        {
+          method: "POST",
+          path: "/api/v1/storage/upload",
+          headers: { FileID: id, OrgID: transport.orgId },
+          content: { type, bytes },
+          scopes: fileScopes(transport.orgId),
+          timeoutMs: FILE_TIMEOUT_MS,
+        },
+        options.signal,
+      ),
+    );
   }
 
   /**
@@ -227,6 +216,49 @@ export class Storage {
     }
     return opening.subscription;
   }
+}
+
+/** Adds a file. Internal: ubik.audio().upload() passes its signal. */
+export async function addFile(
+  transport: Transport,
+  request: AddFileRequest,
+  signal: AbortSignal | undefined,
+): Promise<FileDescriptor> {
+  return transport.request<FileDescriptor>(
+    withSignal(
+      {
+        method: "POST",
+        path: "/api/v1/storage/file",
+        body: { ...request, org_id: transport.orgId },
+        scopes: fileScopes(transport.orgId),
+      },
+      signal,
+    ),
+  );
+}
+
+/** Gets a file. Internal: ubik.audio().upload() passes its signal. */
+export async function getFile(
+  transport: Transport,
+  id: string,
+  signal: AbortSignal | undefined,
+): Promise<PublicGetFileResponse> {
+  return transport.request<PublicGetFileResponse>(
+    withSignal(
+      {
+        method: "GET",
+        path: `/api/v1/storage/file/${segment(id, "id")}`,
+        query: { org_id: transport.orgId },
+        scopes: fileScopes(transport.orgId),
+      },
+      signal,
+    ),
+  );
+}
+
+/** The request, with the signal when there is one. */
+export function withSignal(request: ApiRequest, signal: AbortSignal | undefined): ApiRequest {
+  return signal === undefined ? request : { ...request, signal };
 }
 
 /** The files subscribe route of a file. Internal: ubik.audio().upload() uses it too. */

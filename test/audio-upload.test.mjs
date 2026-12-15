@@ -12,6 +12,8 @@ import {
   UBIK,
   UBIKError,
 } from "@ubik-io/ubik";
+// Internal, not exported by the package: the same module the package loads.
+import { timings } from "../dist/esm/internal/subscription.js";
 import {
   AUDIO_ID,
   AUDIO_SUBSCRIBE,
@@ -131,7 +133,8 @@ test("a file status that fails (FAILED_ANTIVIRUS) is a FileStatusError naming it
       error instanceof UBIKError &&
       error.status === "FAILED_ANTIVIRUS" &&
       error.fileId === FILE_ID &&
-      error.statusCode === 0 &&
+      // A websocket message gave the status: the socket's 101, never 0.
+      error.statusCode === 101 &&
       /FAILED_ANTIVIRUS/.test(error.message),
   );
   assert.ok(!steps(server).includes("POST /api/v1/audio/file"));
@@ -172,7 +175,12 @@ test("the file's socket refused with 410 for a DELETED file is a FileStatusError
   t.after(() => server.close());
   await assert.rejects(
     ubik.audio().upload(CONTENT, { filename: "x.mp3" }),
-    (error) => error instanceof FileStatusError && error.status === "DELETED",
+    (error) =>
+      error instanceof FileStatusError &&
+      error.status === "DELETED" &&
+      // The file's read gave the status.
+      error.statusCode === 200 &&
+      error.requestId === "",
   );
 });
 
@@ -188,7 +196,8 @@ test("the file's socket refused with 500 (already failed): the file's status nam
     (error) =>
       error instanceof FileStatusError &&
       error.status === "FAILED_STORAGE_UPLOAD" &&
-      error.statusCode === 500 &&
+      // The file's read gave the status; the 500's request id stays.
+      error.statusCode === 200 &&
       error.requestId !== "",
   );
 });
@@ -236,7 +245,7 @@ test("a conversion that fails (CONVERSION_ERROR) is a FileStatusError on the con
       error instanceof FileStatusError &&
       error.status === "CONVERSION_ERROR" &&
       error.fileId === AUDIO_ID &&
-      error.statusCode === 0,
+      error.statusCode === 101,
   );
   await allClosed(sockets);
 });
@@ -302,7 +311,12 @@ test("a socket the server closes is opened again; the route is asked again, then
 
 test("a socket that keeps closing is given up after 5 openings: ConnectionError", async (t) => {
   const { ubik, server } = await fakeUBIK({ conversionStatuses: ["CLOSE"] });
-  t.after(() => server.close());
+  const saved = { ...timings };
+  timings.reopenDelayMs = 1;
+  t.after(() => {
+    Object.assign(timings, saved);
+    return server.close();
+  });
   await assert.rejects(ubik.audio().upload(CONTENT, { filename: "x.mp3" }), ConnectionError);
   assert.equal(steps(server).filter((s) => s === `WS ${AUDIO_SUBSCRIBE}`).length, 6);
 });
@@ -428,4 +442,23 @@ test("in a browser (no Node websocket), following a status is refused, the token
     (error) => error instanceof UBIKError && /needs Node 22.3 or later/.test(error.message),
   );
   assert.equal(server.requests.length, 0);
+});
+
+test("a failed opening is tried again after a short pause, not at once", async (t) => {
+  const openings = [];
+  const answers = [503, 503, "open"];
+  const { ubik, server } = await fakeUBIK({
+    storageOpen: () => {
+      openings.push(Date.now());
+      return answers.shift() ?? "open";
+    },
+    storageAsk: [503, 503, 400],
+  });
+  t.after(() => server.close());
+  assert.deepEqual(await ubik.audio().upload(CONTENT, { filename: "x.mp3" }), CONVERTED);
+  assert.ok(openings.length >= 3);
+  for (let i = 1; i < 3; i++) {
+    const gap = openings[i] - openings[i - 1];
+    assert.ok(gap >= timings.openRetryDelayMs - 20, `attempt ${i + 1} came after ${gap} ms`);
+  }
 });

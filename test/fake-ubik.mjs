@@ -53,6 +53,10 @@ export const AUDIO_SUBSCRIBE = `/api/v1/audio/file/${AUDIO_ID}/subscribe`;
  * - storageAsk / audioAsk: the answer to each plain GET of the subscribe
  *   route, in turn (400: it would open); the last one repeats.
  * - uploadStatus, fileGet: the upload's answer, the file's get.
+ * - storageOnOpen: what each file socket sends once open, before the upload
+ *   (e.g. ["CLOSE"]).
+ * - hold: "METHOD path" → an async function awaited before that request is
+ *   answered (to abort meanwhile, or delay it).
  */
 export async function fakeUBIK(options = {}) {
   const o = {
@@ -71,6 +75,8 @@ export async function fakeUBIK(options = {}) {
     uploadStatus: 200,
     fileGet: { status: 200, body: fileDescriptor(FILE_ID, "DONE") },
     addAudioAnswer: fileDescriptor(AUDIO_ID, "WAITING_FOR_UPLOAD"),
+    storageOnOpen: [],
+    hold: {},
     ...options,
   };
   const turn = (list) => (list.length > 1 ? list.shift() : list[0]);
@@ -106,8 +112,9 @@ export async function fakeUBIK(options = {}) {
   const text = (status, body = "") => ({ status, body });
   const json = (status, value) => ({ status, body: JSON.stringify(value) });
   const server = await startServer({
-    onRequest: (request) => {
+    onRequest: async (request) => {
       const path = request.url.split("?")[0];
+      await o.hold[`${request.method} ${path}`]?.();
       if (request.method === "POST" && path === "/api/v1/storage/file") {
         return json(201, fileDescriptor(FILE_ID, "WAITING_FOR_UPLOAD"));
       }
@@ -153,6 +160,7 @@ export async function fakeUBIK(options = {}) {
       const path = request.url.split("?")[0];
       if (path === STORAGE_SUBSCRIBE) {
         sockets.storage.push(socket);
+        play(socket, o.storageOnOpen, fileUpdate);
       } else {
         sockets.audio.push(socket);
         const script = Array.isArray(o.conversionStatuses[0])
