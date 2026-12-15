@@ -163,6 +163,8 @@ class ReconnectingSubscription<T> {
   /** The next socket, opening after a RECONNECT_SOON. */
   #next: SubscribeSocket | undefined;
   #swapping = false;
+  /** Openings given up after openingTimeoutMs, for start()'s error. */
+  #timeouts = 0;
   /** The first opening succeeded: subscribe() returned. */
   #started = false;
   /** The socket closed while the next one was opening. */
@@ -207,12 +209,16 @@ class ReconnectingSubscription<T> {
             last = outcome.refusal ?? last;
         }
       }
-      throw (
-        last ??
-        new ConnectionError(
-          `The websocket ${this.#route.path} was never accepted: ${attempts} openings failed while the route answered a plain GET as one it would open (400 Bad Request)`,
-          "",
-        )
+      if (last !== undefined) {
+        throw last;
+      }
+      const timedOut =
+        this.#timeouts > 0
+          ? `, ${this.#timeouts} of them timed out after ${reconnectSettings.openingTimeoutMs} ms,`
+          : "";
+      throw new ConnectionError(
+        `The websocket ${this.#route.path} was never accepted: ${attempts} openings failed${timedOut} while the route answered a plain GET as one it would open`,
+        "",
       );
     } catch (error) {
       this.close();
@@ -283,6 +289,9 @@ class ReconnectingSubscription<T> {
     if (opened) {
       this.#isOpen();
       return { kind: "open" };
+    }
+    if (socket.timedOut) {
+      this.#timeouts++;
     }
     this.#socket = undefined;
     let refusal: UBIKError | undefined;
@@ -552,6 +561,10 @@ class SubscribeSocket {
   #ended = false;
   #silence: ReturnType<typeof setTimeout> | undefined;
   #opening: ReturnType<typeof setTimeout> | undefined;
+  /** Settles opened; #end() resolves it to false if the socket never opened. */
+  #settle: (opened: boolean) => void = () => {};
+  /** The opening was given up after openingTimeoutMs. */
+  timedOut = false;
 
   constructor(
     socket: WebSocketClientSocket,
@@ -562,9 +575,11 @@ class SubscribeSocket {
     this.#onDropped = onDropped;
     let isOpen = false;
     this.opened = new Promise((resolve) => {
+      this.#settle = resolve;
       // No answer to the opening in time: it failed, and the socket is closed.
       this.#opening = setTimeout(() => {
         if (!isOpen) {
+          this.timedOut = true;
           this.#end();
           resolve(false);
         }
@@ -632,6 +647,9 @@ class SubscribeSocket {
     this.#ended = true;
     clearTimeout(this.#silence);
     clearTimeout(this.#opening);
+    // Closed before it opened: a client that never fires close can't leave
+    // the opening waiting (no effect once opened has settled).
+    this.#settle(false);
     try {
       // CONNECTING (0) or OPEN (1).
       if (this.#socket.readyState <= 1) {

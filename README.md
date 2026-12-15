@@ -422,7 +422,8 @@ failed 500. `ubik.audio().subscribe(converted.id, { onUpdate })` follows a conve
 from NEW to DONE or a failure; a conversion already DONE is a 410: check `converted.status` first.
 
 A subscription stays open after a final status: close it with `close()` or its `signal`. Until then
-it reconnects on its own after a close, an error or 60 seconds of silence, forever, waiting longer
+it reconnects on its own after a close, an error or 60 seconds of silence (an opening with no
+answer is given up after 30 s), forever, waiting longer
 each time (1 s, then 1.5 times more, up to 60 s, with random jitter, like Google's Firestore; a
 socket that stayed up 10 s starts the curve over), each time with a valid access token from the
 AuthClient, renewed after a 401.

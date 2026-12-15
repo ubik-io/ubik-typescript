@@ -1049,3 +1049,48 @@ test("a 429 on the first opening keeps the normal curve, then rejects with the 4
   );
   assert.deepEqual(delays, [0, 1_000, 1_500]);
 });
+
+test("an abort during the first opening, with a client that never fires close: subscribe() rejects with the signal's reason", async (t) => {
+  reconnectWith(t);
+  const sockets = [];
+  const webSocketClient = {
+    open() {
+      const socket = new HeldSocket();
+      sockets.push(socket);
+      return socket;
+    },
+  };
+  const ubik = new UBIK({
+    orgId: ORG,
+    authClient: new FakeAuthClient(),
+    host: "https://api.example",
+    webSocketClient,
+  });
+  const controller = new AbortController();
+  const opening = ubik.storage().subscribe("f1", { onUpdate() {}, signal: controller.signal });
+  await until(() => sockets.length === 1);
+  const reason = new Error("the caller gave up");
+  controller.abort(reason);
+  const outcome = await Promise.race([
+    opening.then(
+      () => "resolved",
+      (e) => e,
+    ),
+    sleep(1_000).then(() => "hung"),
+  ]);
+  assert.equal(outcome, reason);
+  assert.equal(sockets[0].closeCalls, 1);
+});
+
+test("openings that all time out: the error names the route and says how many timed out", async (t) => {
+  reconnectWith(t, { openingTimeoutMs: 50 });
+  const { server: s, ubik } = await server({ open: () => new Promise(() => {}) });
+  t.after(() => s.close());
+  await assert.rejects(
+    ubik.storage().subscribe("f1", { onUpdate() {} }),
+    (e) =>
+      e instanceof ConnectionError &&
+      e.message.includes("/api/v1/storage/file/f1/subscribe") &&
+      /3 openings failed, 3 of them timed out after 50 ms/.test(e.message),
+  );
+});

@@ -27,4 +27,3 @@ changes, copy the new version here, run `npm run generate`, review the diff, the
 
 `files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
-
