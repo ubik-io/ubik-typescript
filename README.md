@@ -708,7 +708,7 @@ for (const member of view.member_list) {
 }
 
 // Your favorite view is always there, empty until you save members in it. Only its members change.
-// member_list replaces them all: read the view just before, and send each member once.
+// member_list replaces all the members you see: read the view just before, and send each one once.
 const favorites = await views.get("favorite");
 if (!favorites.member_list.some((member) => member.resource_id === extensionId)) {
   const members = favorites.member_list.map(({ org_id, resource_type, resource_id }) => ({
