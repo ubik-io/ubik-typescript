@@ -489,6 +489,7 @@ paths:
   /api/v1/contact/me/search:
     get:
       operationId: SearchPersonalContact
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Search your personal contacts
@@ -541,6 +542,7 @@ paths:
   /api/v1/contact/me/list:
     post:
       operationId: ListPersonalContact
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: List your personal contacts
@@ -622,6 +624,7 @@ paths:
   /api/v1/contact/me/{contact_id}:
     get:
       operationId: GetPersonalContact
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Get a personal contact
@@ -661,6 +664,7 @@ paths:
           $ref: '#/components/responses/ServerError'
     patch:
       operationId: UpdatePersonalContact
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Update a personal contact
@@ -733,6 +737,7 @@ paths:
           $ref: '#/components/responses/ServerError'
     delete:
       operationId: RemovePersonalContact
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Remove a personal contact
@@ -769,6 +774,7 @@ paths:
   /api/v1/contact/me:
     post:
       operationId: AddPersonalContact
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Add a personal contact
@@ -839,6 +845,7 @@ paths:
   /api/v1/contact/me/view/list:
     post:
       operationId: ListContactView
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: List your contact views
@@ -972,6 +979,7 @@ paths:
   /api/v1/contact/me/view/{view_id}:
     get:
       operationId: GetContactView
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Get a contact view
@@ -1064,6 +1072,7 @@ paths:
           $ref: '#/components/responses/ServerError'
     patch:
       operationId: UpdateContactView
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Update a contact view
@@ -1193,6 +1202,7 @@ paths:
           $ref: '#/components/responses/ServerError'
     delete:
       operationId: RemoveContactView
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Remove a contact view
@@ -1227,6 +1237,7 @@ paths:
   /api/v1/contact/me/view:
     post:
       operationId: AddContactView
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Add a contact view
@@ -1324,6 +1335,7 @@ paths:
   /api/v1/contact/me/subscribe:
     get:
       operationId: SubscribePersonal
+      x-person-token-only: true
       security:
         - ubikToken: []
       summary: Follow your personal contacts and views

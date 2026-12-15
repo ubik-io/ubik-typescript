@@ -30,7 +30,7 @@ changes, copy the new version here, run `npm run generate`, review the diff, the
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 
 `contacts.yaml` is the site's own build, not the live file yet: `client/scripts/check-developers.mjs
---write` run in a scratch copy of ubik-www `contact-reference` ce6576c (built from ringo-contact
+--write` run in a scratch copy of ubik-www `contact-reference` bb6fa10 (built from ringo-contact
 234ee23); the same build gives every other file here byte for byte. It has the organization
 contacts, and the personal contacts, contact views and their socket (`/api/v1/contact/me`). The
 service's file marks those 12 routes `x-person-token-only: true`; the public build drops that key,

@@ -85,14 +85,14 @@ function parameters({ document, operation }) {
 }
 
 /**
- * True for a route only a person's own token opens. The service's file marks
- * it x-person-token-only: true; the site's public build drops that key (its
- * PUBLIC_EXTENSIONS don't list it), and such a route is the one with no
- * x-api-key-scopes and security ubikToken []. Both are read: the mark when
- * the file has it, the shape always.
+ * True for a route only a person's own token opens: the file marks it
+ * x-person-token-only: true (the site's public build keeps that key since
+ * ubik-www contact-reference bb6fa10). The test below also checks that the
+ * mark matches the route's shape: no x-api-key-scopes and security
+ * ubikToken [].
  */
 function personTokenOnly(operation) {
-  return operation["x-person-token-only"] === true || operation["x-api-key-scopes"] === undefined;
+  return operation["x-person-token-only"] === true;
 }
 
 /**
@@ -183,6 +183,8 @@ test("person-token-only: exactly the 12 /me operations; the SDK asks them for []
     if (operation["x-person-token-only"] !== undefined) {
       assert.equal(operation["x-person-token-only"], true, key);
     }
+    // The mark and the shape agree: no route has one without the other.
+    assert.equal(personTokenOnly(operation), operation["x-api-key-scopes"] === undefined, key);
     if (personTokenOnly(operation)) {
       assert.deepEqual(operation.security, [{ ubikToken: [] }], key);
       assert.equal(operation["x-api-key-scopes"], undefined, key);
