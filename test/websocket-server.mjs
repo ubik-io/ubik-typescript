@@ -2,6 +2,14 @@
 // the subscribe routes: no dependency, text frames only (RFC 6455).
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
+import { after } from "node:test";
+
+// A test that fails before it closes its subscription leaves it reconnecting
+// forever: 5 s after the file's last test, the process exits with 1, so the
+// run is red instead of hanging. Unref'd: a clean file exits at once.
+after(() => {
+  setTimeout(() => process.exit(1), 5_000).unref();
+});
 
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
