@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { FileStatusError, UBIK } from "@ubik-io/ubik";
+import { FileStatusError, FileStorage, UBIK } from "@ubik-io/ubik";
 import Ajv from "ajv";
 import { parse } from "yaml";
 import { CONTENT, CONVERTED, fakeUBIK } from "./fake-ubik.mjs";
@@ -190,8 +190,12 @@ test("POST /api/v1/storage/upload: the file's headers, scopes and multipart part
     headers: { "content-type": request.headers["Content-Type"] },
   }).formData();
   assert.deepEqual([...form.keys()], ["file"]);
-  // The limit the SDK checks is the file's.
-  assert.match(entry.operation.description, /at most 104857600 bytes/);
+  // The limit the SDK checks is the file's: 100 MB, 104857600 bytes in the 413's example.
+  assert.match(entry.operation.description, /at most 100 MB/);
+  assert.match(
+    entry.operation.responses["413"].content["text/plain"].example,
+    new RegExp(`${FileStorage.UPLOAD_LIMIT_BYTES} bytes`),
+  );
 });
 
 test("the subscribe routes: opened with the file's query (org_id), the token only in the header", async (t) => {
@@ -241,24 +245,36 @@ test("the files' websocket messages are the shape the SDK reads", () => {
       "application/json"
     ];
   validate("files", "SubscribeMessage", storageMessage.example);
+  // The route sends DATA and PING; the SDK's answer, PONG with the same data_base64, is in the
+  // description.
   assert.deepEqual(files.components.schemas.SubscribeMessage.properties.type.enum, [
     "DATA",
     "PING",
-    "PONG",
   ]);
+  for (const doc of [files, audioFiles]) {
+    const path = Object.keys(doc.paths).find((p) => p.endsWith("/subscribe"));
+    assert.match(
+      doc.paths[path].get.description,
+      /answer it\s+with a PONG message holding the same data_base64/,
+    );
+  }
   const update = JSON.parse(Buffer.from(storageMessage.example.data_base64, "base64").toString());
   assert.deepEqual(Object.keys(update), ["request_id", "issuer_email", "file"]);
-  validate("files", "FileDescriptor", update.file);
-  // ubik.storage().subscribe()'s FileUpdate: the same three fields.
-  const source = readFileSync(new URL("../src/storage/storage.ts", import.meta.url), "utf8");
-  const body = source.match(/interface FileUpdate \{([\s\S]*?)\n\}/)[1];
-  assert.deepEqual(
-    [...body.matchAll(/^\s*(\w+)(\??): /gm)].map((m) => m[1]),
-    ["request_id", "issuer_email", "file"],
-  );
+  // ubik.storage().subscribe() gives the file's FileUpdate schema (FileStorage.FileUpdate).
+  validate("files", "FileUpdate", update);
 
   const audioSchema = audioFiles.components.schemas.SubscribeMessage;
-  assert.match(audioSchema.properties.data_base64.description, /a ConversionUpdate for DATA/);
+  assert.match(audioSchema.properties.data_base64.description, /DATA: a step of the conversion/);
+  // ubik.audio().subscribe() gives the file's ConversionUpdate (AudioFiles.ConversionUpdate).
+  const audioMessage =
+    audioFiles.paths["/api/v1/audio/file/{id}/subscribe"].get.responses["101"].content[
+      "application/json"
+    ].example;
+  validate(
+    "audio-files",
+    "ConversionUpdate",
+    JSON.parse(Buffer.from(audioMessage.data_base64, "base64").toString()),
+  );
   assert.deepEqual(audioSchema.properties.type.enum, ["DATA", "PING"]);
   assert.ok(audioFiles.components.schemas.ConversionUpdate.required.includes("status"));
 });
@@ -273,7 +289,7 @@ function listed(text, label) {
 
 const fileStatuses = files.components.schemas.Status.enum;
 const fileSubscribe = files.paths["/api/v1/storage/file/{id}/subscribe"].get.description;
-const fileInProgress = listed(fileSubscribe, "only takes a file that isn't final yet:");
+const fileInProgress = listed(fileSubscribe, "opens only for a file that isn't final yet:");
 const conversionStatuses = audioFiles.components.schemas.ConversionUpdate.properties.status.enum;
 const conversionSubscribe = audioFiles.paths["/api/v1/audio/file/{id}/subscribe"].get.description;
 const conversionInProgress = listed(conversionSubscribe, "The steps, in order:").filter(

@@ -1,9 +1,9 @@
 // Compiled by test/cdr-types.test.mjs against the built package: what an app
 // writes with the files and audio file types. A line marked @ts-expect-error must fail.
 import {
-  type Audio,
+  type AudioFiles,
   FileStatusError,
-  type Storage,
+  type FileStorage,
   type Subscription,
   UBIK,
   type UBIKError,
@@ -23,13 +23,13 @@ export const nodeClient: WebSocketClient = UBIK.createNodeWebSocketClient();
 
 export async function app(ubik: UBIK, content: Uint8Array): Promise<string> {
   // One call: upload, scan, conversion; the id virtual receptionists take.
-  const converted: Storage.PublicGetFileResponse = await ubik.audio().upload(content, {
+  const converted: FileStorage.PublicGetFileResponse = await ubik.audio().upload(content, {
     filename: "Main menu greeting.mp3",
     timeoutMs: 600_000,
     signal: AbortSignal.timeout(600_000),
   });
   const audioFileId: string = converted.id;
-  const status: Storage.Status = converted.status;
+  const status: FileStorage.Status = converted.status;
   // @ts-expect-error: the filename is required
   await ubik.audio().upload(content, {});
   // @ts-expect-error: the content is bytes
@@ -47,12 +47,12 @@ export async function app(ubik: UBIK, content: Uint8Array): Promise<string> {
 
   // The routes one by one.
   const files = ubik.storage();
-  const request: Storage.AddFileRequest = { filename: "notes.txt", context: "NOTES" };
+  const request: FileStorage.AddFileRequest = { filename: "notes.txt", context: "NOTES" };
   // @ts-expect-error: context is required
-  const missing: Storage.AddFileRequest = { filename: "notes.txt" };
-  const added: Storage.FileDescriptor = await files.add(request);
+  const missing: FileStorage.AddFileRequest = { filename: "notes.txt" };
+  const added: FileStorage.FileDescriptor = await files.add(request);
   const updates: Subscription = await files.subscribe(added.id, {
-    onUpdate: (update: Storage.FileUpdate) => {
+    onUpdate: (update: FileStorage.FileUpdate) => {
       if (update.file.status === "DONE") {
         updates.close();
       }
@@ -67,11 +67,11 @@ export async function app(ubik: UBIK, content: Uint8Array): Promise<string> {
   for await (const _ of updates) {
   }
   await files.upload(added.id, content, { signal: new AbortController().signal });
-  const query: Storage.ListFileQuery = {
+  const query: FileStorage.ListFileQuery = {
     filter: { operation_list: [{ field_name: "id", operator: "=", values: [added.id] }] },
     sort: { field_name: "", is_ascending: false },
   };
-  const badQuery: Storage.ListFileQuery = {
+  const badQuery: FileStorage.ListFileQuery = {
     // @ts-expect-error: the list filters on id and org_id only
     filter: { operation_list: [{ field_name: "filename", operator: "=", values: ["x"] }] },
   };
@@ -82,18 +82,18 @@ export async function app(ubik: UBIK, content: Uint8Array): Promise<string> {
   const link: string = (await files.get(added.id)).download_url;
   await files.remove(added.id);
 
-  const conversion: Audio.AddAudioFileResponse = await ubik.audio().add({ file_id: added.id });
+  const conversion: AudioFiles.AddAudioFileResponse = await ubik.audio().add({ file_id: added.id });
   const steps: Subscription = await ubik.audio().subscribe(conversion.id, {
     onUpdate: (step) => {
-      const value: Audio.ConversionStatus = step.status;
+      const value: AudioFiles.ConversionStatus = step.status;
       if (value === "DONE" || value === "CONVERSION_ERROR") {
         steps.close();
       }
     },
   });
-  // A status this library doesn't know yet is still a Storage.Status.
-  const later: Storage.Status = "SOMETHING_NEW";
-  const fileStatus: Audio.FileStatus = conversion.status;
+  // A status this library doesn't know yet is still a FileStorage.Status.
+  const later: FileStorage.Status = "SOMETHING_NEW";
+  const fileStatus: AudioFiles.Status = conversion.status;
   void [status, missing, badQuery, link, later, fileStatus, count];
   return audioFileId;
 }

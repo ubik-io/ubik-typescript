@@ -59,7 +59,7 @@ export interface PublicGetFileResponse {
    */
   context: string;
   /**
-   * The scopes whose holders may get and remove the file.
+   * The scopes whose holders may read and remove the file.
    */
   share_with_scope_list: string[] | null;
   /**
@@ -84,6 +84,24 @@ export interface PublicGetFileResponse {
   download_url: string;
 }
 
+/**
+ * A new status of a file, the data of a DATA message.
+ */
+export interface FileUpdate {
+  /**
+   * The id of the request behind this status, the upload or the removal.
+   */
+  request_id: string;
+  /**
+   * Who sent that request. For an API key, its id.
+   */
+  issuer_email: string;
+  /**
+   * The file, as List files gives it, with its new status.
+   */
+  file: FileDescriptor;
+}
+
 export interface FileDescriptor {
   /**
    * The file's id.
@@ -106,7 +124,7 @@ export interface FileDescriptor {
    */
   context: string;
   /**
-   * The scopes whose holders may get and remove the file.
+   * The scopes whose holders may read and remove the file.
    */
   share_with_scope_list: string[] | null;
   /**

@@ -161,51 +161,37 @@ paths:
           fr: "Aucun\_: toute clé d'API a cet accès"
       summary: Follow an audio file's conversion
       x-summary-fr: Suivre la conversion d'un fichier audio
-      description: >
-        Open a websocket that tells you each step of an audio file's
-
-        conversion, until it is DONE or fails. Send your token in the
-
-        Authorization header; a browser, which cannot set headers on a
-
+      description: |
+        Open a websocket that sends each step of an audio file's conversion,
+        until it is DONE or fails. Send your token in the Authorization
+        header; a page of UBIK's site, which cannot set headers on a
         websocket, sends it in access_token instead.
 
-
         You get no message for the step the conversion is at when you
-
         connect, only the steps after. If the conversion is already DONE, the
-
         websocket doesn't open (410); if it already failed, it doesn't open
-
         either (500): unless it ended in CONVERSION_ERROR, send the same
+        file_id to Convert an audio file again to retry it. The websocket
+        stays open after the last step: close it once you get DONE or a
+        failure. Each DATA message holds a step of the conversion (the 101
+        answer shows its fields).
 
-        file_id to Convert an audio file again to retry it. The websocket stays open after the last
-        step: close it
-
-        once you get DONE or a failure.
-
-
-        Each message is JSON: type, and data_base64, its data in base64.
-
-        - DATA: a step of the conversion. data_base64 is the JSON of a
-          conversion step (ConversionUpdate).
-        - PING: sent every 20 seconds while the websocket is open. data_base64
-          is the JSON {"id":"..."}. You may answer it with a PONG message
-          whose data_base64 is the same JSON; the websocket stays open whether
-          you answer or not, and a PONG whose content isn't JSON is ignored.
+        Every 20 seconds the websocket sends a PING message. You may answer it
+        with a PONG message holding the same data_base64; the websocket stays
+        open whether you answer or not, and a PONG whose content isn't JSON is
+        ignored. PONG is the only message to send: a message that isn't JSON,
+        whose data_base64 isn't base64, or whose type is unknown closes the
+        websocket.
 
         The steps, in order: NEW (waiting its turn), DOWNLOADING_ORIGINAL,
-
         CONVERTING_AUDIO, UPLOADING_CONVERTED, DONE (the audio file can be
-
         used). A failure ends it instead:
-
         - CONVERSION_ERROR: the file isn't audio that can be converted, or the
           converted file is over 100 MB. Retrying can't help.
         - INTERNAL_ERROR, TIMEOUT_PICKUP_FROM_QUEUE, TIMEOUT_DOWNLOADING,
           TIMEOUT_CONVERTING_AUDIO, SERVER_SHUTDOWN_WHILE_PROCESSING: send the
           same file_id to Convert an audio file again to retry it.
-      x-description-fr: "Ouvrez un websocket qui vous indique chaque étape de la conversion\nd'un fichier audio, jusqu'à ce qu'elle soit terminée (DONE) ou\néchoue. Envoyez votre jeton dans l'en-tête Authorization ; un\nnavigateur, qui ne peut pas mettre d'en-tête sur un websocket,\nl'envoie plutôt dans access_token.\n\nVous ne recevez pas de message pour l'étape où en est la conversion\nquand vous vous connectez, seulement pour les étapes suivantes. Si la\nconversion est déjà terminée (DONE), le websocket ne s'ouvre pas\n(410) ; si elle a déjà échoué, il ne s'ouvre pas non plus (500)\_:\nsauf si elle a fini en CONVERSION_ERROR, envoyez le même file_id à\nConvertir un fichier audio pour la relancer.\nLe websocket reste ouvert après la dernière étape\_: fermez-le quand\nvous recevez DONE ou un échec.\n\nChaque message est du JSON\_: type, et data_base64, ses données en\nbase64.\n- DATA\_: une étape de la conversion. data_base64 est le JSON d'une\n  étape de conversion (ConversionUpdate).\n- PING\_: envoyé toutes les 20 secondes tant que le websocket est\n  ouvert. data_base64 est le JSON {\"id\":\"...\"}. Vous pouvez y\n  répondre par un message PONG dont data_base64 est le même JSON ; le\n  websocket reste ouvert que vous répondiez ou non, et un PONG dont\n  le contenu n'est pas du JSON est ignoré.\n\nLes étapes, dans l'ordre\_: NEW (en attente de son tour),\nDOWNLOADING_ORIGINAL, CONVERTING_AUDIO, UPLOADING_CONVERTED, DONE (le\nfichier audio peut être utilisé). Un échec la termine plutôt\_:\n- CONVERSION_ERROR\_: le fichier n'est pas de l'audio qui peut être\n  converti, ou le fichier converti dépasse 100 Mo. Un nouvel essai ne\n  peut pas aider.\n- INTERNAL_ERROR, TIMEOUT_PICKUP_FROM_QUEUE, TIMEOUT_DOWNLOADING,\n  TIMEOUT_CONVERTING_AUDIO, SERVER_SHUTDOWN_WHILE_PROCESSING\_:\n  envoyez le même file_id à Convertir un fichier audio pour la\n  relancer.\n"
+      x-description-fr: "Ouvrez un websocket qui envoie chaque étape de la conversion d'un\nfichier audio, jusqu'à ce qu'elle soit terminée (DONE) ou échoue.\nEnvoyez votre jeton dans l'en-tête Authorization ; une page du site\nd'UBIK, qui ne peut pas mettre d'en-tête sur un websocket, l'envoie\nplutôt dans access_token.\n\nVous ne recevez pas de message pour l'étape où en est la conversion\nquand vous vous connectez, seulement pour les étapes suivantes. Si la\nconversion est déjà terminée (DONE), le websocket ne s'ouvre pas\n(410) ; si elle a déjà échoué, il ne s'ouvre pas non plus (500)\_:\nsauf si elle a fini en CONVERSION_ERROR, envoyez le même file_id à\nConvertir un fichier audio pour la relancer. Le websocket reste\nouvert après la dernière étape\_: fermez-le quand vous recevez DONE ou\nun échec. Chaque message DATA contient une étape de la conversion (la\nréponse 101 montre ses champs).\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non, et un PONG dont\nle contenu n'est pas du JSON est ignoré. Le PONG est le seul message à\nenvoyer\_: un message qui n'est pas du JSON, dont le data_base64 n'est\npas du base64 ou dont le type est inconnu ferme le websocket.\n\nLes étapes, dans l'ordre\_: NEW (en attente de son tour),\nDOWNLOADING_ORIGINAL, CONVERTING_AUDIO, UPLOADING_CONVERTED, DONE (le\nfichier audio peut être utilisé). Un échec la termine plutôt\_:\n- CONVERSION_ERROR\_: le fichier n'est pas de l'audio qui peut être\n  converti, ou le fichier converti dépasse 100 Mo. Un nouvel essai ne\n  peut pas aider.\n- INTERNAL_ERROR, TIMEOUT_PICKUP_FROM_QUEUE, TIMEOUT_DOWNLOADING,\n  TIMEOUT_CONVERTING_AUDIO, SERVER_SHUTDOWN_WHILE_PROCESSING\_:\n  envoyez le même file_id à Convertir un fichier audio pour la\n  relancer.\n"
       parameters:
         - name: id
           in: path
@@ -225,14 +211,14 @@ paths:
           in: query
           required: false
           description: >-
-            For browsers only, which cannot set headers on a websocket - your token. Read only when
-            no Authorization header is sent; a request with an Authorization header that isn't a
-            valid token is refused, whatever access_token holds.
+            Your token, only for a page of UBIK's site, which cannot set headers on a websocket.
+            Read only when no Authorization header is sent; a request with an Authorization header
+            that isn't a valid token is refused, whatever access_token holds.
           x-description-fr: >-
-            Pour les navigateurs seulement, qui ne peuvent pas mettre d'en-tête sur un websocket -
-            votre jeton. Lu seulement quand aucun en-tête Authorization n'est envoyé ; une requête
-            avec un en-tête Authorization qui n'est pas un jeton valide est refusée, quoi que
-            contienne access_token.
+            Votre jeton, seulement pour une page du site d'UBIK, qui ne peut pas mettre d'en-tête
+            sur un websocket. Lu seulement quand aucun en-tête Authorization n'est envoyé ; une
+            requête avec un en-tête Authorization qui n'est pas un jeton valide est refusée, quoi
+            que contienne access_token.
           schema:
             type: string
       responses:
@@ -249,14 +235,15 @@ paths:
                 $ref: '#/components/schemas/SubscribeMessage'
               example:
                 type: DATA
-                data_base64: eyJyZXF1ZXN0X2lkIjoiLi4uIn0=
+                data_base64: >-
+                  eyJyZXF1ZXN0X2lkIjoiYjNmOWUyYTctMWM0ZC00ZThiLWE2ZjUtN2QyYzllMWI0YTgzIiwiaXNzdWVyX2VtYWlsIjoiamFuZUBleGFtcGxlLmNvbSIsIm9yaWdpbmFsX2ZpbGUiOnsiaWQiOiIyYzhlNGExZi03YjNkLTRlOWEtYjVjNi0xZDhmM2E3ZTJiOTQiLCJvd25lcl9lbWFpbCI6ImphbmVAZXhhbXBsZS5jb20iLCJvcmdfaWQiOiI3ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQiLCJmaWxlbmFtZSI6Ik1haW4gbWVudSBncmVldGluZy5tcDMiLCJjb250ZXh0IjoiQVVESU9fRklMRSIsInNoYXJlX3dpdGhfc2NvcGVfbGlzdCI6WyJsb2dpbjo3ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQ6cnciXSwic2hhcmVfd2l0aF91c2VyX2lkX2xpc3QiOm51bGwsImNyZWF0aW9uX3RpbWVzdGFtcF9taWxsaSI6MTc5MzYyOTcwMDAwMCwic3RhdHVzIjoiRE9ORSIsInNpemVfaW5fYnl0ZXMiOjQ4MjEzMywiZG93bmxvYWRfdXJsIjoiaHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2V4YW1wbGUtZmlsZXMvQVVESU9fRklMRS83ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQvMmM4ZTRhMWYtN2IzZC00ZTlhLWI1YzYtMWQ4ZjNhN2UyYjk0P1gtR29vZy1BbGdvcml0aG09R09PRzQtUlNBLVNIQTI1Nlx1MDAyNlgtR29vZy1EYXRlPTIwMjYxMTAyVDE0MzAwMFpcdTAwMjZYLUdvb2ctRXhwaXJlcz0yOTlcdTAwMjZYLUdvb2ctU2lnbmVkSGVhZGVycz1ob3N0XHUwMDI2WC1Hb29nLVNpZ25hdHVyZT0zYTdkMWY5YzRlMmI4YTZkMGY1YzFlOWI3YTNkMmY4YyJ9LCJhdWRpb19maWxlIjp7ImlkIjoiOWUzYzdhMWYtNWQyYi00YzhlLWE2ZjQtMmI4ZDFlN2M5YTM2Iiwib3duZXJfZW1haWwiOiJqYW5lQGV4YW1wbGUuY29tIiwib3JnX2lkIjoiN2QxZjNhNWMtMmI0ZS00ZjZhLThjOWQtMGUxZjJhM2I0YzVkIiwiZmlsZW5hbWUiOiJNYWluIG1lbnUgZ3JlZXRpbmcud2F2IiwiY29udGV4dCI6IkFVRElPX0ZJTEVfQ09OVkVSVEVEIiwic2hhcmVfd2l0aF9zY29wZV9saXN0IjpbImxvZ2luOjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZDpydyJdLCJzaGFyZV93aXRoX3VzZXJfaWRfbGlzdCI6bnVsbCwiY3JlYXRpb25fdGltZXN0YW1wX21pbGxpIjoxNzkzNjI5ODAwMDAwLCJzdGF0dXMiOiJXQUlUSU5HX0ZPUl9VUExPQUQiLCJzaXplX2luX2J5dGVzIjowfSwic3RhdHVzIjoiQ09OVkVSVElOR19BVURJTyJ9
         '400':
           description: |
             Request refused:
             - org_id is empty.
-            - The request isn't a websocket handshake.
+            - The request isn't a websocket opening.
             Body: plain text.
-          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- La requête n'est pas une ouverture de websocket.\nCorps\_: texte brut.\n"
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- La requête n'est pas l'ouverture d'un websocket.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -267,24 +254,13 @@ paths:
                 not_a_websocket:
                   value: Bad Request
         '401':
-          description: |
-            Access token refused:
-            - No token: neither an Authorization header nor access_token.
-            - An Authorization header is sent that isn't "Bearer <token>".
-            - The access token has expired, or is invalid.
-            Body: empty.
-          x-description-fr: "Jeton d'accès refusé\_:\n- Aucun jeton\_: ni en-tête Authorization ni access_token.\n- Un en-tête Authorization est envoyé qui n'est pas \"Bearer <jeton>\".\n- Le jeton d'accès a expiré, ou est invalide.\nCorps\_: vide.\n"
-          content:
-            text/plain:
-              schema:
-                type: string
-                maxLength: 0
+          $ref: '#/components/responses/UnauthorizedEmpty'
         '403':
           description: |
             Refused:
-            - The request comes from a web page of another site (its Origin header).
+            - The browser page opening it isn't on UBIK's site (its Origin header).
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- La requête vient d'une page web d'un autre site (son en-tête Origin).\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- La page du navigateur qui l'ouvre n'est pas sur le site d'UBIK (son en-tête Origin).\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -381,6 +357,19 @@ components:
           schema:
             type: string
           example: Invalid access token
+    UnauthorizedEmpty:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: empty.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
   schemas:
     AddAudioFileRequest:
       type: object
@@ -425,8 +414,8 @@ components:
           x-description-fr: L'id du fichier audio converti, l'audio_file_id à utiliser.
         owner_email:
           type: string
-          description: The email of the user who started the conversion; empty for an API key.
-          x-description-fr: Le courriel de l'utilisateur qui a lancé la conversion ; vide pour une clé d'API.
+          description: The email of the user who started the conversion. For an API key, its id.
+          x-description-fr: Le courriel de l'utilisateur qui a lancé la conversion. Pour une clé d'API, son id.
         org_id:
           type: string
           description: Your organization's id.
@@ -439,13 +428,8 @@ components:
           type: string
           enum:
             - AUDIO_FILE_CONVERTED
-            - ''
-          description: >-
-            AUDIO_FILE_CONVERTED, a converted audio file. Empty only in a DATA message that names
-            the file by id alone.
-          x-description-fr: >-
-            AUDIO_FILE_CONVERTED, un fichier audio converti. Vide seulement dans un message DATA qui
-            nomme le fichier par son id seul.
+          description: AUDIO_FILE_CONVERTED, a converted audio file.
+          x-description-fr: AUDIO_FILE_CONVERTED, un fichier audio converti.
         share_with_scope_list:
           type: array
           nullable: true
@@ -453,11 +437,10 @@ components:
             type: string
           description: >-
             Who can read the file besides you, by scope; every member of your organization
-            (login:{org_id}:rw). null only in a DATA message that names the file by id alone.
+            (login:{org_id}:rw).
           x-description-fr: >-
             Qui peut lire le fichier à part vous, par portée ; tous les membres de votre
-            organisation (login:{org_id}:rw). null seulement dans un message DATA qui nomme le
-            fichier par son id seul.
+            organisation (login:{org_id}:rw).
         share_with_user_id_list:
           type: array
           nullable: true
@@ -468,12 +451,8 @@ components:
         creation_timestamp_milli:
           type: integer
           format: int64
-          description: >-
-            When the converted audio file was created, in Unix milliseconds; 0 only in a DATA
-            message that names the file by id alone.
-          x-description-fr: >-
-            Quand le fichier audio converti a été créé, en millisecondes Unix ; 0 seulement dans un
-            message DATA qui nomme le fichier par son id seul.
+          description: When the converted audio file was created, in Unix milliseconds.
+          x-description-fr: Quand le fichier audio converti a été créé, en millisecondes Unix.
         status:
           type: string
           enum:
@@ -490,17 +469,15 @@ components:
             - FAILED_STORAGE_UPLOAD
             - SERVER_SHUTDOWN_WHILE_PROCESSING
             - DELETED
-            - ''
           description: >-
             The converted audio file's storage status, not the conversion's step. WAITING_FOR_UPLOAD
-            while it is converted, DONE once its audio is stored; empty only in a DATA message that
-            names the file by id alone. Follow the conversion itself with Follow an audio file's
-            conversion.
+            while it is converted, DONE once its audio is stored, DELETED once it was removed.
+            Follow the conversion itself with Follow an audio file's conversion.
           x-description-fr: >-
             Le statut de stockage du fichier audio converti, pas l'étape de la conversion.
-            WAITING_FOR_UPLOAD pendant la conversion, DONE une fois son audio stocké ; vide
-            seulement dans un message DATA qui nomme le fichier par son id seul. Suivez la
-            conversion elle-même avec Suivre la conversion d'un fichier audio.
+            WAITING_FOR_UPLOAD pendant la conversion, DONE une fois son audio stocké, DELETED une
+            fois supprimé. Suivez la conversion elle-même avec Suivre la conversion d'un fichier
+            audio.
         size_in_bytes:
           type: integer
           format: int64
@@ -509,8 +486,8 @@ components:
     SubscribeMessage:
       type: object
       additionalProperties: false
-      description: A message of the websocket.
-      x-description-fr: Un message du websocket.
+      description: A message the websocket sends.
+      x-description-fr: Un message que le websocket envoie.
       required:
         - type
         - data_base64
@@ -525,8 +502,12 @@ components:
         data_base64:
           type: string
           format: byte
-          description: 'The message''s data, JSON in base64: a ConversionUpdate for DATA, {"id":"..."} for PING.'
-          x-description-fr: "Les données du message, du JSON en base64\_: une ConversionUpdate pour DATA, {\"id\":\"...\"} pour PING."
+          x-content-schema:
+            $ref: '#/components/schemas/ConversionUpdate'
+          description: >-
+            The message's data, JSON in base64. DATA: a step of the conversion, its fields below.
+            PING: {"id":"..."}, to send back unchanged in your PONG.
+          x-description-fr: "Les données du message, du JSON en base64. DATA\_: une étape de la conversion, ses champs ci-dessous. PING\_: {\"id\":\"...\"}, à renvoyer tel quel dans votre PONG."
     ConversionUpdate:
       type: object
       additionalProperties: false
@@ -545,8 +526,8 @@ components:
           x-description-fr: L'id de la requête qui a lancé la conversion.
         issuer_email:
           type: string
-          description: The email of the user who started the conversion; empty for an API key.
-          x-description-fr: Le courriel de l'utilisateur qui a lancé la conversion ; vide pour une clé d'API.
+          description: The email of the user who started the conversion. For an API key, its id.
+          x-description-fr: Le courriel de l'utilisateur qui a lancé la conversion. Pour une clé d'API, son id.
         original_file:
           allOf:
             - $ref: '#/components/schemas/OriginalFile'
@@ -554,11 +535,12 @@ components:
           x-description-fr: Le fichier téléversé en cours de conversion.
         audio_file:
           allOf:
-            - $ref: '#/components/schemas/AddAudioFileResponse'
+            - $ref: '#/components/schemas/ConversionUpdateAudioFile'
           description: >-
-            The converted audio file. A DATA message may name it by id and org_id alone, the other
-            fields empty ("", null or 0): read it in full from Convert an audio file.
-          x-description-fr: "Le fichier audio converti. Un message DATA peut le nommer par id et org_id seuls, les autres champs vides (\"\", null ou 0)\_: lisez-le en entier avec Convertir un fichier audio."
+            The converted audio file. A message may name it by id and org_id alone, its other fields
+            empty ("", null or 0): read it in full with Get a file (it is shared with every member
+            of your organization).
+          x-description-fr: "Le fichier audio converti. Un message peut le nommer par id et org_id seuls, ses autres champs vides (\"\", null ou 0)\_: lisez-le en entier avec Lire un fichier (il est partagé avec tous les membres de votre organisation)."
         status:
           type: string
           enum:
@@ -581,6 +563,119 @@ components:
             L'étape de la conversion. DONE, le fichier audio peut être utilisé. CONVERSION_ERROR, le
             fichier ne peut pas être converti. Tout autre échec peut être relancé en envoyant le
             même file_id à Convertir un fichier audio.
+    ConversionUpdateAudioFile:
+      type: object
+      additionalProperties: false
+      description: The converted audio file, in a step of the conversion.
+      x-description-fr: Le fichier audio converti, dans une étape de la conversion.
+      required:
+        - id
+        - owner_email
+        - org_id
+        - filename
+        - context
+        - share_with_scope_list
+        - share_with_user_id_list
+        - creation_timestamp_milli
+        - status
+        - size_in_bytes
+      properties:
+        id:
+          type: string
+          description: The converted audio file's id, the audio_file_id to use.
+          x-description-fr: L'id du fichier audio converti, l'audio_file_id à utiliser.
+        owner_email:
+          type: string
+          description: >-
+            The email of the user who started the conversion. For an API key, its id. Empty when the
+            message names the file by id alone.
+          x-description-fr: >-
+            Le courriel de l'utilisateur qui a lancé la conversion. Pour une clé d'API, son id. Vide
+            quand le message nomme le fichier par son id seul.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        filename:
+          type: string
+          description: >-
+            The uploaded file's name, with its extension replaced by .wav; empty when the message
+            names the file by id alone.
+          x-description-fr: >-
+            Le nom du fichier téléversé, son extension remplacée par .wav ; vide quand le message
+            nomme le fichier par son id seul.
+        context:
+          type: string
+          enum:
+            - AUDIO_FILE_CONVERTED
+            - ''
+          description: >-
+            AUDIO_FILE_CONVERTED, a converted audio file; empty when the message names the file by
+            id alone.
+          x-description-fr: >-
+            AUDIO_FILE_CONVERTED, un fichier audio converti ; vide quand le message nomme le fichier
+            par son id seul.
+        share_with_scope_list:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: >-
+            Who can read the file besides you, by scope; every member of your organization
+            (login:{org_id}:rw). null when the message names the file by id alone.
+          x-description-fr: >-
+            Qui peut lire le fichier à part vous, par portée ; tous les membres de votre
+            organisation (login:{org_id}:rw). null quand le message nomme le fichier par son id
+            seul.
+        share_with_user_id_list:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: Who can read the file besides you, by user id; none (null or empty).
+          x-description-fr: Qui peut lire le fichier à part vous, par id d'utilisateur ; personne (null ou vide).
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the converted audio file was created, in Unix milliseconds; 0 when the message
+            names the file by id alone.
+          x-description-fr: >-
+            Quand le fichier audio converti a été créé, en millisecondes Unix ; 0 quand le message
+            nomme le fichier par son id seul.
+        status:
+          type: string
+          enum:
+            - WAITING_FOR_UPLOAD
+            - UPLOADING
+            - SCANNING
+            - TRANSFERRING_TO_STORAGE
+            - DONE
+            - INTERNAL_ERROR
+            - TIMEOUT_PICKUP_FROM_QUEUE
+            - TIMEOUT_SCANNING
+            - TIMEOUT_UPLOADING
+            - FAILED_ANTIVIRUS
+            - FAILED_STORAGE_UPLOAD
+            - SERVER_SHUTDOWN_WHILE_PROCESSING
+            - DELETED
+            - ''
+          description: >-
+            The converted audio file's storage status when the step was sent, not the conversion's
+            step (that is the step's own status); empty when the message names the file by id alone.
+          x-description-fr: >-
+            Le statut de stockage du fichier audio converti à l'envoi de l'étape, pas l'étape de la
+            conversion (c'est le champ status de l'étape) ; vide quand le message nomme le fichier
+            par son id seul.
+        size_in_bytes:
+          type: integer
+          format: int64
+          description: >-
+            The converted audio file's size, in bytes; 0 until its audio is stored, or when the
+            message names the file by id alone.
+          x-description-fr: >-
+            La taille du fichier audio converti, en octets ; 0 tant que son audio n'est pas stocké,
+            ou quand le message nomme le fichier par son id seul.
     OriginalFile:
       type: object
       additionalProperties: false
@@ -605,8 +700,8 @@ components:
           x-description-fr: L'id du fichier téléversé, le file_id envoyé à Convertir un fichier audio.
         owner_email:
           type: string
-          description: The email of the user who uploaded it; empty for an API key.
-          x-description-fr: Le courriel de l'utilisateur qui l'a téléversé ; vide pour une clé d'API.
+          description: The email of the user who added it. For an API key, its id.
+          x-description-fr: Le courriel de l'utilisateur qui l'a ajouté. Pour une clé d'API, son id.
         org_id:
           type: string
           description: Your organization's id.
@@ -617,8 +712,8 @@ components:
           x-description-fr: Le nom du fichier téléversé.
         context:
           type: string
-          description: What the file was uploaded for (AUDIO_FILE for an audio file).
-          x-description-fr: Ce pour quoi le fichier a été téléversé (AUDIO_FILE pour un fichier audio).
+          description: What the file is for, as added (AUDIO_FILE for an audio file).
+          x-description-fr: À quoi sert le fichier, tel qu'ajouté (AUDIO_FILE pour un fichier audio).
         share_with_scope_list:
           type: array
           nullable: true

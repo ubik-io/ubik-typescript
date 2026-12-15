@@ -2,7 +2,7 @@
 // defaults and paging, the upload body, errors, and the subscribe websockets.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ConnectionError, NotFoundError, Storage, UBIK, UBIKError } from "@ubik-io/ubik";
+import { ConnectionError, FileStorage, NotFoundError, UBIK, UBIKError } from "@ubik-io/ubik";
 import { reconnectWith } from "./fake-ubik.mjs";
 import { FakeAuthClient, FakeHttpClient, jsonResponse, response } from "./helpers.mjs";
 import { startServer } from "./websocket-server.mjs";
@@ -130,9 +130,9 @@ test("upload sends one multipart part named file, with the FileID and OrgID head
 
 test("upload: content over the limit, envelope included, or not bytes, is refused before any call", async () => {
   const { ubik, httpClient } = client();
-  assert.equal(Storage.UPLOAD_LIMIT_BYTES, 104_857_600);
+  assert.equal(FileStorage.UPLOAD_LIMIT_BYTES, 104_857_600);
   await assert.rejects(
-    ubik.storage().upload("f1", new Uint8Array(Storage.UPLOAD_LIMIT_BYTES)),
+    ubik.storage().upload("f1", new Uint8Array(FileStorage.UPLOAD_LIMIT_BYTES)),
     /the limit is 104857600/,
   );
   await assert.rejects(ubik.storage().upload("f1", "text"), /Uint8Array/);

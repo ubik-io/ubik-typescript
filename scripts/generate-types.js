@@ -172,7 +172,7 @@ const MODULES = [
   {
     openapi: "test/openapi/files.yaml",
     types: "src/storage/types.ts",
-    namespace: { file: "src/storage/storage.ts", name: "Storage" },
+    namespace: { file: "src/storage/storage.ts", name: "FileStorage" },
     // The upload's multipart body and the subscribe messages are the
     // library's own work: not types of the API calls.
     skip: [
@@ -198,14 +198,19 @@ const MODULES = [
   {
     openapi: "test/openapi/audio-files.yaml",
     types: "src/audio/types.ts",
-    namespace: { file: "src/audio/audio.ts", name: "Audio" },
+    namespace: { file: "src/audio/audio.ts", name: "AudioFiles" },
     skip: ["AddAudioFileRequest", "SubscribeMessage"],
     enums: {
       // Always AUDIO_FILE_CONVERTED (or empty in a message): a word, not a kind to switch on.
       "AddAudioFileResponse.context": { plain: true },
-      // The converted audio file's storage status (ringostorage.Status in the
-      // service), and the conversion's step (converter.Status): two names.
-      "AddAudioFileResponse.status": { name: "FileStatus" },
+      "ConversionUpdateAudioFile.context": { plain: true },
+      // The converted audio file's storage status: ringostorage.Status in the
+      // service, the files' Status schema (files.yaml), so the same name as
+      // FileStorage.Status. The conversion's step (converter.Status) is
+      // another enum: ConversionStatus.
+      "AddAudioFileResponse.status": { name: "Status" },
+      // Empty when the message names the file by id alone.
+      "ConversionUpdateAudioFile.status": { name: "Status", allow: [""] },
       "ConversionUpdate.status": { name: "ConversionStatus" },
       "SubscribeMessage.type": { plain: true },
     },

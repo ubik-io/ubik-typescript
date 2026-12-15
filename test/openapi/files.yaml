@@ -105,6 +105,143 @@ paths:
               example: Your access_token does not give you access to this resource
         '500':
           $ref: '#/components/responses/ServerError'
+  /api/v1/storage/file/{id}:
+    get:
+      operationId: GetFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a file
+      x-summary-fr: Lire un fichier
+      description: |
+        Get a file of your organization, with a link to download its content.
+        The link works for 5 minutes and always downloads the content as an
+        attachment (application/octet-stream), named filename. It works only
+        once the file is DONE. You may read the file if you added it, or if
+        your token holds one of the scopes of its share_with_scope_list
+        (every file added with Add a file is shared with login:{org_id}:rw).
+      x-description-fr: |
+        Obtenez un fichier de votre organisation, avec un lien pour télécharger
+        son contenu. Le lien fonctionne 5 minutes et télécharge toujours le
+        contenu en pièce jointe (application/octet-stream), nommée filename. Il
+        ne fonctionne qu'une fois le fichier à DONE. Vous pouvez lire le
+        fichier si vous l'avez ajouté, ou si votre jeton a une des portées de
+        son share_with_scope_list (tout fichier ajouté avec Ajouter un fichier
+        est partagé avec login:{org_id}:rw).
+      parameters:
+        - $ref: '#/components/parameters/FileID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The file and its download link.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le fichier et son lien de téléchargement.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicGetFileResponse'
+              example:
+                id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                owner_email: julie.gagnon@example.com
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                filename: Main menu greeting.wav
+                context: AUDIO_FILE
+                share_with_scope_list:
+                  - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                share_with_user_id_list: []
+                creation_timestamp_milli: 1793628900000
+                status: DONE
+                size_in_bytes: 482604
+                download_url: >-
+                  https://storage.googleapis.com/example-files/AUDIO_FILE/7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d/4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Date=20261102T143500Z&X-Goog-Expires=299&X-Goog-SignedHeaders=host&X-Goog-Signature=5c2f8e1a9b4d7c3e6f0a2b5d8e1c4f7a
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: >
+            Not found:
+
+            - The file doesn't exist in this organization.
+
+            - You didn't add it, and your token holds none of the scopes of its
+            share_with_scope_list.
+
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw), and
+            holds none of the scopes of its share_with_scope_list.
+
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Le fichier n'existe pas dans cette organisation.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list.\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw), et n'a aucune des portées de son share_with_scope_list.\nCorps\_: vide.\n"
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: RemoveFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Remove a file
+      x-summary-fr: Supprimer un fichier
+      description: |
+        Remove a DONE file of your organization: its content is erased and its
+        status becomes DELETED. It can't be undone. You may remove it if you
+        added it, or if your token holds one of the scopes of its
+        share_with_scope_list. A file in any other status can't be removed
+        (404).
+      x-description-fr: "Supprimez un fichier à DONE de votre organisation\_: son contenu est\neffacé et son statut devient DELETED. C'est irréversible. Vous pouvez le\nsupprimer si vous l'avez ajouté, ou si votre jeton a une des portées de\nson share_with_scope_list. Un fichier dans tout autre statut ne peut\npas être supprimé (404).\n"
+      parameters:
+        - $ref: '#/components/parameters/FileID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Removed.
+            Body: the JSON null, sent with the header Content-Type: text/plain.
+          x-description-fr: "Supprimé.\nCorps\_: la valeur JSON null, envoyée avec l'en-tête Content-Type: text/plain.\n"
+          content:
+            application/json:
+              schema:
+                nullable: true
+                enum:
+                  - null
+              example: null
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: >
+            Refused or not found:
+
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw): the
+            body names the scope.
+
+            - The file doesn't exist in this organization, or isn't DONE: the body is empty.
+
+            - You didn't add it, and your token holds none of the scopes of its
+            share_with_scope_list: the body is empty.
+
+            Body: plain text, possibly empty.
+          x-description-fr: "Refusé ou introuvable\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw)\_: le corps nomme la portée.\n- Le fichier n'existe pas dans cette organisation, ou n'est pas à DONE\_: le corps est vide.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list\_: le corps est vide.\nCorps\_: texte brut, possiblement vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+        '500':
+          $ref: '#/components/responses/ServerError'
   /api/v1/storage/file:
     post:
       operationId: AddFile
@@ -209,141 +346,6 @@ paths:
                   value: User '0e9d8c7b-6a59-4483-9271-605f4e3d2c1b' not found
         '500':
           $ref: '#/components/responses/ServerError'
-  /api/v1/storage/file/{id}:
-    get:
-      operationId: GetFile
-      security:
-        - ubikToken:
-            - login:{org_id}:rw
-      x-api-key-scopes:
-        - login:{org_id}:rw
-      x-api-key-rights:
-        - en: 'None: every API key has this access'
-          fr: "Aucun\_: toute clé d'API a cet accès"
-      summary: Get a file
-      x-summary-fr: Obtenir un fichier
-      description: |
-        Get a file of your organization, with a link to download its content.
-        The link works for 5 minutes and always downloads the content as an
-        attachment (application/octet-stream), named filename. It works only
-        once the file is DONE. You may get the file if you added it, or if
-        your token holds one of the scopes of its share_with_scope_list
-        (every file added with Add a file is shared with login:{org_id}:rw).
-      x-description-fr: |
-        Obtenez un fichier de votre organisation, avec un lien pour télécharger
-        son contenu. Le lien fonctionne 5 minutes et télécharge toujours le
-        contenu en pièce jointe (application/octet-stream), nommée filename. Il
-        ne fonctionne qu'une fois le fichier à DONE. Vous pouvez obtenir le
-        fichier si vous l'avez ajouté, ou si votre jeton a une des portées de
-        son share_with_scope_list (tout fichier ajouté avec Ajouter un fichier
-        est partagé avec login:{org_id}:rw).
-      parameters:
-        - $ref: '#/components/parameters/FileID'
-        - $ref: '#/components/parameters/OrgID'
-      responses:
-        '200':
-          description: |
-            The file and its download link.
-            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
-          x-description-fr: "Le fichier et son lien de téléchargement.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PublicGetFileResponse'
-              example:
-                id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
-                owner_email: julie.gagnon@example.com
-                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
-                filename: Main menu greeting.wav
-                context: AUDIO_FILE
-                share_with_scope_list:
-                  - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
-                share_with_user_id_list: []
-                creation_timestamp_milli: 1793628900000
-                status: DONE
-                size_in_bytes: 482604
-                download_url: >-
-                  https://storage.googleapis.com/example-files/AUDIO_FILE/7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d/4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Date=20261102T143500Z&X-Goog-Expires=299&X-Goog-SignedHeaders=host&X-Goog-Signature=5c2f8e1a9b4d7c3e6f0a2b5d8e1c4f7a
-        '400':
-          $ref: '#/components/responses/BadRequestOrgID'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          description: >
-            Not found:
-
-            - The file doesn't exist in this organization.
-
-            - You didn't add it, and your token holds none of the scopes of its
-            share_with_scope_list.
-
-            - The token isn't from a member of this organization (it lacks login:{org_id}:rw), and
-            holds none of the scopes of its share_with_scope_list.
-
-            Body: empty.
-          x-description-fr: "Introuvable\_:\n- Le fichier n'existe pas dans cette organisation.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list.\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw), et n'a aucune des portées de son share_with_scope_list.\nCorps\_: vide.\n"
-        '500':
-          $ref: '#/components/responses/ServerError'
-    delete:
-      operationId: RemoveFile
-      security:
-        - ubikToken:
-            - login:{org_id}:rw
-      x-api-key-scopes:
-        - login:{org_id}:rw
-      x-api-key-rights:
-        - en: 'None: every API key has this access'
-          fr: "Aucun\_: toute clé d'API a cet accès"
-      summary: Remove a file
-      x-summary-fr: Supprimer un fichier
-      description: |
-        Remove a DONE file of your organization: its content is erased and its
-        status becomes DELETED. It can't be undone. You may remove it if you
-        added it, or if your token holds one of the scopes of its
-        share_with_scope_list. A file in any other status can't be removed
-        (404).
-      x-description-fr: "Supprimez un fichier à DONE de votre organisation\_: son contenu est\neffacé et son statut devient DELETED. C'est irréversible. Vous pouvez le\nsupprimer si vous l'avez ajouté, ou si votre jeton a une des portées de\nson share_with_scope_list. Un fichier dans tout autre statut ne peut\npas être supprimé (404).\n"
-      parameters:
-        - $ref: '#/components/parameters/FileID'
-        - $ref: '#/components/parameters/OrgID'
-      responses:
-        '200':
-          description: |
-            Removed.
-            Body: the JSON null, sent with the header Content-Type: text/plain.
-          x-description-fr: "Supprimé.\nCorps\_: la valeur JSON null, envoyée avec l'en-tête Content-Type: text/plain.\n"
-          content:
-            application/json:
-              schema:
-                nullable: true
-                enum:
-                  - null
-              example: null
-        '400':
-          $ref: '#/components/responses/BadRequestOrgID'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          description: >
-            Refused or not found:
-
-            - The token isn't from a member of this organization (it lacks login:{org_id}:rw). Body:
-            plain text, naming the scope.
-
-            - The file doesn't exist in this organization, or isn't DONE. Body: empty.
-
-            - You didn't add it, and your token holds none of the scopes of its
-            share_with_scope_list. Body: empty.
-          x-description-fr: "Refusé ou introuvable\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw). Corps\_: texte brut, qui nomme la portée.\n- Le fichier n'existe pas dans cette organisation, ou n'est pas à DONE. Corps\_: vide.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list. Corps\_: vide.\n"
-          content:
-            text/plain:
-              schema:
-                type: string
-              example: >-
-                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
-                request
-        '500':
-          $ref: '#/components/responses/ServerError'
   /api/v1/storage/upload:
     post:
       operationId: UploadFile
@@ -359,24 +361,23 @@ paths:
       x-summary-fr: Téléverser un fichier
       description: |
         Send the content of a file added with Add a file, as multipart/form-data
-        with one part named file. A file takes one upload only, while it is
-        WAITING_FOR_UPLOAD: once the upload starts it is UPLOADING and takes
+        with one part named file. A file accepts one upload only, while it is
+        WAITING_FOR_UPLOAD: once the upload starts it is UPLOADING and accepts
         no other upload (400). A body refused for its form (another part, two
         file parts, no part, a malformed or cut-short body: 400) leaves the
-        file WAITING_FOR_UPLOAD, ready to take the upload again. Any other
+        file WAITING_FOR_UPLOAD, ready to accept the upload again. Any other
         failure (over the size limit, the scan busy, a server error) leaves
-        it INTERNAL_ERROR: add it again. The request,
-        multipart envelope included, is at most 104857600 bytes (100 MB), and
-        must be sent in 10 minutes. Once received, the content is scanned for
-        viruses and stored: follow the status with Follow a file's status, or
-        Get a file.
-      x-description-fr: "Envoyez le contenu d'un fichier ajouté avec Ajouter un fichier, en\nmultipart/form-data avec une partie nommée file. Un fichier ne prend\nqu'un seul téléversement, tant qu'il est à WAITING_FOR_UPLOAD\_: dès que\nle téléversement commence, il est à UPLOADING et n'en prend aucun\nautre (400). Un corps refusé pour sa forme (une autre partie, deux\nparties file, aucune partie, un corps mal formé ou coupé\_: 400)\nlaisse le fichier à WAITING_FOR_UPLOAD, prêt à reprendre le\ntéléversement. Tout autre échec (taille dépassée, analyse occupée,\nerreur du serveur) le laisse à INTERNAL_ERROR\_: ajoutez-le de\nnouveau. La requête, enveloppe\nmultipart comprise, fait au plus 104857600 octets (100 Mo), et doit\nêtre envoyée en 10 minutes. Une fois reçu, le contenu est analysé\ncontre les virus puis stocké\_: suivez le statut avec Suivre le statut\nd'un fichier, ou Obtenir un fichier.\n"
+        it INTERNAL_ERROR: add it again. The request, multipart envelope
+        included, is at most 100 MB, and must be sent in 10 minutes. Once
+        received, the content is scanned for viruses and stored: follow the
+        status with Follow a file's status, or Get a file.
+      x-description-fr: "Envoyez le contenu d'un fichier ajouté avec Ajouter un fichier, en\nmultipart/form-data avec une partie nommée file. Un fichier n'accepte\nqu'un seul téléversement, tant qu'il est à WAITING_FOR_UPLOAD\_: dès que\nle téléversement commence, il est à UPLOADING et n'en accepte aucun\nautre (400). Un corps refusé pour sa forme (une autre partie, deux\nparties file, aucune partie, un corps mal formé ou coupé\_: 400)\nlaisse le fichier à WAITING_FOR_UPLOAD, prêt à reprendre le\ntéléversement. Tout autre échec (taille dépassée, analyse occupée,\nerreur du serveur) le laisse à INTERNAL_ERROR\_: ajoutez-le de\nnouveau. La requête, enveloppe multipart comprise, fait au plus\n100 Mo, et doit être envoyée en 10 minutes. Une fois reçu, le contenu\nest analysé pour détecter les virus puis stocké\_: suivez le statut avec\nSuivre le statut d'un fichier, ou Lire un fichier.\n"
       parameters:
         - name: FileID
           in: header
           required: true
-          description: The file's id, as Add a file answered it.
-          x-description-fr: L'id du fichier, comme Ajouter un fichier l'a répondu.
+          description: The file's id, as Add a file answers it.
+          x-description-fr: L'id du fichier, tel qu'Ajouter un fichier le donne.
           example: 9e3c7a1f-5d2b-4c8e-a6f4-2b8d1e7c9a36
           schema:
             type: string
@@ -443,11 +444,11 @@ paths:
           description: >
             Too large:
 
-            - The request is over 104857600 bytes. The file can't take another upload: its status
-            becomes INTERNAL_ERROR; add it again.
+            - The request is over 100 MB. The file can't accept another upload: its status becomes
+            INTERNAL_ERROR; add it again.
 
             Body: plain text.
-          x-description-fr: "Trop volumineux\_:\n- La requête dépasse 104857600 octets. Le fichier ne peut plus être téléversé\_: son statut devient INTERNAL_ERROR ; ajoutez-le de nouveau.\nCorps\_: texte brut.\n"
+          x-description-fr: "Trop volumineux\_:\n- La requête dépasse 100 Mo. Le fichier ne peut plus être téléversé\_: son statut devient INTERNAL_ERROR ; ajoutez-le de nouveau.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -479,31 +480,31 @@ paths:
       x-summary-fr: Suivre le statut d'un fichier
       description: |
         Open a websocket that sends each new status of a file while it is
-        uploaded, scanned and stored. Send the token in the header
-        Authorization: Bearer <token>. Only a browser's websocket, which can't
-        set headers, sends it in the query instead (access_token); when the
-        header is sent, the query's token is never read.
+        uploaded, scanned and stored. Send your token in the Authorization
+        header; a page of UBIK's site, which cannot set headers on a
+        websocket, sends it in access_token instead.
 
-        The socket only takes a file that isn't final yet: WAITING_FOR_UPLOAD,
-        UPLOADING, SCANNING or TRANSFERRING_TO_STORAGE. Open it after Add a
-        file and before Upload a file, so no status is missed. Each frame is
-        one JSON message (see the 101 answer). A DATA message holds, in
-        base64, the JSON {"request_id", "issuer_email", "file"}: file is the
-        file as List files answers it, with its new status. DONE is the
-        success: Get a file then gives the download link. INTERNAL_ERROR,
-        TIMEOUT_PICKUP_FROM_QUEUE, TIMEOUT_SCANNING, TIMEOUT_UPLOADING,
-        FAILED_ANTIVIRUS, FAILED_STORAGE_UPLOAD and
-        SERVER_SHUTDOWN_WHILE_PROCESSING are failures: the file keeps no
-        content; add it again. DELETED comes after Remove a file. The socket
-        stays open after a final status: close it. An upload refused for its
-        body's form is put back: the socket then sends UPLOADING, then
-        WAITING_FOR_UPLOAD again, and the file takes a new upload.
+        The websocket opens only for a file that isn't final yet:
+        WAITING_FOR_UPLOAD, UPLOADING, SCANNING or TRANSFERRING_TO_STORAGE.
+        Open it after Add a file and before Upload a file, so no status is
+        missed. Each DATA message holds a new status of the file (the 101
+        answer shows its fields). DONE is the success: Get a file then gives
+        the download link. INTERNAL_ERROR, TIMEOUT_PICKUP_FROM_QUEUE,
+        TIMEOUT_SCANNING, TIMEOUT_UPLOADING, FAILED_ANTIVIRUS,
+        FAILED_STORAGE_UPLOAD and SERVER_SHUTDOWN_WHILE_PROCESSING are
+        failures: the file keeps no content; add it again. DELETED comes after
+        Remove a file. The websocket stays open after a final status: close
+        it. If an upload is refused for its body (see Upload a file), the file
+        goes back to waiting: the websocket then sends UPLOADING, then
+        WAITING_FOR_UPLOAD again, and the file accepts a new upload.
 
-        Every 20 seconds the socket sends a PING message; answer it with a
-        PONG message holding the same data_base64 (a PONG whose content isn't
-        JSON is ignored). A message that isn't JSON, or of another type,
-        closes the socket.
-      x-description-fr: "Ouvrez un websocket qui envoie chaque nouveau statut d'un fichier\npendant qu'il est téléversé, analysé et stocké. Envoyez le jeton dans\nl'en-tête Authorization: Bearer <jeton>. Seul le websocket d'un\nnavigateur, qui ne peut pas fixer d'en-têtes, l'envoie plutôt dans la\nrequête (access_token) ; quand l'en-tête est envoyé, le jeton de la\nrequête n'est jamais lu.\n\nLe websocket ne prend qu'un fichier qui n'est pas encore à un statut\nfinal\_: WAITING_FOR_UPLOAD, UPLOADING, SCANNING ou\nTRANSFERRING_TO_STORAGE. Ouvrez-le après Ajouter un fichier et avant\nTéléverser un fichier, pour ne manquer aucun statut. Chaque trame est\nun message JSON (voir la réponse 101). Un message DATA contient, en\nbase64, le JSON {\"request_id\", \"issuer_email\", \"file\"}\_: file est le\nfichier tel que Lister les fichiers le répond, avec son nouveau statut.\nDONE est le succès\_: Obtenir un fichier donne alors le lien de\ntéléchargement. INTERNAL_ERROR, TIMEOUT_PICKUP_FROM_QUEUE,\nTIMEOUT_SCANNING, TIMEOUT_UPLOADING, FAILED_ANTIVIRUS,\nFAILED_STORAGE_UPLOAD et SERVER_SHUTDOWN_WHILE_PROCESSING sont des\néchecs\_: le fichier ne garde aucun contenu ; ajoutez-le de nouveau.\nDELETED vient après Supprimer un fichier. Le websocket reste ouvert\naprès un statut final\_: fermez-le. Un téléversement refusé pour la\nforme de son corps est remis en attente\_: le websocket envoie alors\nUPLOADING, puis de nouveau WAITING_FOR_UPLOAD, et le fichier prend un\nnouveau téléversement.\n\nToutes les 20 secondes, le websocket envoie un message PING ;\nrépondez-y par un message PONG qui porte le même data_base64 (un PONG\ndont le contenu n'est pas du JSON est ignoré). Un message qui n'est\npas du JSON, ou d'un autre type, ferme le websocket.\n"
+        Every 20 seconds the websocket sends a PING message. You may answer it
+        with a PONG message holding the same data_base64; the websocket stays
+        open whether you answer or not, and a PONG whose content isn't JSON is
+        ignored. PONG is the only message to send: a message that isn't JSON,
+        whose data_base64 isn't base64, or whose type is unknown closes the
+        websocket.
+      x-description-fr: "Ouvrez un websocket qui envoie chaque nouveau statut d'un fichier\npendant qu'il est téléversé, analysé et stocké. Envoyez votre jeton\ndans l'en-tête Authorization ; une page du site d'UBIK, qui ne peut\npas mettre d'en-tête sur un websocket, l'envoie plutôt dans\naccess_token.\n\nLe websocket ne s'ouvre que pour un fichier qui n'est pas encore à un\nstatut final\_: WAITING_FOR_UPLOAD, UPLOADING, SCANNING ou\nTRANSFERRING_TO_STORAGE. Ouvrez-le après Ajouter un fichier et avant\nTéléverser un fichier, pour ne manquer aucun statut. Chaque message\nDATA contient un nouveau statut du fichier (la réponse 101 montre ses\nchamps). DONE est le succès\_: Lire un fichier donne alors le lien de\ntéléchargement. INTERNAL_ERROR, TIMEOUT_PICKUP_FROM_QUEUE,\nTIMEOUT_SCANNING, TIMEOUT_UPLOADING, FAILED_ANTIVIRUS,\nFAILED_STORAGE_UPLOAD et SERVER_SHUTDOWN_WHILE_PROCESSING sont des\néchecs\_: le fichier ne garde aucun contenu ; ajoutez-le de nouveau.\nDELETED vient après Supprimer un fichier. Le websocket reste ouvert\naprès un statut final\_: fermez-le. Si un téléversement est refusé à\ncause de son corps (voir Téléverser un fichier), le fichier revient en\nattente\_: le websocket envoie alors UPLOADING, puis de nouveau\nWAITING_FOR_UPLOAD, et le fichier accepte un nouveau téléversement.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non, et un PONG dont\nle contenu n'est pas du JSON est ignoré. Le PONG est le seul message à\nenvoyer\_: un message qui n'est pas du JSON, dont le data_base64 n'est\npas du base64 ou dont le type est inconnu ferme le websocket.\n"
       parameters:
         - $ref: '#/components/parameters/FileID'
         - $ref: '#/components/parameters/OrgID'
@@ -511,19 +512,24 @@ paths:
           in: query
           required: false
           description: >-
-            The token, only for a browser's websocket, which can't set the header Authorization.
-            Read only when that header isn't sent.
+            Your token, only for a page of UBIK's site, which cannot set headers on a websocket.
+            Read only when no Authorization header is sent; a request with an Authorization header
+            that isn't a valid token is refused, whatever access_token holds.
           x-description-fr: >-
-            Le jeton, seulement pour le websocket d'un navigateur, qui ne peut pas fixer l'en-tête
-            Authorization. Lu seulement quand cet en-tête n'est pas envoyé.
+            Votre jeton, seulement pour une page du site d'UBIK, qui ne peut pas mettre d'en-tête
+            sur un websocket. Lu seulement quand aucun en-tête Authorization n'est envoyé ; une
+            requête avec un en-tête Authorization qui n'est pas un jeton valide est refusée, quoi
+            que contienne access_token.
           schema:
             type: string
       responses:
         '101':
-          description: |
-            The websocket is open. Each frame it sends is one message, as below.
-          x-description-fr: |
-            Le websocket est ouvert. Chaque trame qu'il envoie est un message, comme ci-dessous.
+          description: >
+            The websocket is open. The answer has no body; the content below is the JSON of each
+            message the websocket then sends.
+          x-description-fr: >
+            Le websocket est ouvert. La réponse n'a pas de corps ; le contenu ci-dessous est le JSON
+            de chaque message que le websocket envoie ensuite.
           content:
             application/json:
               schema:
@@ -560,14 +566,16 @@ paths:
           description: >
             Refused or not found:
 
-            - The token isn't from a member of this organization (it lacks login:{org_id}:rw). Body:
-            plain text, naming the scope.
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw): the
+            body names the scope.
 
-            - The file doesn't exist in this organization. Body: empty.
+            - The file doesn't exist in this organization: the body is empty.
 
             - You didn't add it, and your token holds none of the scopes of its
-            share_with_scope_list. Body: empty.
-          x-description-fr: "Refusé ou introuvable\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw). Corps\_: texte brut, qui nomme la portée.\n- Le fichier n'existe pas dans cette organisation. Corps\_: vide.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list. Corps\_: vide.\n"
+            share_with_scope_list: the body is empty.
+
+            Body: plain text, possibly empty.
+          x-description-fr: "Refusé ou introuvable\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw)\_: le corps nomme la portée.\n- Le fichier n'existe pas dans cette organisation\_: le corps est vide.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list\_: le corps est vide.\nCorps\_: texte brut, possiblement vide.\n"
           content:
             text/plain:
               schema:
@@ -580,7 +588,7 @@ paths:
             Gone:
             - The file is already DONE or DELETED: read it with Get a file.
             Body: empty.
-          x-description-fr: "Disparu\_:\n- Le fichier est déjà à DONE ou à DELETED\_: lisez-le avec Obtenir un fichier.\nCorps\_: vide.\n"
+          x-description-fr: "Disparu\_:\n- Le fichier est déjà à DONE ou à DELETED\_: lisez-le avec Lire un fichier.\nCorps\_: vide.\n"
         '500':
           description: >
             Failed or server error:
@@ -595,7 +603,7 @@ paths:
         '503':
           description: |
             Unavailable:
-            - The service is shutting down: open the socket again.
+            - The service is shutting down: open the websocket again.
             Body: empty.
           x-description-fr: "Indisponible\_:\n- Le service s'arrête\_: ouvrez de nouveau le websocket.\nCorps\_: vide.\n"
 components:
@@ -864,10 +872,11 @@ components:
           type: array
           nullable: true
           description: >-
-            The scopes whose holders may also get and remove the file, each resource:{org_id}:action
-            (action r or rw) of your organization. login:{org_id}:rw is always added.
+            The scopes whose holders may also read and remove the file, each
+            resource:{org_id}:action (action r or rw) of your organization. login:{org_id}:rw is
+            always added.
           x-description-fr: >-
-            Les portées dont les détenteurs peuvent aussi obtenir et supprimer le fichier, chacune
+            Les portées dont les détenteurs peuvent aussi lire et supprimer le fichier, chacune
             ressource:{org_id}:action (action r ou rw) de votre organisation. login:{org_id}:rw est
             toujours ajoutée.
           items:
@@ -929,8 +938,8 @@ components:
         share_with_scope_list:
           type: array
           nullable: true
-          description: The scopes whose holders may get and remove the file.
-          x-description-fr: Les portées dont les détenteurs peuvent obtenir et supprimer le fichier.
+          description: The scopes whose holders may read and remove the file.
+          x-description-fr: Les portées dont les détenteurs peuvent lire et supprimer le fichier.
           items:
             type: string
         share_with_user_id_list:
@@ -967,28 +976,48 @@ components:
       required:
         - type
         - data_base64
-      description: One websocket message, either way.
-      x-description-fr: Un message du websocket, dans un sens ou dans l'autre.
+      description: A message the websocket sends.
+      x-description-fr: Un message que le websocket envoie.
       properties:
         type:
           type: string
           enum:
             - DATA
             - PING
-            - PONG
-          description: >-
-            DATA (sent) a new status of the file; PING (sent) asks for a PONG; PONG (yours) answers
-            a PING.
-          x-description-fr: >-
-            DATA (envoyé) un nouveau statut du fichier ; PING (envoyé) demande un PONG ; PONG (le
-            vôtre) répond à un PING.
+          description: DATA, a new status of the file; PING, a check that the websocket is alive.
+          x-description-fr: DATA, un nouveau statut du fichier ; PING, une vérification que le websocket est actif.
         data_base64:
           type: string
           format: byte
-          description: >
-            Base64 of JSON. DATA: {"request_id", "issuer_email", "file"}, file as List files answers
-            it. PING: {"id"}. PONG: the PING's data_base64, unchanged.
-          x-description-fr: "Du JSON en base64. DATA\_: {\"request_id\", \"issuer_email\", \"file\"}, file tel que Lister les fichiers le répond. PING\_: {\"id\"}. PONG\_: le data_base64 du PING, inchangé.\n"
+          x-content-schema:
+            $ref: '#/components/schemas/FileUpdate'
+          description: >-
+            The message's data, JSON in base64. DATA: a new status of the file, its fields below.
+            PING: {"id":"..."}, to send back unchanged in your PONG.
+          x-description-fr: "Les données du message, du JSON en base64. DATA\_: un nouveau statut du fichier, ses champs ci-dessous. PING\_: {\"id\":\"...\"}, à renvoyer tel quel dans votre PONG."
+    FileUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - request_id
+        - issuer_email
+        - file
+      description: A new status of a file, the data of a DATA message.
+      x-description-fr: Un nouveau statut d'un fichier, les données d'un message DATA.
+      properties:
+        request_id:
+          type: string
+          description: The id of the request behind this status, the upload or the removal.
+          x-description-fr: L'id de la requête à l'origine de ce statut, le téléversement ou la suppression.
+        issuer_email:
+          type: string
+          description: Who sent that request. For an API key, its id.
+          x-description-fr: Qui a envoyé cette requête. Pour une clé d'API, son id.
+        file:
+          allOf:
+            - $ref: '#/components/schemas/FileDescriptor'
+          description: The file, as List files gives it, with its new status.
+          x-description-fr: Le fichier, tel que Lister les fichiers le donne, avec son nouveau statut.
     Status:
       type: string
       enum:
@@ -1055,8 +1084,8 @@ components:
         share_with_scope_list:
           type: array
           nullable: true
-          description: The scopes whose holders may get and remove the file.
-          x-description-fr: Les portées dont les détenteurs peuvent obtenir et supprimer le fichier.
+          description: The scopes whose holders may read and remove the file.
+          x-description-fr: Les portées dont les détenteurs peuvent lire et supprimer le fichier.
           items:
             type: string
         share_with_user_id_list:

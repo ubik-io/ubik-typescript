@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  Audio,
+  AudioFiles,
   ConnectionError,
   FileStatusError,
   NotFoundError,
@@ -413,7 +413,7 @@ test("timeoutMs: no final status in time is a ConnectionError naming the step", 
 });
 
 test("the default timeout is 1 hour, the services' own job limit", () => {
-  assert.equal(Audio.DEFAULT_UPLOAD_TIMEOUT_MS, 3_600_000);
+  assert.equal(AudioFiles.DEFAULT_UPLOAD_TIMEOUT_MS, 3_600_000);
 });
 
 test("upload: filename, content and timeoutMs are checked before any request", async (t) => {

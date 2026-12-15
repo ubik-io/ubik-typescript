@@ -25,9 +25,9 @@ this library sends, and every webhook it reads, against them.
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
 
-`files.yaml` and `audio-files.yaml` are to replace with the site build: the developer site doesn't
-publish them yet. They were made with the site's own `publicSubset` (its `openapi.ts`, branch
-`storage-reference`), publishing every `/api/` route and hiding nothing, from the services' files on
-their default branches (files: edb04d7, audio files: 7600dbb). Once the site publishes
-`files.yaml` and `audio-files.yaml`, copy them here, add `files` and `audio-files` to the drift
-workflow's list, run `npm run generate`, then `npm run check`.
+`files.yaml` and `audio-files.yaml` are not published yet. They are the site's own build: ubik-www
+branch `storage-reference` (15d6011), which vendors ringo-storage 62e222d and
+ringo-audio-file-converter 36ef588, written by its `client/scripts/check-developers.mjs --write`
+(its `publicSubset`, `PUBLISHED_OPERATIONS`, `HIDE` and text allowlist). Once the site publishes
+them, copy the published files here, add `files` and `audio-files` to the drift workflow's list,
+run `npm run generate`, then `npm run check`.

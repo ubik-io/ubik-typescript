@@ -18,7 +18,7 @@
 // change the OpenAPI file, then run `npm run generate`.
 
 /** The values known to this library; new values can come, as they are. */
-export type FileStatus =
+export type Status =
   | "WAITING_FOR_UPLOAD"
   | "UPLOADING"
   | "SCANNING"
@@ -32,7 +32,6 @@ export type FileStatus =
   | "FAILED_STORAGE_UPLOAD"
   | "SERVER_SHUTDOWN_WHILE_PROCESSING"
   | "DELETED"
-  | ""
   | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
@@ -59,7 +58,7 @@ export interface AddAudioFileResponse {
    */
   id: string;
   /**
-   * The email of the user who started the conversion; empty for an API key.
+   * The email of the user who started the conversion. For an API key, its id.
    */
   owner_email: string;
   /**
@@ -71,11 +70,11 @@ export interface AddAudioFileResponse {
    */
   filename: string;
   /**
-   * AUDIO_FILE_CONVERTED, a converted audio file. Empty only in a DATA message that names the file by id alone.
+   * AUDIO_FILE_CONVERTED, a converted audio file.
    */
   context: string;
   /**
-   * Who can read the file besides you, by scope; every member of your organization (login:{org_id}:rw). null only in a DATA message that names the file by id alone.
+   * Who can read the file besides you, by scope; every member of your organization (login:{org_id}:rw).
    */
   share_with_scope_list: string[] | null;
   /**
@@ -83,13 +82,13 @@ export interface AddAudioFileResponse {
    */
   share_with_user_id_list: string[] | null;
   /**
-   * When the converted audio file was created, in Unix milliseconds; 0 only in a DATA message that names the file by id alone.
+   * When the converted audio file was created, in Unix milliseconds.
    */
   creation_timestamp_milli: number;
   /**
-   * The converted audio file's storage status, not the conversion's step. WAITING_FOR_UPLOAD while it is converted, DONE once its audio is stored; empty only in a DATA message that names the file by id alone. Follow the conversion itself with Follow an audio file's conversion.
+   * The converted audio file's storage status, not the conversion's step. WAITING_FOR_UPLOAD while it is converted, DONE once its audio is stored, DELETED once it was removed. Follow the conversion itself with Follow an audio file's conversion.
    */
-  status: FileStatus;
+  status: Status;
   /**
    * The converted audio file's size, in bytes; 0 until its audio is stored.
    */
@@ -105,7 +104,7 @@ export interface ConversionUpdate {
    */
   request_id: string;
   /**
-   * The email of the user who started the conversion; empty for an API key.
+   * The email of the user who started the conversion. For an API key, its id.
    */
   issuer_email: string;
   /**
@@ -113,13 +112,59 @@ export interface ConversionUpdate {
    */
   original_file: OriginalFile;
   /**
-   * The converted audio file. A DATA message may name it by id and org_id alone, the other fields empty ("", null or 0): read it in full from Convert an audio file.
+   * The converted audio file. A message may name it by id and org_id alone, its other fields empty ("", null or 0): read it in full with Get a file (it is shared with every member of your organization).
    */
-  audio_file: AddAudioFileResponse;
+  audio_file: ConversionUpdateAudioFile;
   /**
    * The conversion's step. DONE, the audio file can be used. CONVERSION_ERROR, the file can't be converted. Any other failure can be retried by sending the same file_id to Convert an audio file again.
    */
   status: ConversionStatus;
+}
+
+/**
+ * The converted audio file, in a step of the conversion.
+ */
+export interface ConversionUpdateAudioFile {
+  /**
+   * The converted audio file's id, the audio_file_id to use.
+   */
+  id: string;
+  /**
+   * The email of the user who started the conversion. For an API key, its id. Empty when the message names the file by id alone.
+   */
+  owner_email: string;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * The uploaded file's name, with its extension replaced by .wav; empty when the message names the file by id alone.
+   */
+  filename: string;
+  /**
+   * AUDIO_FILE_CONVERTED, a converted audio file; empty when the message names the file by id alone.
+   */
+  context: string;
+  /**
+   * Who can read the file besides you, by scope; every member of your organization (login:{org_id}:rw). null when the message names the file by id alone.
+   */
+  share_with_scope_list: string[] | null;
+  /**
+   * Who can read the file besides you, by user id; none (null or empty).
+   */
+  share_with_user_id_list: string[] | null;
+  /**
+   * When the converted audio file was created, in Unix milliseconds; 0 when the message names the file by id alone.
+   */
+  creation_timestamp_milli: number;
+  /**
+   * The converted audio file's storage status when the step was sent, not the conversion's step (that is the step's own status); empty when the message names the file by id alone.
+   */
+  status: Status;
+  /**
+   * The converted audio file's size, in bytes; 0 until its audio is stored, or when the message names the file by id alone.
+   */
+  size_in_bytes: number;
 }
 
 /**
@@ -131,7 +176,7 @@ export interface OriginalFile {
    */
   id: string;
   /**
-   * The email of the user who uploaded it; empty for an API key.
+   * The email of the user who added it. For an API key, its id.
    */
   owner_email: string;
   /**
@@ -143,7 +188,7 @@ export interface OriginalFile {
    */
   filename: string;
   /**
-   * What the file was uploaded for (AUDIO_FILE for an audio file).
+   * What the file is for, as added (AUDIO_FILE for an audio file).
    */
   context: string;
   /**
