@@ -122,7 +122,7 @@ export async function fakeUBIK(options = {}) {
       }
       if (request.method === "GET" && path === STORAGE_SUBSCRIBE) {
         const status = turn(o.storageAsk);
-        return text(status, status === 400 ? "Bad Request" : "");
+        return text(status, status === 400 ? "Bad Request\n" : "");
       }
       if (request.method === "POST" && path === "/api/v1/storage/upload") {
         if (o.uploadStatus === 200) {
@@ -141,7 +141,7 @@ export async function fakeUBIK(options = {}) {
       }
       if (request.method === "GET" && path === AUDIO_SUBSCRIBE) {
         const status = turn(o.audioAsk);
-        return text(status, status === 400 ? "Bad Request" : "");
+        return text(status, status === 400 ? "Bad Request\n" : "");
       }
       if (request.method === "GET" && path === `/api/v1/storage/file/${AUDIO_ID}`) {
         return json(200, CONVERTED);

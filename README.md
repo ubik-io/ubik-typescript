@@ -424,7 +424,8 @@ from NEW to DONE or a failure; a conversion already DONE is a 410: check `conver
 A subscription stays open after a final status: close it with `close()` or its `signal`. Until then
 it reconnects on its own after a close, an error or 60 seconds of silence, forever, waiting longer
 each time (1 s, then 1.5 times more, up to 60 s, with random jitter, like Google's Firestore; a
-socket that stayed up 10 s starts the curve over), with a fresh access token each time.
+socket that stayed up 10 s starts the curve over), each time with a valid access token from the
+AuthClient, renewed after a 401.
 `onReconnect` is called after each reconnection: the API keeps no cursor, so read the current state
 again; around a reconnection the same update can also come twice, so handle updates in a way that
 twice does no harm. A reconnection refused for good (`NotFoundError`, 410, 500, a token refused

@@ -37,6 +37,7 @@ export const reconnectSettings: BackoffSettings & {
   healthyAfterMs: number;
   silenceLimitMs: number;
   firstOpeningAttempts: number;
+  openingTimeoutMs: number;
   /** Waits before an opening; the tests record the delays instead. */
   pause: (ms: number, signal: AbortSignal | undefined) => Promise<void>;
 } = {
@@ -48,6 +49,13 @@ export const reconnectSettings: BackoffSettings & {
   healthyAfterMs: 10_000,
   silenceLimitMs: 60_000,
   firstOpeningAttempts: 3,
+  // An opening is one round trip through the load balancer (TLS, then the
+  // upgrade). Node's WebSocket waits without limit for a server that never
+  // answers. 30 s is the shortest backend timeout of the load balancer in
+  // front of these routes (the converter's): past it, the load balancer has
+  // given up too. It is half the 60 s the SDK gives a whole call
+  // (UBIK.DEFAULT_TIMEOUT_MS), which includes reading a body.
+  openingTimeoutMs: 30_000,
   pause: (ms, signal) => pause(ms, signal),
 };
 
@@ -155,6 +163,8 @@ class ReconnectingSubscription<T> {
   /** The next socket, opening after a RECONNECT_SOON. */
   #next: SubscribeSocket | undefined;
   #swapping = false;
+  /** The first opening succeeded: subscribe() returned. */
+  #started = false;
   /** The socket closed while the next one was opening. */
   #droppedWhileSwapping = false;
   /** A 401 already got a new token: another one in a row stops. */
@@ -187,6 +197,7 @@ class ReconnectingSubscription<T> {
         const outcome = await this.#openOnce();
         switch (outcome.kind) {
           case "open":
+            this.#started = true;
             return;
           case "closed":
             throw signal?.reason;
@@ -224,7 +235,10 @@ class ReconnectingSubscription<T> {
     this.#next = undefined;
   }
 
-  /** A new socket, with a fresh token in its header; not open yet. */
+  /**
+   * A new socket, with the AuthClient's valid token in its header (renewed
+   * after a 401); not open yet.
+   */
   async #newSocket(): Promise<SubscribeSocket> {
     const transport = this.#transport;
     const token = await transport.accessToken(this.#route.scopes);
@@ -291,7 +305,11 @@ class ReconnectingSubscription<T> {
       case "retry":
         return { kind: "retry", refusal: error };
       case "retry-max":
-        this.#backoff.resetToMax();
+        // Reconnections only: subscribe() waits for its first opening, which
+        // keeps the normal curve (about 2.5 s for 3 tries), then rejects with the 429.
+        if (this.#started) {
+          this.#backoff.resetToMax();
+        }
         return { kind: "retry", refusal: error };
       case "new-token":
         if (this.#newTokenTried) {
@@ -449,15 +467,16 @@ function asUBIKError(error: unknown, route: SubscribeRoute): UBIKError {
     : new UBIKError(`Opening the websocket ${route.path} failed`, 0, "", { cause: error });
 }
 
+/** The body of the routes' 400 to a plain GET, sent by gorilla's http.Error (trimmed). */
+const NOT_A_WEBSOCKET_OPENING = "Bad Request";
+
 /**
  * The refusal the route gives a plain GET, or undefined when it would open
  * the socket: 400 "Bad Request" (the websocket library's answer to a request
  * that isn't a websocket opening; the routes' own 400, "Missing org_id", is a
- * refusal) or 503 (the service is stopping).
+ * refusal) or 503 (the service is stopping). A failure to get the token is
+ * always that failure, whatever its status: it never means "would open".
  */
-/** The body of the routes' 400 to a plain GET, sent by gorilla's http.Error. */
-const NOT_A_WEBSOCKET_OPENING = "Bad Request";
-
 export async function askWhy(
   transport: Transport,
   route: SubscribeRoute,
@@ -478,6 +497,9 @@ export async function askWhy(
   } catch (error) {
     if (!(error instanceof UBIKError)) {
       throw error;
+    }
+    if (isTokenError(error)) {
+      return error;
     }
     const wouldOpen =
       error.statusCode === 503 ||
@@ -529,6 +551,7 @@ class SubscribeSocket {
   readonly #onDropped: () => void;
   #ended = false;
   #silence: ReturnType<typeof setTimeout> | undefined;
+  #opening: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     socket: WebSocketClientSocket,
@@ -539,7 +562,15 @@ class SubscribeSocket {
     this.#onDropped = onDropped;
     let isOpen = false;
     this.opened = new Promise((resolve) => {
+      // No answer to the opening in time: it failed, and the socket is closed.
+      this.#opening = setTimeout(() => {
+        if (!isOpen) {
+          this.#end();
+          resolve(false);
+        }
+      }, reconnectSettings.openingTimeoutMs);
       socket.addEventListener("open", () => {
+        clearTimeout(this.#opening);
         if (this.#ended) {
           resolve(true);
           return;
@@ -600,6 +631,7 @@ class SubscribeSocket {
     }
     this.#ended = true;
     clearTimeout(this.#silence);
+    clearTimeout(this.#opening);
     try {
       // CONNECTING (0) or OPEN (1).
       if (this.#socket.readyState <= 1) {

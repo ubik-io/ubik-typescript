@@ -204,7 +204,7 @@ test("errors: 404 is a NotFoundError", async () => {
 /** A server whose subscribe routes open and play `script(socket)`. */
 async function subscribeServer({ open = "open", ask = 400, script }) {
   const server = await startServer({
-    onRequest: () => ({ status: ask, body: ask === 400 ? "Bad Request" : "" }),
+    onRequest: () => ({ status: ask, body: ask === 400 ? "Bad Request\n" : "" }),
     onUpgrade: () => open,
     onSocket: (socket) => script?.(socket),
   });

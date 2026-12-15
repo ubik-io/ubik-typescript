@@ -36,7 +36,7 @@ async function server({ open = () => "open", ask = () => 400, script = () => {} 
   const s = await startServer({
     onRequest: () => {
       const status = ask(asks++);
-      return { status, body: status === 400 ? "Bad Request" : "" };
+      return { status, body: status === 400 ? "Bad Request\n" : "" };
     },
     onUpgrade: (request) => open(request, openings++),
     onSocket: (socket) => {
@@ -129,13 +129,9 @@ test("backoff: the time since the last attempt counts toward the delay", () => {
   assert.equal(backoff.nextDelayMs(), 0);
 });
 
-test("reconnects forever (7 times here), with a fresh token in the header each time; onReconnect once per reconnection", async (t) => {
+test("reconnects forever (7 times here), asking the AuthClient for its token each time; onReconnect once per reconnection", async (t) => {
   reconnectWith(t);
-  const {
-    server: s,
-    ubik,
-    websockets,
-  } = await server({
+  const { server: s, websockets } = await server({
     script: (socket, n) => {
       if (n < 7) {
         socket.close();
@@ -145,6 +141,15 @@ test("reconnects forever (7 times here), with a fresh token in the header each t
     },
   });
   t.after(() => s.close());
+  // Like AccessTokenRefresher: the same cached token while it is valid.
+  let asked = 0;
+  const authClient = {
+    async getAccessToken() {
+      asked++;
+      return "cached";
+    },
+  };
+  const ubik = new UBIK({ orgId: ORG, authClient, host: s.host });
   let reconnects = 0;
   const updates = [];
   const subscription = await ubik.storage().subscribe("f1", {
@@ -156,8 +161,10 @@ test("reconnects forever (7 times here), with a fresh token in the header each t
   subscription.close();
   assert.equal(websockets().length, 8);
   assert.equal(reconnects, 7);
-  const tokens = websockets().map((r) => r.headers.authorization);
-  assert.equal(new Set(tokens).size, 8, "each opening gets its own token from the AuthClient");
+  assert.equal(asked, 8, "each opening asks the AuthClient");
+  for (const opening of websockets()) {
+    assert.equal(opening.headers.authorization, "Bearer cached");
+  }
   for (const request of s.requests) {
     assert.ok(!/token/.test(request.url), `${request.url} holds a token`);
   }
@@ -699,8 +706,9 @@ test("RECONNECT_SOON: the next socket opens at once and replaces the old one, wi
   await sockets[0].waitForClose();
   assert.deepEqual(events.slice(0, 3), ["open 0", "open 1", "closed 0"]);
   assert.equal(websockets().length, 2);
+  // FakeAuthClient answers token-N at its Nth call: the next socket asked it again.
   const tokens = websockets().map((r) => r.headers.authorization);
-  assert.notEqual(tokens[0], tokens[1], "a fresh token");
+  assert.deepEqual(tokens, ["Bearer token-1", "Bearer token-2"]);
   subscription.close();
   await sockets[1].waitForClose();
   assert.equal(reconnects, 1);
@@ -822,4 +830,222 @@ test("an unknown message type is skipped: the subscription goes on", async (t) =
   await until(() => updates.length === 1);
   subscription.close();
   assert.deepEqual(updates, [{ ok: true }]);
+});
+
+/** An opening the server never answers, until release(). */
+function held() {
+  let release;
+  const answer = new Promise((resolve) => {
+    release = resolve;
+  });
+  return { answer, release: (status) => release(status) };
+}
+
+test("an opening the server never answers fails after openingTimeoutMs; the next one opens", async (t) => {
+  reconnectWith(t, { openingTimeoutMs: 100 });
+  const {
+    server: s,
+    ubik,
+    websockets,
+  } = await server({
+    open: (_, n) => (n === 0 ? new Promise(() => {}) : "open"),
+  });
+  t.after(() => s.close());
+  const started = Date.now();
+  const subscription = await ubik.storage().subscribe("f1", { onUpdate() {} });
+  subscription.close();
+  assert.equal(websockets().length, 2);
+  assert.ok(Date.now() - started < 2_000);
+});
+
+test("RECONNECT_SOON: a next opening the server never answers falls back when the old one closes", async (t) => {
+  reconnectWith(t, { openingTimeoutMs: 100 });
+  const {
+    server: s,
+    ubik,
+    websockets,
+  } = await server({
+    open: (_, n) => (n === 1 ? new Promise(() => {}) : "open"),
+    script: (socket, n) => {
+      if (n === 0) {
+        reconnectSoon(socket);
+        setTimeout(() => socket.close(), 300);
+      }
+    },
+  });
+  t.after(() => s.close());
+  let reconnects = 0;
+  const subscription = await ubik.storage().subscribe("f1", {
+    onUpdate() {},
+    onReconnect: () => reconnects++,
+  });
+  await until(() => reconnects === 1);
+  subscription.close();
+  assert.equal(websockets().length, 3);
+});
+
+test("RECONNECT_SOON: the old socket closes, then the next opening is refused: it reconnects", async (t) => {
+  reconnectWith(t);
+  const next = held();
+  const {
+    server: s,
+    ubik,
+    sockets,
+    websockets,
+  } = await server({
+    open: (_, n) => (n === 1 ? next.answer : "open"),
+    script: (socket, n) => {
+      if (n === 0) {
+        reconnectSoon(socket);
+        setTimeout(() => socket.close(), 30);
+      }
+    },
+  });
+  t.after(() => s.close());
+  let reconnects = 0;
+  const subscription = await ubik.storage().subscribe("f1", {
+    onUpdate() {},
+    onReconnect: () => reconnects++,
+    onError: (e) => assert.fail(`onError: ${e}`),
+  });
+  await sockets[0].waitForClose();
+  await sleep(30);
+  next.release(502);
+  await until(() => reconnects === 1);
+  subscription.close();
+  assert.equal(websockets().length, 3);
+});
+
+test("RECONNECT_SOON: close() while the next opening is held closes that socket", async (t) => {
+  reconnectWith(t);
+  // A plugged client: Node's WebSocket keeps a closed CONNECTING socket's
+  // TCP connection until the server answers, so the server can't see it.
+  const sockets = [];
+  const webSocketClient = {
+    open() {
+      const socket = new HeldSocket();
+      sockets.push(socket);
+      return socket;
+    },
+  };
+  const ubik = new UBIK({
+    orgId: ORG,
+    authClient: new FakeAuthClient(),
+    host: "https://api.example",
+    webSocketClient,
+  });
+  const opening = ubik.storage().subscribe("f1", { onUpdate() {} });
+  await until(() => sockets.length === 1);
+  sockets[0].open();
+  const subscription = await opening;
+  sockets[0].message("RECONNECT_SOON", { close_in_ms: 30_000 });
+  await until(() => sockets.length === 2);
+  subscription.close();
+  assert.equal(sockets[1].closeCalls, 1, "the held next socket was closed");
+  assert.equal(sockets[0].closeCalls, 1);
+});
+
+/** A client socket that opens only when told to. */
+class HeldSocket {
+  readyState = 0;
+  closeCalls = 0;
+  #listeners = {};
+  addEventListener(type, listener) {
+    this.#listeners[type] = [...(this.#listeners[type] ?? []), listener];
+  }
+  #emit(type, event) {
+    for (const listener of this.#listeners[type] ?? []) {
+      listener(event);
+    }
+  }
+  open() {
+    this.readyState = 1;
+    this.#emit("open", {});
+  }
+  message(type, data) {
+    const data_base64 = Buffer.from(JSON.stringify(data)).toString("base64");
+    this.#emit("message", { data: JSON.stringify({ type, data_base64 }) });
+  }
+  send() {}
+  close() {
+    this.closeCalls++;
+    this.readyState = 3;
+  }
+}
+
+test("RECONNECT_SOON twice during one swap: one next socket, 2 openings in all", async (t) => {
+  reconnectWith(t);
+  const next = held();
+  const {
+    server: s,
+    ubik,
+    websockets,
+  } = await server({
+    open: (_, n) => (n === 1 ? next.answer : "open"),
+    script: (socket, n) => {
+      if (n === 0) {
+        reconnectSoon(socket);
+        setTimeout(() => reconnectSoon(socket), 30);
+      }
+    },
+  });
+  t.after(() => s.close());
+  let reconnects = 0;
+  const subscription = await ubik.storage().subscribe("f1", {
+    onUpdate() {},
+    onReconnect: () => reconnects++,
+  });
+  await sleep(100);
+  next.release("open");
+  await until(() => reconnects === 1);
+  await sleep(50);
+  subscription.close();
+  assert.equal(websockets().length, 2);
+});
+
+test("asked why with a token the AuthClient refuses (UBIKError 400): stops with that 400", async (t) => {
+  reconnectWith(t);
+  const { server: s } = await server({
+    open: (_, n) => (n === 0 ? "open" : 502),
+    script: (socket, n) => n === 0 && socket.close(),
+  });
+  t.after(() => s.close());
+  let calls = 0;
+  const authClient = {
+    async getAccessToken() {
+      calls++;
+      // The token for each opening works; the one for each GET asking why is refused.
+      if (calls >= 3 && calls % 2 === 1) {
+        // The same text as the websocket library's 400, which means "would open" for the route.
+        throw new UBIKError("Bad Request", 400, "");
+      }
+      return "t";
+    },
+  };
+  const ubik = new UBIK({ orgId: ORG, authClient, host: s.host });
+  const errors = [];
+  await ubik.storage().subscribe("f1", { onUpdate() {}, onError: (e) => errors.push(e) });
+  await until(() => errors.length === 1);
+  assert.equal(errors[0].statusCode, 400);
+  assert.equal(calls, 3);
+});
+
+test("a 429 on the first opening keeps the normal curve, then rejects with the 429", async (t) => {
+  const delays = [];
+  reconnectWith(t, {
+    initialDelayMs: 1_000,
+    maxDelayMs: 60_000,
+    random: () => 0.5,
+    now: () => 0,
+    pause: async (ms) => {
+      delays.push(ms);
+    },
+  });
+  const { server: s, ubik } = await server({ open: () => 502, ask: () => 429 });
+  t.after(() => s.close());
+  await assert.rejects(
+    ubik.storage().subscribe("f1", { onUpdate() {} }),
+    (e) => e instanceof UBIKError && e.statusCode === 429,
+  );
+  assert.deepEqual(delays, [0, 1_000, 1_500]);
 });

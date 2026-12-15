@@ -379,7 +379,7 @@ test("abort during the upload request cancels it", async (t) => {
         return { status: 201, body: JSON.stringify(fileDescriptor(FILE_ID, "WAITING_FOR_UPLOAD")) };
       }
       if (path === STORAGE_SUBSCRIBE) {
-        return { status: 400, body: "Bad Request" };
+        return { status: 400, body: "Bad Request\n" };
       }
       // The upload: aborted while the server holds it.
       controller.abort(reason);

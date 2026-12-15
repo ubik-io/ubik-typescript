@@ -24,7 +24,10 @@ import { UBIKError } from "./errors.js";
  * another way.
  */
 export interface WebSocketClient {
-  /** Opens one websocket. Called again, with a fresh token, for each reconnection. */
+  /**
+   * Opens one websocket. Called again for each reconnection, with the
+   * AuthClient's valid access token (renewed after a 401).
+   */
   open(request: WebSocketClientRequest): WebSocketClientSocket;
 }
 

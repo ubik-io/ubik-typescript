@@ -1,6 +1,6 @@
 // The webSocketClient option: Node's default keeps the token in a header, the
 // browser client moves it to access_token, and a plugged client gets exactly
-// the URL and headers, with a fresh token at each reconnection.
+// the URL and headers, with the AuthClient's token asked again at each reconnection.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { UBIK, UBIKError } from "@ubik-io/ubik";
@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function openServer() {
   const server = await startServer({
-    onRequest: () => ({ status: 400, body: "Bad Request" }),
+    onRequest: () => ({ status: 400, body: "Bad Request\n" }),
     onUpgrade: () => "open",
     onSocket: () => {},
   });
@@ -89,7 +89,7 @@ test("browser client: the token only in access_token, URL-encoded, no Authorizat
   assert.doesNotMatch(opening.headers["user-agent"] ?? "", /ubik-typescript/);
 });
 
-test("a plugged client gets exactly the URL and the headers; each reconnection a fresh token through it", async (t) => {
+test("a plugged client gets exactly the URL and the headers; each reconnection with the AuthClient's token, asked again", async (t) => {
   reconnectWith(t);
   const requests = [];
   const sockets = [];
