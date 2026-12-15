@@ -50,10 +50,16 @@ export interface ApiRequest {
   query?: Record<string, string>;
   /** Sent as JSON. */
   body?: unknown;
+  /** Sent as they are, instead of a JSON body (a multipart upload). */
+  content?: { type: string; bytes: Uint8Array };
+  /** Other request headers (the upload's FileID and OrgID). */
+  headers?: Record<string, string>;
   /** The scopes this call needs. */
   scopes: string[];
   /** Overrides the client's timeout, e.g. for an upload. */
   timeoutMs?: number;
+  /** Cancels the call. */
+  signal?: AbortSignal;
 }
 
 /** Sends the API calls of one client. */
@@ -76,11 +82,11 @@ export class Transport {
     const { authClient } = this.#options;
 
     let response = await this.#send(request, requestId, false);
-    let text = await read(response, requestId);
+    let text = await read(response, requestId, request.signal);
     if (response.status === 401 && !isStepUp(text) && authClient.invalidate !== undefined) {
       authClient.invalidate(request.scopes);
       response = await this.#send(request, requestId, true);
-      text = await read(response, requestId);
+      text = await read(response, requestId, request.signal);
     }
 
     if (response.status >= 200 && response.status < 300) {
@@ -96,6 +102,24 @@ export class Transport {
       }
     }
     throw toError(response.status, text, requestId);
+  }
+
+  /** The host, for the websocket routes. */
+  get host(): string {
+    return this.#options.host;
+  }
+
+  /** Sent in Node only. */
+  get userAgent(): string | undefined {
+    return this.#options.userAgent;
+  }
+
+  /**
+   * An access token for these scopes, for a websocket opening: it goes in
+   * the Authorization header only, never in a URL.
+   */
+  async accessToken(scopes: string[]): Promise<string> {
+    return getToken(this.#options.authClient, scopes, "");
   }
 
   /**
@@ -138,24 +162,7 @@ export class Transport {
     const { host, httpClient, authClient, timeoutMs, userAgent } = this.#options;
     // The request id support can search for: none until the API got the call.
     const sentId = retry ? requestId : "";
-    let token: unknown;
-    try {
-      token = await authClient.getAccessToken(request.scopes);
-    } catch (error) {
-      if (error instanceof UBIKError) {
-        throw error;
-      }
-      throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, sentId, {
-        cause: error,
-      });
-    }
-    if (typeof token !== "string" || token === "") {
-      throw new UBIKError(
-        "Getting an access token failed: the AuthClient gave no token",
-        0,
-        sentId,
-      );
-    }
+    const token = await getToken(authClient, request.scopes, sentId);
     const headers: Record<string, string> = {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
@@ -164,20 +171,33 @@ export class Transport {
     if (userAgent !== undefined) {
       headers["User-Agent"] = userAgent;
     }
-    let body: string | null = null;
-    if (request.body !== undefined) {
+    Object.assign(headers, request.headers);
+    let body: string | Uint8Array | null = null;
+    if (request.content !== undefined) {
+      headers["Content-Type"] = request.content.type;
+      body = request.content.bytes;
+    } else if (request.body !== undefined) {
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(request.body);
     }
+    request.signal?.throwIfAborted();
+    const sent: HttpClientRequest = {
+      method: request.method,
+      url: host + request.path + queryString(request.query),
+      headers,
+      body,
+      timeoutMs: request.timeoutMs ?? timeoutMs,
+    };
+    if (request.signal !== undefined) {
+      sent.signal = request.signal;
+    }
     try {
-      return await httpClient.makeRequest({
-        method: request.method,
-        url: host + request.path + queryString(request.query),
-        headers,
-        body,
-        timeoutMs: request.timeoutMs ?? timeoutMs,
-      });
+      return await httpClient.makeRequest(sent);
     } catch (error) {
+      // A cancelled call rejects with the signal's reason, as fetch does.
+      if (request.signal?.aborted === true) {
+        throw request.signal.reason;
+      }
       throw new ConnectionError(`The request failed: ${describe(error)}`, requestId, {
         cause: error,
       });
@@ -185,17 +205,43 @@ export class Transport {
   }
 }
 
-async function read(response: HttpClientResponse, requestId: string): Promise<string> {
+/** The AuthClient's token, or the UBIKError saying why there is none. */
+async function getToken(authClient: AuthClient, scopes: string[], sentId: string): Promise<string> {
+  let token: unknown;
+  try {
+    token = await authClient.getAccessToken(scopes);
+  } catch (error) {
+    if (error instanceof UBIKError) {
+      throw error;
+    }
+    throw new UBIKError(`Getting an access token failed: ${describe(error)}`, 0, sentId, {
+      cause: error,
+    });
+  }
+  if (typeof token !== "string" || token === "") {
+    throw new UBIKError("Getting an access token failed: the AuthClient gave no token", 0, sentId);
+  }
+  return token;
+}
+
+async function read(
+  response: HttpClientResponse,
+  requestId: string,
+  signal?: AbortSignal,
+): Promise<string> {
   try {
     return await readText(response.body);
   } catch (error) {
+    if (signal?.aborted === true) {
+      throw signal.reason;
+    }
     throw new ConnectionError(`Reading the answer failed: ${describe(error)}`, requestId, {
       cause: error,
     });
   }
 }
 
-function queryString(query: Record<string, string> | undefined): string {
+export function queryString(query: Record<string, string> | undefined): string {
   if (query === undefined) {
     return "";
   }

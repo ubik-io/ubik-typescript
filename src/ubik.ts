@@ -15,6 +15,7 @@
  */
 
 import { ApiKeyCredentials } from "./api-key-credentials.js";
+import { Audio } from "./audio/audio.js";
 import type { AuthClient } from "./auth-client.js";
 import { BillingAccount } from "./billing-account/billing-account.js";
 import { BillingContacts } from "./billing-contact/billing-contacts.js";
@@ -32,6 +33,7 @@ import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
+import { Storage } from "./storage/storage.js";
 import { Users } from "./user/users.js";
 import { VERSION } from "./version.js";
 
@@ -135,6 +137,23 @@ export class UBIK {
   /** The organization's virtual receptionists. */
   ivr(): IVR {
     return new IVR(transportOf(this));
+  }
+
+  /**
+   * The organization's files: add, upload, follow, get, list and remove.
+   * To make a greeting or an announcement, use audio().upload().
+   */
+  storage(): Storage {
+    return new Storage(transportOf(this));
+  }
+
+  /**
+   * The organization's audio files: upload() turns a file into an audio file
+   * the phone system can play, whose id virtual receptionists, extensions and
+   * phones take.
+   */
+  audio(): Audio {
+    return new Audio(transportOf(this));
   }
 
   /** The organization's phone numbers. */

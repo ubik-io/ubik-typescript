@@ -1,0 +1,1091 @@
+openapi: 3.0.3
+info:
+  title: UBIK API files
+  x-title-fr: Fichiers de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/storage/file/list:
+    post:
+      operationId: ListFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List files
+      x-summary-fr: Lister les fichiers
+      description: |
+        List your organization's files, one page at a time, filtered and
+        sorted as you ask. You get every file of the organization, whoever
+        added it, in every status.
+      x-description-fr: |
+        Listez les fichiers de votre organisation, une page à la fois, filtrés
+        et triés comme vous le demandez. Vous recevez tous les fichiers de
+        l'organisation, peu importe qui les a ajoutés, dans tous les statuts.
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicListFileRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: id
+                      operator: '='
+                      values:
+                        - 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                sort:
+                  field_name: id
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of files, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de fichiers, et le nombre total de fichiers correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListFileResponse'
+              example:
+                data:
+                  - id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                    owner_email: julie.gagnon@example.com
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    filename: Main menu greeting.wav
+                    context: AUDIO_FILE
+                    share_with_scope_list:
+                      - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                    share_with_user_id_list: []
+                    creation_timestamp_milli: 1793628900000
+                    status: DONE
+                    size_in_bytes: 482604
+                    sha256_sum: 9f2c4e7a1b8d3f6e0c5a9b2d7e4f1a8c3b6d9e2f5a8c1b4d7e0f3a6c9b2e5d81
+                    metadata: ''
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - A filter uses an operator that isn't allowed.
+            - A filter has no values.
+            - page is less than 1 (list_query or limit left out).
+            - nb_per_page isn't between 1 and 100.
+            - A filter or the sort uses a field that isn't allowed.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- Un filtre utilise un opérateur non permis.\n- Un filtre n'a aucune valeur.\n- page est inférieur à 1 (list_query ou limit absent).\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Your access_token does not give you access to this resource
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/storage/file:
+    post:
+      operationId: AddFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Add a file
+      x-summary-fr: Ajouter un fichier
+      description: |
+        Add a file to your organization, waiting for its content: send the
+        content next with Upload a file, then follow its status with Follow a
+        file's status. The file belongs to whoever adds it, and is shared
+        with every member of the organization: login:{org_id}:rw is always
+        added to share_with_scope_list.
+      x-description-fr: "Ajoutez un fichier à votre organisation, en attente de son contenu\_:\nenvoyez ensuite le contenu avec Téléverser un fichier, puis suivez son\nstatut avec Suivre le statut d'un fichier. Le fichier appartient à qui\nl'ajoute, et il est partagé avec tous les membres de l'organisation\_:\nlogin:{org_id}:rw est toujours ajouté à share_with_scope_list.\n"
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicAddFileRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              filename: Support menu greeting.wav
+              context: AUDIO_FILE
+              share_with_scope_list: []
+              share_with_user_id_list:
+                - e4b7c1d9-2a6f-4e8b-9c3d-7f1a5b8e2c64
+              metadata: ''
+      responses:
+        '201':
+          description: |
+            The file, WAITING_FOR_UPLOAD.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le fichier, à WAITING_FOR_UPLOAD.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileDescriptor'
+              example:
+                id: 9e3c7a1f-5d2b-4c8e-a6f4-2b8d1e7c9a36
+                owner_email: julie.gagnon@example.com
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                filename: Support menu greeting.wav
+                context: AUDIO_FILE
+                share_with_scope_list:
+                  - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                share_with_user_id_list:
+                  - e4b7c1d9-2a6f-4e8b-9c3d-7f1a5b8e2c64
+                creation_timestamp_milli: 1793629800000
+                status: WAITING_FOR_UPLOAD
+                size_in_bytes: 0
+                sha256_sum: ''
+                metadata: ''
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - filename, context or org_id is empty.
+
+            - context holds / or \ or "..".
+
+            - A scope of share_with_scope_list isn't resource:{org_id}:action (action r or rw), or
+            names another organization.
+
+            - share_with_user_id_list has more than 10 users.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- filename, context ou org_id est vide.\n- context contient / ou \\ ou \"..\".\n- Une portée de share_with_scope_list n'est pas ressource:{org_id}:action (action r ou rw), ou nomme une autre organisation.\n- share_with_user_id_list a plus de 10 utilisateurs.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: |
+            Refused or not found:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - A user of share_with_user_id_list isn't in this organization.
+            Body: plain text.
+          x-description-fr: "Refusé ou introuvable\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Un utilisateur de share_with_user_id_list n'est pas dans cette organisation.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_member:
+                  value: >-
+                    You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                    request
+                unknown_user:
+                  value: User '0e9d8c7b-6a59-4483-9271-605f4e3d2c1b' not found
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/storage/file/{id}:
+    get:
+      operationId: GetFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a file
+      x-summary-fr: Obtenir un fichier
+      description: |
+        Get a file of your organization, with a link to download its content.
+        The link works for 5 minutes and always downloads the content as an
+        attachment (application/octet-stream), named filename. It works only
+        once the file is DONE. You may get the file if you added it, or if
+        your token holds one of the scopes of its share_with_scope_list
+        (every file added with Add a file is shared with login:{org_id}:rw).
+      x-description-fr: |
+        Obtenez un fichier de votre organisation, avec un lien pour télécharger
+        son contenu. Le lien fonctionne 5 minutes et télécharge toujours le
+        contenu en pièce jointe (application/octet-stream), nommée filename. Il
+        ne fonctionne qu'une fois le fichier à DONE. Vous pouvez obtenir le
+        fichier si vous l'avez ajouté, ou si votre jeton a une des portées de
+        son share_with_scope_list (tout fichier ajouté avec Ajouter un fichier
+        est partagé avec login:{org_id}:rw).
+      parameters:
+        - $ref: '#/components/parameters/FileID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The file and its download link.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le fichier et son lien de téléchargement.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicGetFileResponse'
+              example:
+                id: 4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47
+                owner_email: julie.gagnon@example.com
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                filename: Main menu greeting.wav
+                context: AUDIO_FILE
+                share_with_scope_list:
+                  - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                share_with_user_id_list: []
+                creation_timestamp_milli: 1793628900000
+                status: DONE
+                size_in_bytes: 482604
+                download_url: >-
+                  https://storage.googleapis.com/example-files/AUDIO_FILE/7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d/4f8a2c6e-9b1d-4e7a-a3c5-8d2f6b9e1a47?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Date=20261102T143500Z&X-Goog-Expires=299&X-Goog-SignedHeaders=host&X-Goog-Signature=5c2f8e1a9b4d7c3e6f0a2b5d8e1c4f7a
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: >
+            Not found:
+
+            - The file doesn't exist in this organization.
+
+            - You didn't add it, and your token holds none of the scopes of its
+            share_with_scope_list.
+
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw), and
+            holds none of the scopes of its share_with_scope_list.
+
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Le fichier n'existe pas dans cette organisation.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list.\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw), et n'a aucune des portées de son share_with_scope_list.\nCorps\_: vide.\n"
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: RemoveFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Remove a file
+      x-summary-fr: Supprimer un fichier
+      description: |
+        Remove a DONE file of your organization: its content is erased and its
+        status becomes DELETED. It can't be undone. You may remove it if you
+        added it, or if your token holds one of the scopes of its
+        share_with_scope_list. A file in any other status can't be removed
+        (404).
+      x-description-fr: "Supprimez un fichier à DONE de votre organisation\_: son contenu est\neffacé et son statut devient DELETED. C'est irréversible. Vous pouvez le\nsupprimer si vous l'avez ajouté, ou si votre jeton a une des portées de\nson share_with_scope_list. Un fichier dans tout autre statut ne peut\npas être supprimé (404).\n"
+      parameters:
+        - $ref: '#/components/parameters/FileID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Removed.
+            Body: the JSON null, sent with the header Content-Type: text/plain.
+          x-description-fr: "Supprimé.\nCorps\_: la valeur JSON null, envoyée avec l'en-tête Content-Type: text/plain.\n"
+          content:
+            application/json:
+              schema:
+                nullable: true
+                enum:
+                  - null
+              example: null
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: >
+            Refused or not found:
+
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw). Body:
+            plain text, naming the scope.
+
+            - The file doesn't exist in this organization, or isn't DONE. Body: empty.
+
+            - You didn't add it, and your token holds none of the scopes of its
+            share_with_scope_list. Body: empty.
+          x-description-fr: "Refusé ou introuvable\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw). Corps\_: texte brut, qui nomme la portée.\n- Le fichier n'existe pas dans cette organisation, ou n'est pas à DONE. Corps\_: vide.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list. Corps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/storage/upload:
+    post:
+      operationId: UploadFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Upload a file
+      x-summary-fr: Téléverser un fichier
+      description: |
+        Send the content of a file added with Add a file, as multipart/form-data
+        with one part named file. A file takes one upload only, while it is
+        WAITING_FOR_UPLOAD: once the upload starts it is UPLOADING and takes
+        no other upload (400). A body refused for its form (another part, two
+        file parts, no part, a malformed or cut-short body: 400) leaves the
+        file WAITING_FOR_UPLOAD, ready to take the upload again. Any other
+        failure (over the size limit, the scan busy, a server error) leaves
+        it INTERNAL_ERROR: add it again. The request,
+        multipart envelope included, is at most 104857600 bytes (100 MB), and
+        must be sent in 10 minutes. Once received, the content is scanned for
+        viruses and stored: follow the status with Follow a file's status, or
+        Get a file.
+      x-description-fr: "Envoyez le contenu d'un fichier ajouté avec Ajouter un fichier, en\nmultipart/form-data avec une partie nommée file. Un fichier ne prend\nqu'un seul téléversement, tant qu'il est à WAITING_FOR_UPLOAD\_: dès que\nle téléversement commence, il est à UPLOADING et n'en prend aucun\nautre (400). Un corps refusé pour sa forme (une autre partie, deux\nparties file, aucune partie, un corps mal formé ou coupé\_: 400)\nlaisse le fichier à WAITING_FOR_UPLOAD, prêt à reprendre le\ntéléversement. Tout autre échec (taille dépassée, analyse occupée,\nerreur du serveur) le laisse à INTERNAL_ERROR\_: ajoutez-le de\nnouveau. La requête, enveloppe\nmultipart comprise, fait au plus 104857600 octets (100 Mo), et doit\nêtre envoyée en 10 minutes. Une fois reçu, le contenu est analysé\ncontre les virus puis stocké\_: suivez le statut avec Suivre le statut\nd'un fichier, ou Obtenir un fichier.\n"
+      parameters:
+        - name: FileID
+          in: header
+          required: true
+          description: The file's id, as Add a file answered it.
+          x-description-fr: L'id du fichier, comme Ajouter un fichier l'a répondu.
+          example: 9e3c7a1f-5d2b-4c8e-a6f4-2b8d1e7c9a36
+          schema:
+            type: string
+        - name: OrgID
+          in: header
+          required: true
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+          example: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: The content, as multipart/form-data.
+        x-description-fr: Le contenu, en multipart/form-data.
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+      responses:
+        '200':
+          description: |
+            Received: the file is now SCANNING.
+            Body: empty.
+          x-description-fr: "Reçu\_: le fichier est maintenant à SCANNING.\nCorps\_: vide.\n"
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't multipart/form-data.
+
+            - The header FileID or OrgID is missing.
+
+            - The body doesn't hold exactly one part, named file: another part, two file parts or no
+            part. The file stays WAITING_FOR_UPLOAD.
+
+            - The multipart body is malformed, or ends before its closing boundary. The file stays
+            WAITING_FOR_UPLOAD.
+
+            - The file isn't WAITING_FOR_UPLOAD: it is being uploaded, or was already.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas en multipart/form-data.\n- L'en-tête FileID ou OrgID est absent.\n- Le corps n'a pas exactement une partie, nommée file\_: une autre partie, deux parties file ou aucune partie. Le fichier reste à WAITING_FOR_UPLOAD.\n- Le corps multipart est mal formé, ou s'arrête avant sa frontière de fin. Le fichier reste à WAITING_FOR_UPLOAD.\n- Le fichier n'est pas à WAITING_FOR_UPLOAD\_: il est en cours de téléversement, ou l'a déjà été.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: this file is either uploading or already uploaded
+        '401':
+          $ref: '#/components/responses/UnauthorizedEmpty'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            Body: empty.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: vide.\n"
+        '404':
+          description: |
+            Not found:
+            - The file doesn't exist in this organization.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- Le fichier n'existe pas dans cette organisation.\nCorps\_: vide.\n"
+        '413':
+          description: >
+            Too large:
+
+            - The request is over 104857600 bytes. The file can't take another upload: its status
+            becomes INTERNAL_ERROR; add it again.
+
+            Body: plain text.
+          x-description-fr: "Trop volumineux\_:\n- La requête dépasse 104857600 octets. Le fichier ne peut plus être téléversé\_: son statut devient INTERNAL_ERROR ; ajoutez-le de nouveau.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: 'file too large: the upload limit is 104857600 bytes'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          description: >
+            Busy:
+
+            - The content was received but can't be scanned now. The file's status becomes
+            INTERNAL_ERROR; add it again later.
+
+            Body: empty.
+          x-description-fr: "Occupé\_:\n- Le contenu a été reçu mais ne peut pas être analysé maintenant. Le statut du fichier devient INTERNAL_ERROR ; ajoutez-le de nouveau plus tard.\nCorps\_: vide.\n"
+  /api/v1/storage/file/{id}/subscribe:
+    get:
+      operationId: SubscribeFile
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Follow a file's status
+      x-summary-fr: Suivre le statut d'un fichier
+      description: |
+        Open a websocket that sends each new status of a file while it is
+        uploaded, scanned and stored. Send the token in the header
+        Authorization: Bearer <token>. Only a browser's websocket, which can't
+        set headers, sends it in the query instead (access_token); when the
+        header is sent, the query's token is never read.
+
+        The socket only takes a file that isn't final yet: WAITING_FOR_UPLOAD,
+        UPLOADING, SCANNING or TRANSFERRING_TO_STORAGE. Open it after Add a
+        file and before Upload a file, so no status is missed. Each frame is
+        one JSON message (see the 101 answer). A DATA message holds, in
+        base64, the JSON {"request_id", "issuer_email", "file"}: file is the
+        file as List files answers it, with its new status. DONE is the
+        success: Get a file then gives the download link. INTERNAL_ERROR,
+        TIMEOUT_PICKUP_FROM_QUEUE, TIMEOUT_SCANNING, TIMEOUT_UPLOADING,
+        FAILED_ANTIVIRUS, FAILED_STORAGE_UPLOAD and
+        SERVER_SHUTDOWN_WHILE_PROCESSING are failures: the file keeps no
+        content; add it again. DELETED comes after Remove a file. The socket
+        stays open after a final status: close it. An upload refused for its
+        body's form is put back: the socket then sends UPLOADING, then
+        WAITING_FOR_UPLOAD again, and the file takes a new upload.
+
+        Every 20 seconds the socket sends a PING message; answer it with a
+        PONG message holding the same data_base64 (a PONG whose content isn't
+        JSON is ignored). A message that isn't JSON, or of another type,
+        closes the socket.
+      x-description-fr: "Ouvrez un websocket qui envoie chaque nouveau statut d'un fichier\npendant qu'il est téléversé, analysé et stocké. Envoyez le jeton dans\nl'en-tête Authorization: Bearer <jeton>. Seul le websocket d'un\nnavigateur, qui ne peut pas fixer d'en-têtes, l'envoie plutôt dans la\nrequête (access_token) ; quand l'en-tête est envoyé, le jeton de la\nrequête n'est jamais lu.\n\nLe websocket ne prend qu'un fichier qui n'est pas encore à un statut\nfinal\_: WAITING_FOR_UPLOAD, UPLOADING, SCANNING ou\nTRANSFERRING_TO_STORAGE. Ouvrez-le après Ajouter un fichier et avant\nTéléverser un fichier, pour ne manquer aucun statut. Chaque trame est\nun message JSON (voir la réponse 101). Un message DATA contient, en\nbase64, le JSON {\"request_id\", \"issuer_email\", \"file\"}\_: file est le\nfichier tel que Lister les fichiers le répond, avec son nouveau statut.\nDONE est le succès\_: Obtenir un fichier donne alors le lien de\ntéléchargement. INTERNAL_ERROR, TIMEOUT_PICKUP_FROM_QUEUE,\nTIMEOUT_SCANNING, TIMEOUT_UPLOADING, FAILED_ANTIVIRUS,\nFAILED_STORAGE_UPLOAD et SERVER_SHUTDOWN_WHILE_PROCESSING sont des\néchecs\_: le fichier ne garde aucun contenu ; ajoutez-le de nouveau.\nDELETED vient après Supprimer un fichier. Le websocket reste ouvert\naprès un statut final\_: fermez-le. Un téléversement refusé pour la\nforme de son corps est remis en attente\_: le websocket envoie alors\nUPLOADING, puis de nouveau WAITING_FOR_UPLOAD, et le fichier prend un\nnouveau téléversement.\n\nToutes les 20 secondes, le websocket envoie un message PING ;\nrépondez-y par un message PONG qui porte le même data_base64 (un PONG\ndont le contenu n'est pas du JSON est ignoré). Un message qui n'est\npas du JSON, ou d'un autre type, ferme le websocket.\n"
+      parameters:
+        - $ref: '#/components/parameters/FileID'
+        - $ref: '#/components/parameters/OrgID'
+        - name: access_token
+          in: query
+          required: false
+          description: >-
+            The token, only for a browser's websocket, which can't set the header Authorization.
+            Read only when that header isn't sent.
+          x-description-fr: >-
+            Le jeton, seulement pour le websocket d'un navigateur, qui ne peut pas fixer l'en-tête
+            Authorization. Lu seulement quand cet en-tête n'est pas envoyé.
+          schema:
+            type: string
+      responses:
+        '101':
+          description: |
+            The websocket is open. Each frame it sends is one message, as below.
+          x-description-fr: |
+            Le websocket est ouvert. Chaque trame qu'il envoie est un message, comme ci-dessous.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscribeMessage'
+              example:
+                type: DATA
+                data_base64: >-
+                  eyJyZXF1ZXN0X2lkIjoiYjNmOWUyYTctMWM0ZC00ZThiLWE2ZjUtN2QyYzllMWI0YTgzIiwiaXNzdWVyX2VtYWlsIjoianVsaWUuZ2Fnbm9uQGV4YW1wbGUuY29tIiwiZmlsZSI6eyJpZCI6ImM1ZDFlOGEyLTNmN2ItNGI5Yy04ZTZkLTJhNGYxYzdiOWUzMCIsIm93bmVyX2VtYWlsIjoianVsaWUuZ2Fnbm9uQGV4YW1wbGUuY29tIiwib3JnX2lkIjoiN2QxZjNhNWMtMmI0ZS00ZjZhLThjOWQtMGUxZjJhM2I0YzVkIiwiZmlsZW5hbWUiOiJTYWxlcyBtZW51IGdyZWV0aW5nLndhdiIsImNvbnRleHQiOiJBVURJT19GSUxFIiwic2hhcmVfd2l0aF9zY29wZV9saXN0IjpbImxvZ2luOjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZDpydyJdLCJzaGFyZV93aXRoX3VzZXJfaWRfbGlzdCI6W10sImNyZWF0aW9uX3RpbWVzdGFtcF9taWxsaSI6MTc5MzYyODk2MDAwMCwic3RhdHVzIjoiU0NBTk5JTkciLCJzaXplX2luX2J5dGVzIjo1MTg0NDQsInNoYTI1Nl9zdW0iOiI5ZjJjNGU3YTFiOGQzZjZlMGM1YTliMmQ3ZTRmMWE4YzNiNmQ5ZTJmNWE4YzFiNGQ3ZTBmM2E2YzliMmU1ZDgxIiwibWV0YWRhdGEiOiIifX0=
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - The request isn't a websocket opening.
+            Body: plain text.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- La requête n'est pas l'ouverture d'un websocket.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Missing org_id
+        '401':
+          $ref: '#/components/responses/UnauthorizedEmpty'
+        '403':
+          description: |
+            Refused:
+            - The browser page opening it isn't on UBIK's site (its Origin header).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- La page du navigateur qui l'ouvre n'est pas sur le site d'UBIK (son en-tête Origin).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          description: >
+            Refused or not found:
+
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw). Body:
+            plain text, naming the scope.
+
+            - The file doesn't exist in this organization. Body: empty.
+
+            - You didn't add it, and your token holds none of the scopes of its
+            share_with_scope_list. Body: empty.
+          x-description-fr: "Refusé ou introuvable\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw). Corps\_: texte brut, qui nomme la portée.\n- Le fichier n'existe pas dans cette organisation. Corps\_: vide.\n- Vous ne l'avez pas ajouté, et votre jeton n'a aucune des portées de son share_with_scope_list. Corps\_: vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+        '410':
+          description: |
+            Gone:
+            - The file is already DONE or DELETED: read it with Get a file.
+            Body: empty.
+          x-description-fr: "Disparu\_:\n- Le fichier est déjà à DONE ou à DELETED\_: lisez-le avec Obtenir un fichier.\nCorps\_: vide.\n"
+        '500':
+          description: >
+            Failed or server error:
+
+            - The file already failed (INTERNAL_ERROR, a TIMEOUT_ status, FAILED_ANTIVIRUS,
+            FAILED_STORAGE_UPLOAD or SERVER_SHUTDOWN_WHILE_PROCESSING): add it again.
+
+            - Otherwise, try again later.
+
+            Body: empty.
+          x-description-fr: "Échec ou erreur du serveur\_:\n- Le fichier a déjà échoué (INTERNAL_ERROR, un statut TIMEOUT_, FAILED_ANTIVIRUS, FAILED_STORAGE_UPLOAD ou SERVER_SHUTDOWN_WHILE_PROCESSING)\_: ajoutez-le de nouveau.\n- Sinon, réessayez plus tard.\nCorps\_: vide.\n"
+        '503':
+          description: |
+            Unavailable:
+            - The service is shutting down: open the socket again.
+            Body: empty.
+          x-description-fr: "Indisponible\_:\n- Le service s'arrête\_: ouvrez de nouveau le websocket.\nCorps\_: vide.\n"
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+          x-scopes-fr:
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+  parameters:
+    FileID:
+      name: id
+      in: path
+      required: true
+      description: The file's id.
+      x-description-fr: L'id du fichier.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    UnauthorizedEmpty:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: empty.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: vide.\n"
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+  schemas:
+    PublicListFileRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/ListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    ListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/Filter'
+          description: The filters. Left out, every file.
+          x-description-fr: Les filtres. Absents, tous les fichiers.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/Sort'
+          description: The order. Left out, by id, descending.
+          x-description-fr: L'ordre. Absent, par id, en ordre décroissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          description: The page.
+          x-description-fr: La page.
+    Filter:
+      type: object
+      additionalProperties: false
+      description: The filters. Without any, every file.
+      x-description-fr: Les filtres. Sans filtre, tous les fichiers.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: All must match; the values of one operation are alternatives, whatever its operator.
+          x-description-fr: >-
+            Toutes doivent correspondre ; les valeurs d'une même opération sont des choix, quel que
+            soit son opérateur.
+          items:
+            $ref: '#/components/schemas/Operation'
+    Operation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. Its values are alternatives: a row matches when one of
+        them matches, whatever the operator (so != with two values matches
+        every row). It needs at least one value. A filter on org_id is
+        replaced by your organization: you only ever get your own.
+      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: une ligne correspond quand\nl'une d'elles correspond, quel que soit l'opérateur (donc != avec deux\nvaleurs correspond à toutes les lignes). Il faut au moins une valeur.\nUn filtre sur org_id est remplacé par votre organisation\_: vous ne\nrecevez jamais que les vôtres.\n"
+      properties:
+        field_name:
+          type: string
+          enum:
+            - id
+            - org_id
+          description: The field compared.
+          x-description-fr: Le champ comparé.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          minItems: 1
+          description: The values, as strings.
+          x-description-fr: Les valeurs, en chaînes.
+          items:
+            type: string
+    Sort:
+      type: object
+      additionalProperties: false
+      description: The order.
+      x-description-fr: L'ordre.
+      properties:
+        field_name:
+          type: string
+          description: The field to sort by. Empty sorts by id.
+          x-description-fr: Le champ de tri. Vide trie par id.
+          enum:
+            - ''
+            - id
+            - org_id
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false (or left out) sorts descending.
+          x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+    Limit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Files per page.
+          x-description-fr: Fichiers par page.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.
+    ListFileResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The files of this page.
+          x-description-fr: Les fichiers de cette page.
+          items:
+            $ref: '#/components/schemas/FileDescriptor'
+        total:
+          type: integer
+          minimum: 0
+          description: How many files match, all pages together.
+          x-description-fr: Le nombre de fichiers correspondants, toutes pages confondues.
+    PublicAddFileRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - filename
+        - context
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        filename:
+          type: string
+          minLength: 1
+          description: >-
+            The file's name, as the download gives it. Spaces at both ends and control characters
+            are removed.
+          x-description-fr: >-
+            Le nom du fichier, tel que le téléchargement le donne. Les espaces aux deux bouts et les
+            caractères de contrôle sont retirés.
+        context:
+          type: string
+          minLength: 1
+          pattern: ^[^/\\]*$
+          description: >-
+            What the file is for, a word of your choice kept as written (AUDIO_FILE for an audio
+            file, for example), without / or \ or "..". Spaces at both ends and control characters
+            are removed.
+          x-description-fr: >-
+            À quoi sert le fichier, un mot de votre choix gardé tel quel (AUDIO_FILE pour un fichier
+            audio, par exemple), sans / ni \ ni "..". Les espaces aux deux bouts et les caractères
+            de contrôle sont retirés.
+        share_with_scope_list:
+          type: array
+          nullable: true
+          description: >-
+            The scopes whose holders may also get and remove the file, each resource:{org_id}:action
+            (action r or rw) of your organization. login:{org_id}:rw is always added.
+          x-description-fr: >-
+            Les portées dont les détenteurs peuvent aussi obtenir et supprimer le fichier, chacune
+            ressource:{org_id}:action (action r ou rw) de votre organisation. login:{org_id}:rw est
+            toujours ajoutée.
+          items:
+            type: string
+        share_with_user_id_list:
+          type: array
+          nullable: true
+          maxItems: 10
+          description: Up to 10 user ids of your organization, kept with the file. Each must exist.
+          x-description-fr: >-
+            Jusqu'à 10 id d'utilisateurs de votre organisation, gardés avec le fichier. Chacun doit
+            exister.
+          items:
+            type: string
+        metadata:
+          type: string
+          description: >-
+            Free text of your choice, kept with the file. Spaces at both ends and control characters
+            are removed.
+          x-description-fr: >-
+            Texte libre de votre choix, gardé avec le fichier. Les espaces aux deux bouts et les
+            caractères de contrôle sont retirés.
+    PublicGetFileResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - owner_email
+        - org_id
+        - filename
+        - context
+        - share_with_scope_list
+        - share_with_user_id_list
+        - creation_timestamp_milli
+        - status
+        - size_in_bytes
+        - download_url
+      properties:
+        id:
+          type: string
+          description: The file's id.
+          x-description-fr: L'id du fichier.
+        owner_email:
+          type: string
+          description: Who added the file. For an API key, its id.
+          x-description-fr: Qui a ajouté le fichier. Pour une clé d'API, son id.
+        org_id:
+          type: string
+          description: The organization's id.
+          x-description-fr: L'id de l'organisation.
+        filename:
+          type: string
+          description: The file's name.
+          x-description-fr: Le nom du fichier.
+        context:
+          type: string
+          description: What the file is for, as added.
+          x-description-fr: À quoi sert le fichier, tel qu'ajouté.
+        share_with_scope_list:
+          type: array
+          nullable: true
+          description: The scopes whose holders may get and remove the file.
+          x-description-fr: Les portées dont les détenteurs peuvent obtenir et supprimer le fichier.
+          items:
+            type: string
+        share_with_user_id_list:
+          type: array
+          nullable: true
+          description: The user ids kept with the file; null when none were given.
+          x-description-fr: Les id d'utilisateurs gardés avec le fichier ; null quand aucun n'a été donné.
+          items:
+            type: string
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the file was added, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Quand le fichier a été ajouté, en millisecondes depuis le 1970-01-01 UTC.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/Status'
+          description: Where the file is (see Follow a file's status).
+          x-description-fr: Où en est le fichier (voir Suivre le statut d'un fichier).
+        size_in_bytes:
+          type: integer
+          format: int64
+          description: The content's size, in bytes; 0 until the upload is received.
+          x-description-fr: La taille du contenu, en octets ; 0 tant que le téléversement n'est pas reçu.
+        download_url:
+          type: string
+          description: A link to download the content, valid 5 minutes; it works only once the file is DONE.
+          x-description-fr: >-
+            Un lien pour télécharger le contenu, valide 5 minutes ; il ne fonctionne qu'une fois le
+            fichier à DONE.
+    SubscribeMessage:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - data_base64
+      description: One websocket message, either way.
+      x-description-fr: Un message du websocket, dans un sens ou dans l'autre.
+      properties:
+        type:
+          type: string
+          enum:
+            - DATA
+            - PING
+            - PONG
+          description: >-
+            DATA (sent) a new status of the file; PING (sent) asks for a PONG; PONG (yours) answers
+            a PING.
+          x-description-fr: >-
+            DATA (envoyé) un nouveau statut du fichier ; PING (envoyé) demande un PONG ; PONG (le
+            vôtre) répond à un PING.
+        data_base64:
+          type: string
+          format: byte
+          description: >
+            Base64 of JSON. DATA: {"request_id", "issuer_email", "file"}, file as List files answers
+            it. PING: {"id"}. PONG: the PING's data_base64, unchanged.
+          x-description-fr: "Du JSON en base64. DATA\_: {\"request_id\", \"issuer_email\", \"file\"}, file tel que Lister les fichiers le répond. PING\_: {\"id\"}. PONG\_: le data_base64 du PING, inchangé.\n"
+    Status:
+      type: string
+      enum:
+        - WAITING_FOR_UPLOAD
+        - UPLOADING
+        - SCANNING
+        - TRANSFERRING_TO_STORAGE
+        - DONE
+        - INTERNAL_ERROR
+        - TIMEOUT_PICKUP_FROM_QUEUE
+        - TIMEOUT_SCANNING
+        - TIMEOUT_UPLOADING
+        - FAILED_ANTIVIRUS
+        - FAILED_STORAGE_UPLOAD
+        - SERVER_SHUTDOWN_WHILE_PROCESSING
+        - DELETED
+    UploadRequest:
+      type: object
+      required:
+        - file
+      properties:
+        file:
+          type: string
+          format: binary
+          description: The content. Send this one part only.
+          x-description-fr: Le contenu. N'envoyez que cette partie.
+    FileDescriptor:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - owner_email
+        - org_id
+        - filename
+        - context
+        - share_with_scope_list
+        - share_with_user_id_list
+        - creation_timestamp_milli
+        - status
+        - size_in_bytes
+        - sha256_sum
+        - metadata
+      properties:
+        id:
+          type: string
+          description: The file's id.
+          x-description-fr: L'id du fichier.
+        owner_email:
+          type: string
+          description: Who added the file. For an API key, its id.
+          x-description-fr: Qui a ajouté le fichier. Pour une clé d'API, son id.
+        org_id:
+          type: string
+          description: The organization's id.
+          x-description-fr: L'id de l'organisation.
+        filename:
+          type: string
+          description: The file's name.
+          x-description-fr: Le nom du fichier.
+        context:
+          type: string
+          description: What the file is for, as added.
+          x-description-fr: À quoi sert le fichier, tel qu'ajouté.
+        share_with_scope_list:
+          type: array
+          nullable: true
+          description: The scopes whose holders may get and remove the file.
+          x-description-fr: Les portées dont les détenteurs peuvent obtenir et supprimer le fichier.
+          items:
+            type: string
+        share_with_user_id_list:
+          type: array
+          nullable: true
+          description: The user ids kept with the file; null when none were given.
+          x-description-fr: Les id d'utilisateurs gardés avec le fichier ; null quand aucun n'a été donné.
+          items:
+            type: string
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the file was added, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Quand le fichier a été ajouté, en millisecondes depuis le 1970-01-01 UTC.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/Status'
+          description: Where the file is (see Follow a file's status).
+          x-description-fr: Où en est le fichier (voir Suivre le statut d'un fichier).
+        size_in_bytes:
+          type: integer
+          format: int64
+          description: The content's size, in bytes; 0 until the upload is received.
+          x-description-fr: La taille du contenu, en octets ; 0 tant que le téléversement n'est pas reçu.
+        sha256_sum:
+          type: string
+          description: The content's SHA-256, in hexadecimal; empty until the upload is received.
+          x-description-fr: Le SHA-256 du contenu, en hexadécimal ; vide tant que le téléversement n'est pas reçu.
+        metadata:
+          type: string
+          description: The free text given when the file was added.
+          x-description-fr: Le texte libre donné à l'ajout du fichier.

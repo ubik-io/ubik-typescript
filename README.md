@@ -85,6 +85,7 @@ and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK support to
 | `NotFoundError`         | HTTP 404                                                                   |
 | `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
 | `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                     |
+| `FileStatusError`       | `audio().upload()`: the file or its conversion failed; `status` names it   |
 | `UBIKError`             | Any other status                                                           |
 
 Getting the access token can fail before the call is sent:
@@ -337,6 +338,63 @@ sends callers to come filled in, with their number and description. A new virtua
 with every key DISABLED and plays its greeting once, then hangs up. A replaced greeting is deleted,
 and removing a virtual receptionist sets the options that sent callers to it to DISABLED. A virtual
 receptionist that doesn't exist is a `NotFoundError`.
+
+## Audio files
+
+A greeting, a mailbox message or an announcement is an audio file: upload yours in one call, and use
+the id you get back as the `audio_file_id` of a virtual receptionist, an extension or a phone.
+
+```ts
+import { readFileSync } from "node:fs";
+
+const audioFile = await ubik.audio().upload(readFileSync("Main menu greeting.mp3"), {
+  filename: "Main menu greeting.mp3",
+});
+await ubik.ivr().update(ivrId, { audio_file_id: { value: audioFile.id } });
+```
+
+`upload` sends the file, waits while it is scanned for viruses and stored, converts it into an audio
+file the phone system can play (mono, 48 kHz, 16-bit WAV), waits for the conversion, and returns the
+converted audio file: DONE, with its size and a download link valid 5 minutes. It takes up to an
+hour by default (`timeoutMs`), the time UBIK gives each step before ending it, and stops when its
+`signal` aborts. A file that isn't audio, or that fails the virus scan, is a `FileStatusError` whose
+`status` says why (`CONVERSION_ERROR`, `FAILED_ANTIVIRUS`…). A file is at most 100 MB. No right is
+needed: every API key can.
+
+Following a file needs Node: the library sends the access token only in a header, which a browser's
+websocket can't do.
+
+## Files
+
+`ubik.storage()` and `ubik.audio()` also give each step on its own:
+
+```ts
+const files = ubik.storage();
+
+const file = await files.add({ filename: "Main menu greeting.mp3", context: "AUDIO_FILE" });
+const updates = await files.subscribe(file.id); // before the upload: no status is missed
+await files.upload(file.id, content);
+const inProgress = ["WAITING_FOR_UPLOAD", "UPLOADING", "SCANNING", "TRANSFERRING_TO_STORAGE"];
+for await (const update of updates) {
+  if (!inProgress.includes(update.file.status)) {
+    break; // DONE, or a failure; leaving the loop closes the websocket
+  }
+}
+
+const converted = await ubik.audio().add({ file_id: file.id }); // converted.id: the audio_file_id
+const steps = await ubik.audio().subscribe(converted.id); // DONE or a failure ends the conversion
+
+const { download_url } = await files.get(file.id); // valid 5 minutes, once the file is DONE
+for await (const each of files.list()) {
+  // every file of the organization, by id
+}
+await files.remove(file.id); // a DONE file only; can't be undone
+```
+
+`subscribe` gives the updates as they come and answers the API's PING messages; a file already
+DONE is a `UBIKError` with `statusCode` 410, one that already failed 500. Sending the same `file_id`
+to `ubik.audio().add()` again gives the same converted audio file, and retries a conversion that
+failed for a reason worth retrying.
 
 ## Phone numbers
 

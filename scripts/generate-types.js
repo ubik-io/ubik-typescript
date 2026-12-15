@@ -170,6 +170,47 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/files.yaml",
+    types: "src/storage/types.ts",
+    namespace: { file: "src/storage/storage.ts", name: "Storage" },
+    // The upload's multipart body and the subscribe messages are the
+    // library's own work: not types of the API calls.
+    skip: [
+      "PublicListFileRequest",
+      "PublicAddFileRequest",
+      "ListFileResponse",
+      "ListQuery",
+      "Filter",
+      "Operation",
+      "Sort",
+      "Limit",
+      "UploadRequest",
+      "SubscribeMessage",
+    ],
+    enums: {
+      "Operation.field_name": { name: "FileFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "Sort.field_name": { name: "FileFieldName", request: true, allow: [""] },
+      Status: { name: "Status" },
+      "SubscribeMessage.type": { plain: true },
+    },
+  },
+  {
+    openapi: "test/openapi/audio-files.yaml",
+    types: "src/audio/types.ts",
+    namespace: { file: "src/audio/audio.ts", name: "Audio" },
+    skip: ["AddAudioFileRequest", "SubscribeMessage"],
+    enums: {
+      // Always AUDIO_FILE_CONVERTED (or empty in a message): a word, not a kind to switch on.
+      "AddAudioFileResponse.context": { plain: true },
+      // The converted audio file's storage status (ringostorage.Status in the
+      // service), and the conversion's step (converter.Status): two names.
+      "AddAudioFileResponse.status": { name: "FileStatus" },
+      "ConversionUpdate.status": { name: "ConversionStatus" },
+      "SubscribeMessage.type": { plain: true },
+    },
+  },
+  {
     openapi: "test/openapi/phone-numbers.yaml",
     types: "src/phone-number/types.ts",
     namespace: { file: "src/phone-number/phone-numbers.ts", name: "PhoneNumbers" },
