@@ -170,6 +170,52 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/contacts.yaml",
+    types: "src/contact/types.ts",
+    namespace: { file: "src/contact/contacts.ts", name: "Contacts" },
+    // The requests that carry org_id or wrap update and list_query are
+    // written by hand; the socket messages are the subscription engine's.
+    skip: [
+      "AddContactRequest",
+      "UpdateContactRequest",
+      "UpdatePersonalContactRequest",
+      "UpdateContactViewRequest",
+      "ListContactRequest",
+      "ListPersonalContactRequest",
+      "ListContactViewRequest",
+      "ContactListQuery",
+      "ContactOperation",
+      "ContactViewListQuery",
+      "ContactViewOperation",
+      "Operator",
+      "Values",
+      "Limit",
+      "SocketMessage",
+    ],
+    enums: {
+      // The organization and personal contact lists take the same fields.
+      "ContactOperation.field_name": { name: "ContactFieldName", request: true },
+      "ContactListQuery.sort.field_name": { name: "ContactFieldName", request: true, allow: [""] },
+      "ContactViewOperation.field_name": { name: "ContactViewFieldName", request: true },
+      "ContactViewListQuery.sort.field_name": {
+        name: "ContactViewFieldName",
+        request: true,
+        allow: [""],
+      },
+      Operator: { core: "Operator" },
+      // One name for a member's kind, sent and read, open as IVR's
+      // TransferType: a new kind of member can come. Named after the Member
+      // schema (the service's constants are ResourceType*).
+      "Member.resource_type": { name: "MemberResourceType" },
+      "ViewMember.resource_type": { name: "MemberResourceType" },
+      // Other values than a member's (CONTACT_VIEW, no EXTENSION): named
+      // after the ChangeNotice schema. action: the service's Action*.
+      "ChangeNotice.resource_type": { name: "ChangeNoticeResourceType" },
+      "ChangeNotice.action": { name: "Action" },
+      "SocketMessage.type": { plain: true },
+    },
+  },
+  {
     openapi: "test/openapi/files.yaml",
     types: "src/storage/types.ts",
     namespace: { file: "src/storage/storage.ts", name: "FileStorage" },

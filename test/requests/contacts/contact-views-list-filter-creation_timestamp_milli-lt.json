@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me/view/list",
+  "body": {
+    "list_query": {
+      "filter": {
+        "operation_list": [
+          {
+            "field_name": "creation_timestamp_milli",
+            "operator": "<",
+            "values": ["1793628900000"]
+          }
+        ]
+      },
+      "sort": {
+        "field_name": "",
+        "is_ascending": true
+      },
+      "limit": {
+        "nb_per_page": 100,
+        "page": 1
+      }
+    }
+  }
+}

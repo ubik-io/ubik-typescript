@@ -12,6 +12,7 @@ this library sends, and every webhook it reads, against them.
 | billing-contacts.yaml      | UBIK API billing contacts      | <https://ubik.io/developers/openapi/billing-contacts.yaml>      |
 | billing-invoices.yaml      | UBIK API invoices              | <https://ubik.io/developers/openapi/billing-invoices.yaml>      |
 | billing-payments.yaml      | UBIK API payments              | <https://ubik.io/developers/openapi/billing-payments.yaml>      |
+| contacts.yaml              | UBIK API contacts              | <https://ubik.io/developers/openapi/contacts.yaml> (not live yet) |
 | call-history.yaml          | UBIK API call history          | <https://ubik.io/developers/openapi/call-history.yaml>          |
 | extensions.yaml            | UBIK API extensions            | <https://ubik.io/developers/openapi/extensions.yaml>            |
 | fax.yaml                   | UBIK API Fax                   | <https://ubik.io/developers/openapi/fax.yaml>                   |
@@ -27,3 +28,18 @@ changes, copy the new version here, run `npm run generate`, review the diff, the
 
 `files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
+
+`contacts.yaml` is the site's own build, not the live file yet: `client/scripts/check-developers.mjs
+--write` run in a scratch copy of ubik-www `contact-reference` bb6fa10 (built from ringo-contact
+234ee23); the same build gives every other file here byte for byte. It has the organization
+contacts, and the personal contacts, contact views and their socket (`/api/v1/contact/me`). The
+public build marks those 12 routes `x-person-token-only: true` (kept since bb6fa10);
+`test/contact-contract.test.mjs` requires the mark and checks it matches the route's shape (no
+`x-api-key-scopes`, `ubikToken: []`). To replace with the live site's file once ubik-www
+publishes it, then add `contacts` to `.github/workflows/drift.yml` (the live URL still answers
+404).
+
+`test/requests/contacts/` holds one golden per request body the contacts modules can send
+(`test/contact-request-shapes.mjs`), checked by `test/contact-request-goldens.test.mjs`.
+ringo-contact's handler test will feed these through its real entry path (requested 2026-12-15). After an intended change: `UPDATE_GOLDENS=1 npm test`, then
+`npx --no-install biome format --write test/requests`.

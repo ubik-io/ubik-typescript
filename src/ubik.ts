@@ -21,6 +21,9 @@ import { BillingAccount } from "./billing-account/billing-account.js";
 import { BillingContacts } from "./billing-contact/billing-contacts.js";
 import { Cdrs } from "./cdr/cdrs.js";
 import { Recordings } from "./cdr/recordings.js";
+import { ContactViews } from "./contact/contact-views.js";
+import { Contacts } from "./contact/contacts.js";
+import { PersonalContacts } from "./contact/personal-contacts.js";
 import { Extensions } from "./extension/extensions.js";
 import { Faxes } from "./fax/faxes.js";
 import { FetchHttpClient, type HttpClient } from "./http-client.js";
@@ -209,6 +212,31 @@ export class UBIK {
   /** The emails that receive the organization's billing emails. */
   billingContacts(): BillingContacts {
     return new BillingContacts(transportOf(this));
+  }
+
+  /** The organization's contacts, which every member sees. */
+  contacts(): Contacts {
+    return new Contacts(transportOf(this));
+  }
+
+  /**
+   * The signed-in person's own contacts. The authClient gives the token of a
+   * person signed in to a UBIK app (for now, only UBIK's apps can get one;
+   * your apps will be able to soon): an API key or a client is refused
+   * (PermissionDeniedError, 403).
+   */
+  personalContacts(): PersonalContacts {
+    return new PersonalContacts(transportOf(this));
+  }
+
+  /**
+   * The signed-in person's contact views: ordered lists of extensions and
+   * contacts. The authClient gives the token of a person signed in to a UBIK
+   * app (for now, only UBIK's apps can get one; your apps will be able to
+   * soon): an API key or a client is refused (PermissionDeniedError, 403).
+   */
+  contactViews(): ContactViews {
+    return new ContactViews(transportOf(this));
   }
 
   /** The organization itself. */

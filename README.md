@@ -141,7 +141,8 @@ const extension: Extensions.GetExtensionResponse = await ubik.extensions().get(i
 Two modules never share a type, even when the shapes are the same today (`Extensions.Holiday`,
 `PhoneNumbers.Holiday`): a change to one API never changes the other's types. The call history
 types are under `Cdrs`, the webhook types under `Webhooks`, the billing types under
-`BillingAccount`, `Invoices`, `Payments` and `BillingContacts`.
+`BillingAccount`, `Invoices`, `Payments` and `BillingContacts`, the contact types (personal
+contacts and contact views included) under `Contacts`.
 
 ## Call history
 
@@ -587,6 +588,133 @@ every user with a right in the organization, invited users who haven't signed in
 email no user of the organization has is a `NotFoundError`. An email the API can't take in its
 path (its base64 holds a `/`, only with a `?` or a non-ASCII character) is an `Error` before
 anything is sent.
+
+## Contacts
+
+The organization's contacts: names, companies and phone numbers every member of the organization
+sees. Reading and following need no right: every API key can. Adding, updating and removing need
+the right "Organization contacts: Read / Write".
+
+```ts
+const contacts = ubik.contacts();
+
+const found = await contacts.search("Gagnon"); // the first matches, and found.total
+for await (const contact of contacts.list({
+  sort: { field_name: "fullname", is_ascending: true },
+})) {
+  contact.phone_number_list; // 1 to 10 numbers, each { phone_number_e164, description }
+}
+
+const added = await contacts.add({
+  fullname: "Nathalie Roy",
+  company_name: "Toitures Roy et fils", // optional
+  phone_number_list: [{ phone_number_e164: "+15145550176", description: "Cell" }],
+});
+
+// Only what is sent changes; a new phone_number_list replaces every number. An update that changes
+// nothing returns the contact and sends no notice.
+await contacts.update(added.id, { company_name: { value: "Toitures Roy" } });
+
+await contacts.remove(added.id); // can't be undone; it leaves every contact view that held it
+```
+
+`list` gives the contacts by creation time, oldest first, unless `sort` says otherwise, up to 100
+per page. Numbers are in E.164 format (`+15145550123`): another format is a `UBIKError` with
+`statusCode` 400 that names the number. A contact that doesn't exist is a `NotFoundError`.
+
+To keep a list of contacts up to date, follow them. Each update is a notice that says which contact
+was added, changed or removed, never the contact itself: read it again, and a `NotFoundError` means
+it was removed.
+
+```ts
+import { NotFoundError } from "@ubik-io/ubik";
+
+const shown = new Map(); // id → contact
+const subscription = await contacts.subscribe({
+  onUpdate: async (notice) => {
+    // notice: { resource_type: "CONTACT", action: "ADD" | "UPDATE" | "REMOVE", org_id, id }
+    try {
+      shown.set(notice.id, await contacts.get(notice.id));
+    } catch (error) {
+      if (!(error instanceof NotFoundError)) throw error;
+      shown.delete(notice.id); // removed
+    }
+  },
+  onReconnect: async () => {
+    // Notices sent while the socket was down are lost: read the list again.
+    shown.clear();
+    for await (const contact of contacts.list()) shown.set(contact.id, contact);
+  },
+});
+
+// When the list is no longer shown:
+subscription.close();
+```
+
+`subscribe` resolves once the websocket is open, then reconnects on its own like the
+[files' subscriptions](#files) until you close it. A token that isn't a member of the organization
+is a `PermissionDeniedError`, at the opening or later in `onError`.
+
+## Personal contacts and views
+
+A person's own contacts, which only they see in every organization they belong to, and their
+contact views: ordered lists of extensions, organization contacts and personal contacts. They take
+the signed-in person's token, which UBIK's apps (the softphone, UBIK's web apps) give through their
+`authClient`.
+
+- Accepted: the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
+  your apps will be able to soon.
+- Refused (`PermissionDeniedError`, HTTP 403): an API key or a client, which belongs to the
+  organization, not to a person. An agent impersonating someone is refused too.
+
+Reference: [List your personal contacts](https://ubik.io/en/developers/reference/list-personal-contacts)
+and [List your contact views](https://ubik.io/en/developers/reference/list-contact-views).
+
+How UBIK's apps give the token:
+
+```ts
+const ubik = new UBIK({
+  orgId: "your-org-id",
+  authClient: {
+    // These routes ask for no scope (scopes is []): a UBIK app returns its signed-in person's full
+    // token, never one narrowed to the scopes asked.
+    getAccessToken: async () => signedInSession.accessToken(),
+    invalidate: () => signedInSession.refresh(), // optional: after a 401
+  },
+});
+
+const mine = ubik.personalContacts(); // search, list, get, add, update, remove, like contacts()
+const added = await mine.add({
+  fullname: "Isabelle Lavoie",
+  phone_number_list: [{ phone_number_e164: "+14185550158", description: "Cell" }],
+});
+
+const views = ubik.contactViews(); // list, get, add, update, remove
+const view = await views.add({
+  description: "Reception",
+  favorite: true, // shown on top
+  member_list: [
+    { org_id: "your-org-id", resource_type: "EXTENSION", resource_id: extensionId },
+    { org_id: "your-org-id", resource_type: "CONTACT", resource_id: contactId },
+    { org_id: "", resource_type: "PERSONAL_CONTACT", resource_id: added.id },
+  ],
+});
+for (const member of view.member_list) {
+  member.extension ?? member.contact; // the member's details; both null when it no longer exists
+}
+
+// Notices for your personal contacts and views (resource_type PERSONAL_CONTACT or CONTACT_VIEW,
+// org_id empty): read the item again with personalContacts().get() or contactViews().get().
+const subscription = await mine.subscribe({ onUpdate: (notice) => {} });
+subscription.close();
+```
+
+A view has at most 100 members. You see, and may save, your personal contacts and the members of
+the organizations your token is a member of (`login:{org_id}:rw`). Members of organizations your
+token can't see are kept in the view, after the ones you see, and count toward the 100, but are not
+in `member_list`. A new `member_list` replaces the members you see; a stored member sent again that
+no longer exists is dropped. A member that no longer exists has `extension` and `contact` both null,
+and leaves the view soon. An update that changes nothing returns the item and sends no notice.
 
 ## Faxes
 

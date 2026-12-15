@@ -1,0 +1,11 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/contact/me/view/4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+  "body": {
+    "update": {
+      "favorite": {
+        "value": true
+      }
+    }
+  }
+}

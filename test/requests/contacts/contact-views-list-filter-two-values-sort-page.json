@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me/view/list",
+  "body": {
+    "list_query": {
+      "filter": {
+        "operation_list": [
+          {
+            "field_name": "description",
+            "operator": "=",
+            "values": ["Roy", "Tremblay"]
+          }
+        ]
+      },
+      "sort": {
+        "field_name": "description",
+        "is_ascending": false
+      },
+      "limit": {
+        "nb_per_page": 50,
+        "page": 2
+      }
+    }
+  }
+}

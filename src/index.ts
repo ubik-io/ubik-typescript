@@ -28,6 +28,9 @@ export {
   phoneNumberSnapshot,
   phoneSnapshot,
 } from "./cdr/snapshots.js";
+export { ContactViews } from "./contact/contact-views.js";
+export { Contacts } from "./contact/contacts.js";
+export { PersonalContacts } from "./contact/personal-contacts.js";
 export {
   ConnectionError,
   NotFoundError,

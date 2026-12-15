@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me/view",
+  "body": {
+    "description": "Reception",
+    "favorite": false,
+    "member_list": []
+  }
+}

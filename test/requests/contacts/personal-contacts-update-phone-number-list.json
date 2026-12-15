@@ -1,0 +1,20 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/contact/me/4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+  "body": {
+    "update": {
+      "phone_number_list": {
+        "value": [
+          {
+            "phone_number_e164": "+15145550176",
+            "description": "Cell"
+          },
+          {
+            "phone_number_e164": "+14505550187",
+            "description": ""
+          }
+        ]
+      }
+    }
+  }
+}
