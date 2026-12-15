@@ -43,14 +43,15 @@ server: in a browser, anyone using the page can read it.
 
 ### Options
 
-| Option        | Default                               |                                                                      |
-| ------------- | ------------------------------------- | -------------------------------------------------------------------- |
-| `orgId`       | required                              | The organization the client works in.                                |
-| `credentials` | Node: the file in `UBIK_API_KEY_FILE` | The API key.                                                         |
-| `authClient`  |                                       | Your own token code, instead of `credentials`.                       |
-| `httpClient`  | `UBIK.createFetchHttpClient()`        | Sends the requests.                                                  |
-| `host`        | `https://ubik.io`                     | The UBIK API's address.                                              |
-| `timeoutMs`   | `60000`                               | Timeout of each API call. File uploads and downloads get 10 minutes. |
+| Option            | Default                                  |                                                                                     |
+| ----------------- | ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `orgId`           | required                                 | The organization the client works in.                                               |
+| `credentials`     | Node: the file in `UBIK_API_KEY_FILE`    | The API key.                                                                        |
+| `authClient`      |                                          | Your own token code, instead of `credentials`.                                      |
+| `httpClient`      | `UBIK.createFetchHttpClient()`           | Sends the requests.                                                                 |
+| `webSocketClient` | Node: `UBIK.createNodeWebSocketClient()` | Opens the websockets that follow a file ([in a browser](#websockets-in-a-browser)). |
+| `host`            | `https://ubik.io`                        | The UBIK API's address.                                                             |
+| `timeoutMs`       | `60000`                                  | Timeout of each API call. File uploads and downloads get 10 minutes.                |
 
 ### Your own token code
 
@@ -85,7 +86,12 @@ and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK support to
 | `NotFoundError`         | HTTP 404                                                                   |
 | `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
 | `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                     |
+| `FileStatusError`       | `audio().upload()`: the file or its conversion failed; `status` names it   |
 | `UBIKError`             | Any other status                                                           |
+
+A `FileStatusError`'s `statusCode` is the HTTP status that gave its `status`: 101 when a websocket
+message did, 200 when the file's read did, 410 or 500 when the conversion's route refused to be
+followed. It is never 0, which only a `ConnectionError` has.
 
 Getting the access token can fail before the call is sent:
 
@@ -338,6 +344,120 @@ with every key DISABLED and plays its greeting once, then hangs up. A replaced g
 and removing a virtual receptionist sets the options that sent callers to it to DISABLED. A virtual
 receptionist that doesn't exist is a `NotFoundError`.
 
+## Audio files
+
+A greeting, a mailbox message or an announcement is an audio file: upload yours in one call, and use
+the id you get back as the `audio_file_id` of a virtual receptionist, an extension or a phone.
+
+```ts
+import { readFileSync } from "node:fs";
+
+const audioFile = await ubik.audio().upload(readFileSync("Main menu greeting.mp3"), {
+  filename: "Main menu greeting.mp3",
+});
+await ubik.ivr().update(ivrId, { audio_file_id: { value: audioFile.id } });
+```
+
+`upload` sends the file, waits while it is scanned for viruses and stored, converts it into an audio
+file the phone system can play (mono, 48 kHz, 16-bit WAV), waits for the conversion, and returns the
+converted audio file: DONE, with its size and a download link valid 5 minutes. It takes up to an
+hour by default (`timeoutMs`), the time UBIK gives each step before ending it, and stops when its
+`signal` aborts. A file that isn't audio, or that fails the virus scan, is a `FileStatusError` whose
+`status` says why (`CONVERSION_ERROR`, `FAILED_ANTIVIRUS`…). A file is at most 100 MB. No right is
+needed: every API key can.
+
+Following a file uses a websocket: in Node, the built-in one (Node 22.3 or later); in a web page,
+see [Websockets in a browser](#websockets-in-a-browser).
+
+## Files
+
+`ubik.storage()` and `ubik.audio()` also give each step on its own:
+
+```ts
+const files = ubik.storage();
+
+const file = await files.add({ filename: "Main menu greeting.mp3", context: "AUDIO_FILE" });
+const inProgress = ["WAITING_FOR_UPLOAD", "UPLOADING", "SCANNING", "TRANSFERRING_TO_STORAGE"];
+const stored = new Promise((resolve, reject) => {
+  // Subscribe before the upload: no status is missed.
+  const subscription = files.subscribe(file.id, {
+    onUpdate: (update) => end(update.file.status),
+    onReconnect: async () => {
+      // Updates sent while the socket was down are lost: read the file again.
+      try {
+        end((await files.get(file.id)).status);
+      } catch (error) {
+        fail(error);
+      }
+    },
+    onError: (error) => fail(error), // refused for good: the subscription is closed
+  });
+  const end = (status) => {
+    if (!inProgress.includes(status)) {
+      subscription.then((s) => s.close());
+      resolve(status); // DONE, or a failure
+    }
+  };
+  const fail = (error) => {
+    subscription.then((s) => s.close());
+    reject(error);
+  };
+  subscription.catch(reject);
+});
+await files.upload(file.id, content);
+if ((await stored) === "DONE") {
+  const converted = await ubik.audio().add({ file_id: file.id }); // converted.id: the audio_file_id
+}
+
+const { download_url } = await files.get(file.id); // valid 5 minutes, once the file is DONE
+for await (const each of files.list()) {
+  // every file of the organization, by id
+}
+await files.remove(file.id); // a DONE file only; can't be undone
+```
+
+`subscribe` resolves once the websocket is open and gives each update to `onUpdate`; it answers the
+API's PING messages. A file already DONE is a `UBIKError` with `statusCode` 410, one that already
+failed 500. `ubik.audio().subscribe(converted.id, { onUpdate })` follows a conversion the same way,
+from NEW to DONE or a failure; a conversion already DONE is a 410: check `converted.status` first.
+
+A subscription stays open after a final status: close it with `close()` or its `signal`. Until then
+it reconnects on its own after a close, an error or 60 seconds of silence (an opening with no
+answer is given up after 30 s), forever, waiting longer
+each time (1 s, then 1.5 times more, up to 60 s, with random jitter, like Google's Firestore; a
+socket that stayed up 10 s starts the curve over), each time with a valid access token from the
+AuthClient, renewed after a 401.
+`onReconnect` is called after each reconnection: the API keeps no cursor, so read the current state
+again; around a reconnection the same update can also come twice, so handle updates in a way that
+twice does no harm. A reconnection refused for good (`NotFoundError`, 410, 500, a token refused
+twice, any refusal trying again can't fix) closes the subscription and goes to `onError`; without
+`onError` the subscription stops silently. A callback that throws, or returns a promise that
+rejects, is ignored and logs nothing: catch your own errors. A route that announces its close
+(`RECONNECT_SOON`) gets its next socket before the old one closes (the files routes don't yet).
+
+Sending the same `file_id` to `ubik.audio().add()` again gives the same converted audio file, and
+retries a conversion that failed for a reason worth retrying.
+
+### Websockets in a browser
+
+A browser can't put headers on a websocket, so in a web page there is no default and following a
+file is refused until you pass the browser client yourself:
+
+```ts
+const ubik = new UBIK({
+  orgId,
+  authClient,
+  webSocketClient: UBIK.createBrowserWebSocketClient(),
+});
+```
+
+It sends the access token in the `access_token` URL parameter, the subscribe routes' second way to
+take it, instead of the `Authorization` header. It is never the default: a token in a URL can end up
+in logs and history, and the routes also check the page's `Origin`, which only pages on UBIK's own
+site pass. In Node, the default `UBIK.createNodeWebSocketClient()` keeps the token in the header and
+never puts it in a URL. Like `httpClient`, `webSocketClient` takes your own implementation: one
+`open({ url, headers })` that returns a websocket.
+
 ## Phone numbers
 
 Reading a phone number and checking an emergency address need no right: every API key can.
@@ -376,8 +496,8 @@ await phoneNumbers.remove(id); // can't be undone
 ```
 
 `list` gives the phone numbers by `phone_number_e164` unless `sort` says otherwise, up to 100 per
-page; numbers pending activation are listed too. Answers are always complete: the extensions, phone
-numbers and virtual receptionists calls go to come filled in. An emergency address sent with `update`
+page; numbers pending activation are listed too. Answers are always complete: where each number's
+calls go (open, closed, each holiday) comes filled in, or null when that destination was removed. An emergency address sent with `update`
 is checked with the emergency service provider first; when the provider can't be asked, it is a
 `UBIKError` with `statusCode` 503 and nothing changes. Removing the organization's last phone number
 that is active or pending activation is a `UBIKError` with `statusCode` 409; a phone number that

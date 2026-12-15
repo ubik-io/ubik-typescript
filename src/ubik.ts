@@ -15,6 +15,7 @@
  */
 
 import { ApiKeyCredentials } from "./api-key-credentials.js";
+import { AudioFiles } from "./audio/audio.js";
 import type { AuthClient } from "./auth-client.js";
 import { BillingAccount } from "./billing-account/billing-account.js";
 import { BillingContacts } from "./billing-contact/billing-contacts.js";
@@ -32,8 +33,16 @@ import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
+import { FileStorage } from "./storage/storage.js";
 import { Users } from "./user/users.js";
 import { VERSION } from "./version.js";
+import {
+  BrowserWebSocketClient,
+  NodeWebSocketClient,
+  type NodeWebSocketConstructor,
+  type WebSocketClient,
+  type WebSocketConstructor,
+} from "./websocket-client.js";
 
 /** The environment variable naming the API key file, read in Node when no credentials are given. */
 const API_KEY_FILE_ENV = "UBIK_API_KEY_FILE";
@@ -50,6 +59,12 @@ export interface UBIKOptions {
   authClient?: AuthClient;
   /** Sends the requests. Default: UBIK.createFetchHttpClient(). */
   httpClient?: HttpClient;
+  /**
+   * Opens the websockets that follow a file or a conversion. Default, in
+   * Node: UBIK.createNodeWebSocketClient(). In a browser there is none: pass
+   * UBIK.createBrowserWebSocketClient().
+   */
+  webSocketClient?: WebSocketClient;
   /** The UBIK API's address. Default: https://ubik.io. */
   host?: string;
   /** Timeout of each API call, in milliseconds. Default: 60 000. File uploads and downloads get 10 minutes. */
@@ -96,6 +111,9 @@ export class UBIK {
         ? undefined
         : `ubik-typescript/${VERSION} (Node ${process.versions.node})`;
     const httpClient = options.httpClient ?? UBIK.createFetchHttpClient();
+    const webSocketClient =
+      options.webSocketClient ??
+      (process === undefined ? undefined : UBIK.createNodeWebSocketClient());
     const authClient =
       options.authClient ??
       new AccessTokenRefresher(
@@ -110,6 +128,7 @@ export class UBIK {
         host: this.host,
         orgId: this.orgId,
         httpClient,
+        webSocketClient,
         authClient,
         timeoutMs,
         userAgent,
@@ -135,6 +154,23 @@ export class UBIK {
   /** The organization's virtual receptionists. */
   ivr(): IVR {
     return new IVR(transportOf(this));
+  }
+
+  /**
+   * The organization's files: add, upload, follow, get, list and remove.
+   * To make a greeting or an announcement, use audio().upload().
+   */
+  storage(): FileStorage {
+    return new FileStorage(transportOf(this));
+  }
+
+  /**
+   * The organization's audio files: upload() turns a file into an audio file
+   * the phone system can play, whose id virtual receptionists, extensions and
+   * phones take.
+   */
+  audio(): AudioFiles {
+    return new AudioFiles(transportOf(this));
   }
 
   /** The organization's phone numbers. */
@@ -192,6 +228,29 @@ export class UBIK {
    */
   static createFetchHttpClient(fetchFn?: typeof fetch): HttpClient {
     return new FetchHttpClient(fetchFn);
+  }
+
+  /**
+   * The default WebSocketClient in Node: its built-in WebSocket (Node 22.3 or
+   * later), the token in the Authorization header, never in a URL.
+   *
+   * @param webSocket another WebSocket constructor that takes headers;
+   *   default: the global WebSocket
+   */
+  static createNodeWebSocketClient(webSocket?: NodeWebSocketConstructor): WebSocketClient {
+    return new NodeWebSocketClient(webSocket);
+  }
+
+  /**
+   * A WebSocketClient for a web page, never the default: a browser can't put
+   * headers on a websocket, so the token goes in the access_token URL
+   * parameter, the subscribe routes' second way to take it. Only pages on
+   * UBIK's own site pass the routes' Origin check.
+   *
+   * @param webSocket another WebSocket constructor; default: the global WebSocket
+   */
+  static createBrowserWebSocketClient(webSocket?: WebSocketConstructor): WebSocketClient {
+    return new BrowserWebSocketClient(webSocket);
   }
 }
 

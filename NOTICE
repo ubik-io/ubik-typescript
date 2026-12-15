@@ -2,3 +2,7 @@ UBIK TypeScript library
 Copyright 2026 UBIK inc.
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+src/internal/backoff.ts is adapted from Firestore's ExponentialBackoff
+(firebase-js-sdk, packages/firestore/src/remote/backoff.ts), Copyright 2017
+Google LLC, licensed under the Apache License, Version 2.0.

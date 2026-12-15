@@ -36,6 +36,13 @@ export interface HttpClientRequest {
   body: string | Uint8Array | null;
   /** Give up after this long, reading the response body included. */
   timeoutMs: number;
+  /**
+   * Set when the app can cancel the call (an upload's signal): give up when
+   * it aborts, reading the response body included. An HttpClient that
+   * ignores it still works: the library then stops waiting once the answer
+   * comes.
+   */
+  signal?: AbortSignal;
 }
 
 export interface HttpClientResponse {
@@ -65,7 +72,10 @@ export class FetchHttpClient implements HttpClient {
       method: request.method,
       headers: request.headers,
       body: request.body as BodyInit | null,
-      signal: AbortSignal.timeout(request.timeoutMs),
+      signal:
+        request.signal === undefined
+          ? AbortSignal.timeout(request.timeoutMs)
+          : AbortSignal.any([AbortSignal.timeout(request.timeoutMs), request.signal]),
     });
     const headers: Record<string, string> = {};
     response.headers.forEach((value, name) => {

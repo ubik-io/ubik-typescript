@@ -6,6 +6,7 @@ this library sends, and every webhook it reads, against them.
 
 | File                       | API                            | Published at                                                    |
 | -------------------------- | ------------------------------ | --------------------------------------------------------------- |
+| audio-files.yaml           | UBIK API audio files           | <https://ubik.io/developers/openapi/audio-files.yaml>           |
 | authentication.yaml        | UBIK API authentication        | <https://ubik.io/developers/openapi/authentication.yaml>        |
 | billing-account.yaml       | UBIK API billing account       | <https://ubik.io/developers/openapi/billing-account.yaml>       |
 | billing-contacts.yaml      | UBIK API billing contacts      | <https://ubik.io/developers/openapi/billing-contacts.yaml>      |
@@ -14,6 +15,7 @@ this library sends, and every webhook it reads, against them.
 | call-history.yaml          | UBIK API call history          | <https://ubik.io/developers/openapi/call-history.yaml>          |
 | extensions.yaml            | UBIK API extensions            | <https://ubik.io/developers/openapi/extensions.yaml>            |
 | fax.yaml                   | UBIK API Fax                   | <https://ubik.io/developers/openapi/fax.yaml>                   |
+| files.yaml                 | UBIK API files                 | <https://ubik.io/developers/openapi/files.yaml>                 |
 | organization.yaml          | UBIK API organization          | <https://ubik.io/developers/openapi/organization.yaml>          |
 | phone-numbers.yaml         | UBIK API phone numbers         | <https://ubik.io/developers/openapi/phone-numbers.yaml>         |
 | phones.yaml                | UBIK API phones                | <https://ubik.io/developers/openapi/phones.yaml>                |
@@ -23,3 +25,5 @@ this library sends, and every webhook it reads, against them.
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
 
+`files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
+built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).

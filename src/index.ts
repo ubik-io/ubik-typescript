@@ -15,6 +15,7 @@
  */
 
 export { ApiKeyCredentials } from "./api-key-credentials.js";
+export { AudioFiles } from "./audio/audio.js";
 export type { AuthClient } from "./auth-client.js";
 export { BillingAccount } from "./billing-account/billing-account.js";
 export { BillingContacts } from "./billing-contact/billing-contacts.js";
@@ -53,9 +54,19 @@ export { Org } from "./org/org.js";
 export { Payments } from "./payment/payments.js";
 export { Phones } from "./phone/phones.js";
 export { PhoneNumbers } from "./phone-number/phone-numbers.js";
+export { FileStatusError } from "./storage/file-status-error.js";
+export { FileStorage } from "./storage/storage.js";
+export type { SubscribeOptions, Subscription } from "./subscription.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
 export { Users } from "./user/users.js";
 export { VERSION } from "./version.js";
 export { cdrAddEvent, type WebhookEvent, type Webhooks } from "./webhook/events.js";
 export { WebhookVerificationError } from "./webhook/webhook-verification-error.js";
 export { type WebhookHeaders, WebhookVerifier } from "./webhook/webhook-verifier.js";
+export type {
+  NodeWebSocketConstructor,
+  WebSocketClient,
+  WebSocketClientRequest,
+  WebSocketClientSocket,
+  WebSocketConstructor,
+} from "./websocket-client.js";
