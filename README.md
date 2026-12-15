@@ -657,24 +657,24 @@ is a `PermissionDeniedError`, at the opening or later in `onError`.
 ## Personal contacts and views
 
 A person's own contacts, which only they see in every organization they belong to, and their
-contact views: ordered lists of extensions, organization contacts and personal contacts. These
-methods are for UBIK's own apps (the softphone, UBIK's web apps), which give the signed-in person's
-token through their `authClient`.
+contact views: ordered lists of extensions, organization contacts and personal contacts. They take
+the signed-in person's token, which your app gives through its own `authClient`.
 
-- Accepted: the token of a person signed in to a UBIK app; only UBIK's apps can get one.
+- Accepted: the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
+  your apps will be able to soon.
 - Refused (`PermissionDeniedError`, HTTP 403): an API key or a client, which belongs to the
   organization, not to a person. An agent impersonating someone is refused too.
 
 The developer site documents the same routes (page link to come once it is live).
 <!-- TODO: link the developer site's personal contacts page. -->
 
-In a UBIK app:
+An app gives the signed-in person's token:
 
 ```ts
 const ubik = new UBIK({
   orgId: "your-org-id",
   authClient: {
-    // These routes ask for no scope (scopes is []): the UBIK app gives its signed-in person's token.
+    // These routes ask for no scope (scopes is []): give the signed-in person's token.
     getAccessToken: async () => signedInSession.accessToken(),
     invalidate: () => signedInSession.refresh(), // optional: after a 401
   },

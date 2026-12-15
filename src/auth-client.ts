@@ -23,9 +23,9 @@ export interface AuthClient {
    * An access token holding these scopes. Each scope is
    * "resource:perspective:action", and the perspective is the organization's
    * id for every call this library makes, e.g. "cdr:<org_id>:r". An empty
-   * list (ubik.personalContacts(), ubik.contactViews(), for UBIK's own apps)
-   * asks for the token of a person signed in to a UBIK app: those routes
-   * refuse an API key's or a client's.
+   * list (ubik.personalContacts(), ubik.contactViews()) asks for the token of
+   * a person signed in to a UBIK app: those routes refuse an API key's or a
+   * client's.
    */
   getAccessToken(scopes: string[]): Promise<string>;
   /**

@@ -220,9 +220,10 @@ export class UBIK {
   }
 
   /**
-   * The signed-in person's own contacts. For UBIK's own apps, whose
-   * authClient gives the token of a person signed in to a UBIK app: an API
-   * key or a client is refused (PermissionDeniedError, 403).
+   * The signed-in person's own contacts. The authClient gives the token of a
+   * person signed in to a UBIK app (for now, only UBIK's apps can get one;
+   * your apps will be able to soon): an API key or a client is refused
+   * (PermissionDeniedError, 403).
    */
   personalContacts(): PersonalContacts {
     return new PersonalContacts(transportOf(this));
@@ -230,9 +231,9 @@ export class UBIK {
 
   /**
    * The signed-in person's contact views: ordered lists of extensions and
-   * contacts. For UBIK's own apps, whose authClient gives the token of a
-   * person signed in to a UBIK app: an API key or a client is refused
-   * (PermissionDeniedError, 403).
+   * contacts. The authClient gives the token of a person signed in to a UBIK
+   * app (for now, only UBIK's apps can get one; your apps will be able to
+   * soon): an API key or a client is refused (PermissionDeniedError, 403).
    */
   contactViews(): ContactViews {
     return new ContactViews(transportOf(this));

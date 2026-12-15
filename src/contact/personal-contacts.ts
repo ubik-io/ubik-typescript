@@ -44,12 +44,12 @@ export function personalScopes(): string[] {
  * Your personal contacts: only you see them, in every organization you
  * belong to. Get it with ubik.personalContacts().
  *
- * For UBIK's own apps (the softphone, UBIK's web apps), which give the
- * signed-in person's token through their authClient, asked with no scope.
- * Accepted: the token of a person signed in to a UBIK app; only UBIK's apps
- * can get one. Refused (PermissionDeniedError, 403): an API key or a client,
- * which belongs to the organization, not to a person; an agent impersonating
- * someone is refused too.
+ * They take the signed-in person's token, which an app gives through its
+ * authClient, asked with no scope. Accepted: the token of a person signed in
+ * to a UBIK app. For now, only UBIK's apps can get one; your apps will be
+ * able to soon. Refused (PermissionDeniedError, 403): an API key or a
+ * client, which belongs to the organization, not to a person; an agent
+ * impersonating someone is refused too.
  */
 export class PersonalContacts {
   readonly #transport: Transport;

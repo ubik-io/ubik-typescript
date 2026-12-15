@@ -32,12 +32,12 @@ import type {
  * contacts (CONTACT) and personal contacts (PERSONAL_CONTACT). Get it with
  * ubik.contactViews(). Follow them with ubik.personalContacts().subscribe().
  *
- * For UBIK's own apps (the softphone, UBIK's web apps), which give the
- * signed-in person's token through their authClient, asked with no scope.
- * Accepted: the token of a person signed in to a UBIK app; only UBIK's apps
- * can get one. Refused (PermissionDeniedError, 403): an API key or a client,
- * which belongs to the organization, not to a person; an agent impersonating
- * someone is refused too.
+ * They take the signed-in person's token, which an app gives through its
+ * authClient, asked with no scope. Accepted: the token of a person signed in
+ * to a UBIK app. For now, only UBIK's apps can get one; your apps will be
+ * able to soon. Refused (PermissionDeniedError, 403): an API key or a
+ * client, which belongs to the organization, not to a person; an agent
+ * impersonating someone is refused too.
  *
  * You see, and may save, your personal contacts and the members of every
  * organization your token is a member of (login:{org_id}:rw). Members of
