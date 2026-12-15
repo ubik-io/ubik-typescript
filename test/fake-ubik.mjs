@@ -1,6 +1,8 @@
 // A local server playing the files and audio files routes, for the tests of
 // ubik.audio().upload().
 import { UBIK } from "@ubik-io/ubik";
+// Internal, not exported by the package: the same module the package loads.
+import { reconnectSettings } from "../dist/esm/internal/subscription.js";
 import { FakeAuthClient } from "./helpers.mjs";
 import { startServer } from "./websocket-server.mjs";
 
@@ -54,7 +56,7 @@ export const AUDIO_SUBSCRIBE = `/api/v1/audio/file/${AUDIO_ID}/subscribe`;
  *   route, in turn (400: it would open); the last one repeats.
  * - uploadStatus, fileGet: the upload's answer, the file's get.
  * - storageOnOpen: what each file socket sends once open, before the upload
- *   (e.g. ["CLOSE"]).
+ *   (e.g. ["CLOSE"]); may be a list per socket, in turn.
  * - hold: "METHOD path" → an async function awaited before that request is
  *   answered (to abort meanwhile, or delay it).
  */
@@ -160,7 +162,8 @@ export async function fakeUBIK(options = {}) {
       const path = request.url.split("?")[0];
       if (path === STORAGE_SUBSCRIBE) {
         sockets.storage.push(socket);
-        play(socket, o.storageOnOpen, fileUpdate);
+        const script = Array.isArray(o.storageOnOpen[0]) ? turn(o.storageOnOpen) : o.storageOnOpen;
+        play(socket, script, fileUpdate);
       } else {
         sockets.audio.push(socket);
         const script = Array.isArray(o.conversionStatuses[0])
@@ -173,4 +176,15 @@ export async function fakeUBIK(options = {}) {
   const authClient = new FakeAuthClient();
   const ubik = new UBIK({ orgId: ORG, authClient, host: server.host });
   return { ubik, server, authClient, sockets, pongs };
+}
+
+/**
+ * Sets the subscriptions' reconnection settings for one test (fast delays by
+ * default), and puts them back after it.
+ */
+export function reconnectWith(t, settings = {}) {
+  const saved = { ...reconnectSettings };
+  Object.assign(reconnectSettings, { initialDelayMs: 1, maxDelayMs: 5 }, settings);
+  t.after(() => Object.assign(reconnectSettings, saved));
+  return reconnectSettings;
 }

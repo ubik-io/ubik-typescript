@@ -23,6 +23,7 @@ import {
   UBIKError,
 } from "../errors.js";
 import type { HttpClient, HttpClientRequest, HttpClientResponse } from "../http-client.js";
+import type { WebSocketClient } from "../websocket-client.js";
 import { readText } from "./body.js";
 
 /** Timeout of a file download or upload. */
@@ -35,6 +36,8 @@ export interface TransportOptions {
   host: string;
   orgId: string;
   httpClient: HttpClient;
+  /** Opens the websockets; undefined in a browser without one. */
+  webSocketClient: WebSocketClient | undefined;
   authClient: AuthClient;
   /** Timeout of each API call. */
   timeoutMs: number;
@@ -109,6 +112,11 @@ export class Transport {
     return this.#options.host;
   }
 
+  /** Opens the websockets; undefined in a browser without one. */
+  get webSocketClient(): WebSocketClient | undefined {
+    return this.#options.webSocketClient;
+  }
+
   /** Sent in Node only. */
   get userAgent(): string | undefined {
     return this.#options.userAgent;
@@ -120,6 +128,14 @@ export class Transport {
    */
   async accessToken(scopes: string[]): Promise<string> {
     return getToken(this.#options.authClient, scopes, "");
+  }
+
+  /**
+   * Drops the cached token for these scopes, when the AuthClient can: the
+   * next accessToken() gets a new one (a websocket opening refused with 401).
+   */
+  invalidateToken(scopes: string[]): void {
+    this.#options.authClient.invalidate?.(scopes);
   }
 
   /**

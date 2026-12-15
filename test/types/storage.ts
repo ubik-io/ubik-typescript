@@ -5,8 +5,21 @@ import {
   FileStatusError,
   type Storage,
   type Subscription,
-  type UBIK,
+  UBIK,
+  type UBIKError,
+  type WebSocketClient,
 } from "@ubik-io/ubik";
+
+// Websockets: Node's by default; a page passes the browser's (the DOM type).
+export const inPage = new UBIK({
+  orgId: "org-1",
+  authClient: { getAccessToken: async () => "token" },
+  webSocketClient: UBIK.createBrowserWebSocketClient(WebSocket),
+});
+export const plugged: WebSocketClient = {
+  open: (request) => new WebSocket(`${request.url}`),
+};
+export const nodeClient: WebSocketClient = UBIK.createNodeWebSocketClient();
 
 export async function app(ubik: UBIK, content: Uint8Array): Promise<string> {
   // One call: upload, scan, conversion; the id virtual receptionists take.
@@ -38,13 +51,22 @@ export async function app(ubik: UBIK, content: Uint8Array): Promise<string> {
   // @ts-expect-error: context is required
   const missing: Storage.AddFileRequest = { filename: "notes.txt" };
   const added: Storage.FileDescriptor = await files.add(request);
-  const updates: Subscription<Storage.FileUpdate> = await files.subscribe(added.id);
-  await files.upload(added.id, content, { signal: new AbortController().signal });
-  for await (const update of updates) {
-    if (update.file.status === "DONE") {
-      break;
-    }
+  const updates: Subscription = await files.subscribe(added.id, {
+    onUpdate: (update: Storage.FileUpdate) => {
+      if (update.file.status === "DONE") {
+        updates.close();
+      }
+    },
+    onReconnect: () => {},
+    onError: (error: UBIKError) => void error.statusCode,
+    signal: new AbortController().signal,
+  });
+  // @ts-expect-error: onUpdate is required
+  await files.subscribe(added.id, {});
+  // @ts-expect-error: there's nothing to iterate: updates come to onUpdate
+  for await (const _ of updates) {
   }
+  await files.upload(added.id, content, { signal: new AbortController().signal });
   const query: Storage.ListFileQuery = {
     filter: { operation_list: [{ field_name: "id", operator: "=", values: [added.id] }] },
     sort: { field_name: "", is_ascending: false },
@@ -61,13 +83,14 @@ export async function app(ubik: UBIK, content: Uint8Array): Promise<string> {
   await files.remove(added.id);
 
   const conversion: Audio.AddAudioFileResponse = await ubik.audio().add({ file_id: added.id });
-  const steps: Subscription<Audio.ConversionUpdate> = await ubik.audio().subscribe(conversion.id);
-  for await (const step of steps) {
-    const value: Audio.ConversionStatus = step.status;
-    if (value === "DONE" || value === "CONVERSION_ERROR") {
-      steps.close();
-    }
-  }
+  const steps: Subscription = await ubik.audio().subscribe(conversion.id, {
+    onUpdate: (step) => {
+      const value: Audio.ConversionStatus = step.status;
+      if (value === "DONE" || value === "CONVERSION_ERROR") {
+        steps.close();
+      }
+    },
+  });
   // A status this library doesn't know yet is still a Storage.Status.
   const later: Storage.Status = "SOMETHING_NEW";
   const fileStatus: Audio.FileStatus = conversion.status;

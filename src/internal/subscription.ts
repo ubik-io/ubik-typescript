@@ -14,41 +14,39 @@
  * limitations under the License.
  */
 
-import { ConnectionError, UBIKError } from "../errors.js";
-import type { Subscription } from "../subscription.js";
+import { ConnectionError, StepUpRequiredError, UBIKError } from "../errors.js";
+import type { SubscribeOptions, Subscription } from "../subscription.js";
+import type { WebSocketClient, WebSocketClientSocket } from "../websocket-client.js";
+import { type BackoffSettings, ExponentialBackoff } from "./backoff.js";
 import { base64Decode } from "./base64.js";
-import { nodeProcess } from "./runtime.js";
 import { queryString, type Transport } from "./transport.js";
 
 /**
- * The subscribe routes send PING every 20 seconds: a socket silent three
- * times as long is gone (a connection dropped without a close).
+ * How the subscriptions reconnect. Internal, not exported by the package;
+ * the tests set them.
+ * - The backoff curve (Firestore's): 1 s, times 1.5, up to 60 s, ±50% jitter.
+ * - healthyAfterMs: a socket open this long resets the curve (Firestore's
+ *   HEALTHY_TIMEOUT_MS): its next reconnection waits nothing.
+ * - silenceLimitMs: the routes send PING every 20 seconds; a socket silent
+ *   three times as long is gone (a connection dropped without a close).
+ * - firstOpeningAttempts: openings tried, on the backoff curve, before
+ *   subscribe() gives up with a ConnectionError (no subscription exists yet
+ *   to close, so it doesn't try forever).
  */
-const SILENCE_LIMIT_MS = 60_000;
-
-/** Openings tried when the route would open the socket but the opening failed. */
-const OPEN_ATTEMPTS = 3;
-
-/**
- * The pauses of the subscribe websockets, in milliseconds. Internal, not
- * exported by the package; the tests shorten them.
- * - openRetryDelayMs: before trying a failed opening again.
- * - reopenDelayMs: before opening again a socket that closed or went silent
- *   (ubik.audio().upload()).
- */
-export const timings = { openRetryDelayMs: 250, reopenDelayMs: 1_000 };
-
-/** The websocket of Node (undici): it takes headers, a browser's doesn't. */
-interface NodeWebSocket {
-  readyState: number;
-  send(data: string): void;
-  close(): void;
-  addEventListener(type: string, listener: (event: { data?: unknown }) => void): void;
-}
-type NodeWebSocketConstructor = new (
-  url: string,
-  init: { headers: Record<string, string> },
-) => NodeWebSocket;
+export const reconnectSettings: BackoffSettings & {
+  healthyAfterMs: number;
+  silenceLimitMs: number;
+  firstOpeningAttempts: number;
+} = {
+  initialDelayMs: 1_000,
+  backoffFactor: 1.5,
+  maxDelayMs: 60_000,
+  random: () => Math.random(),
+  now: () => Date.now(),
+  healthyAfterMs: 10_000,
+  silenceLimitMs: 60_000,
+  firstOpeningAttempts: 3,
+};
 
 /** One message of a subscribe route, either way. */
 interface SubscribeMessage {
@@ -63,56 +61,229 @@ export interface SubscribeRoute {
   scopes: string[];
 }
 
-/** What opening a subscribe route gave. */
-export type Opening<T> =
-  | { kind: "open"; subscription: SocketSubscription<T> }
-  | { kind: "refused"; error: UBIKError };
-
 /**
- * Opens a subscribe route's websocket, the token in the Authorization header
- * only. A refused opening is asked again as a plain GET, through the
- * transport: a websocket hides the status of a refusal, and the route checks
- * the token, the organization, the id and the status (410, 500) before it
- * looks for a websocket opening. That GET is then refused for not being one
- * (400) when the route would open the socket: the opening is tried again.
+ * Follows a subscribe route: opens its websocket (the token in the
+ * Authorization header only, never in a URL), gives each DATA message to
+ * onUpdate and answers PING. Resolves once the first opening is open;
+ * rejects with the route's refusal (NotFoundError, 410, 500...). Then
+ * reconnects on its own, forever, until close() or the signal.
  */
-export async function openSubscription<T>(
+export async function subscribe<T>(
   transport: Transport,
   route: SubscribeRoute,
-  signal: AbortSignal | undefined,
-): Promise<Opening<T>> {
-  const WebSocket = nodeWebSocket();
-  const url = transport.host.replace(/^http/, "ws") + route.path + queryString(route.query);
-  for (let attempt = 1; attempt <= OPEN_ATTEMPTS; attempt++) {
-    if (attempt > 1) {
-      await pause(timings.openRetryDelayMs, signal);
-    }
+  options: SubscribeOptions<T>,
+): Promise<Subscription> {
+  if (typeof options?.onUpdate !== "function") {
+    throw new Error("onUpdate is required");
+  }
+  const subscription = new ReconnectingSubscription<T>(transport, route, options);
+  await subscription.start();
+  return { close: () => subscription.close() };
+}
+
+/** What one opening gave. */
+type OpeningResult = "open" | "retry" | "closed" | UBIKError;
+
+/**
+ * A refusal worth trying again: the route would open the socket (askWhy gave
+ * undefined), no answer came (0), or the service is busy or stopping.
+ */
+function retryable(refusal: UBIKError): boolean {
+  return [0, 429, 502, 503, 504].includes(refusal.statusCode);
+}
+
+class ReconnectingSubscription<T> {
+  readonly #transport: Transport;
+  readonly #route: SubscribeRoute;
+  readonly #options: SubscribeOptions<T>;
+  readonly #url: string;
+  readonly #client: WebSocketClient;
+  readonly #backoff = new ExponentialBackoff(reconnectSettings);
+  /** Aborts on close() or the caller's signal: stops a pause or a request. */
+  readonly #closing = new AbortController();
+  readonly #signal: AbortSignal;
+  #closed = false;
+  #socket: SubscribeSocket | undefined;
+  #healthy: ReturnType<typeof setTimeout> | undefined;
+  readonly #onAbort = (): void => this.close();
+
+  constructor(transport: Transport, route: SubscribeRoute, options: SubscribeOptions<T>) {
+    this.#transport = transport;
+    this.#route = route;
+    this.#options = options;
+    this.#client = webSocketClientOf(transport);
+    this.#url = transport.host.replace(/^http/, "ws") + route.path + queryString(route.query);
+    this.#signal =
+      options.signal === undefined
+        ? this.#closing.signal
+        : AbortSignal.any([options.signal, this.#closing.signal]);
+  }
+
+  async start(): Promise<void> {
+    const signal = this.#options.signal;
     signal?.throwIfAborted();
-    const token = await transport.accessToken(route.scopes);
+    signal?.addEventListener("abort", this.#onAbort, { once: true });
+    try {
+      const attempts = reconnectSettings.firstOpeningAttempts;
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        await pause(this.#backoff.nextDelayMs(), this.#signal);
+        this.#backoff.attempted();
+        const result = await this.#openOnce();
+        if (result === "open") {
+          return;
+        }
+        if (result === "closed") {
+          throw signal?.reason;
+        }
+        if (result !== "retry") {
+          throw result;
+        }
+      }
+      throw new ConnectionError(
+        `Opening the websocket ${this.#route.path} failed ${attempts} times`,
+        "",
+      );
+    } catch (error) {
+      this.close();
+      throw signal?.aborted === true ? signal.reason : error;
+    }
+  }
+
+  /** Closes the socket, a pending reconnection and every timer; idempotent. */
+  close(): void {
+    if (this.#closed) {
+      return;
+    }
+    this.#closed = true;
+    this.#closing.abort(new ConnectionError("The subscription was closed", ""));
+    this.#options.signal?.removeEventListener("abort", this.#onAbort);
+    clearTimeout(this.#healthy);
+    this.#socket?.close();
+    this.#socket = undefined;
+  }
+
+  /**
+   * One opening, with a fresh token. A failed one is asked why with a plain
+   * GET: a websocket hides the status of a refusal, and the route checks the
+   * token, the organization, the id and the status before it looks for a
+   * websocket opening. A 401 drops the token: the next opening gets a new one.
+   */
+  async #openOnce(): Promise<OpeningResult> {
+    const transport = this.#transport;
+    const token = await transport.accessToken(this.#route.scopes);
+    if (this.#closed) {
+      return "closed";
+    }
     const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
     if (transport.userAgent !== undefined) {
       headers["User-Agent"] = transport.userAgent;
     }
-    const socket = new WebSocket(url, { headers });
-    const subscription = new SocketSubscription<T>(socket, signal);
-    if (await subscription.opened) {
-      // Aborted while it opened: the socket is closed, never handed over.
-      if (signal?.aborted === true) {
-        subscription.close();
-        throw signal.reason;
-      }
-      return { kind: "open", subscription };
+    const socket = new SubscribeSocket(
+      this.#client.open({ url: this.#url, headers }),
+      (data) => this.#receive(socket, data),
+      () => this.#dropped(socket),
+    );
+    this.#socket = socket;
+    const opened = await socket.opened;
+    if (this.#closed) {
+      // close() already closed it: never handed over.
+      return "closed";
     }
-    signal?.throwIfAborted();
-    const refusal = await askWhy(transport, route, signal);
-    if (refusal !== undefined) {
-      return { kind: "refused", error: refusal };
+    if (opened) {
+      clearTimeout(this.#healthy);
+      this.#healthy = setTimeout(() => this.#backoff.reset(), reconnectSettings.healthyAfterMs);
+      return "open";
+    }
+    this.#socket = undefined;
+    const refusal = await askWhy(transport, this.#route, this.#signal);
+    if (this.#closed) {
+      return "closed";
+    }
+    if (refusal === undefined || retryable(refusal)) {
+      return "retry";
+    }
+    if (refusal.statusCode === 401 && !(refusal instanceof StepUpRequiredError)) {
+      transport.invalidateToken(this.#route.scopes);
+      return "retry";
+    }
+    return refusal;
+  }
+
+  #receive(socket: SubscribeSocket, data: unknown): void {
+    if (this.#socket !== socket) {
+      return;
+    }
+    const message = parseMessage(data);
+    if (message === undefined) {
+      return;
+    }
+    if (message.type === "PING") {
+      socket.send(JSON.stringify({ type: "PONG", data_base64: message.data_base64 }));
+      return;
+    }
+    if (message.type !== "DATA") {
+      return;
+    }
+    let update: T;
+    try {
+      update = JSON.parse(new TextDecoder().decode(base64Decode(message.data_base64))) as T;
+    } catch {
+      return;
+    }
+    this.#options.onUpdate(update);
+  }
+
+  /** The open socket closed, failed or went silent: reconnect. */
+  #dropped(socket: SubscribeSocket): void {
+    if (this.#socket !== socket || this.#closed) {
+      return;
+    }
+    this.#socket = undefined;
+    clearTimeout(this.#healthy);
+    void this.#reconnect();
+  }
+
+  /** Reopens on the backoff curve, forever, until open, closed or refused for good. */
+  async #reconnect(): Promise<void> {
+    for (;;) {
+      let result: OpeningResult;
+      try {
+        await pause(this.#backoff.nextDelayMs(), this.#signal);
+        this.#backoff.attempted();
+        result = await this.#openOnce();
+      } catch (error) {
+        if (this.#closed) {
+          return;
+        }
+        // No token or no answer: try again; anything else stops.
+        if (error instanceof UBIKError && retryable(error)) {
+          continue;
+        }
+        this.#stop(
+          error instanceof UBIKError
+            ? error
+            : new UBIKError(`Reconnecting ${this.#route.path} failed`, 0, "", { cause: error }),
+        );
+        return;
+      }
+      if (result === "closed") {
+        return;
+      }
+      if (result === "open") {
+        this.#options.onReconnect?.();
+        return;
+      }
+      if (result !== "retry") {
+        this.#stop(result);
+        return;
+      }
     }
   }
-  throw new ConnectionError(
-    `Opening the websocket ${route.path} failed ${OPEN_ATTEMPTS} times`,
-    "",
-  );
+
+  #stop(error: UBIKError): void {
+    this.close();
+    this.#options.onError?.(error);
+  }
 }
 
 /**
@@ -166,149 +337,107 @@ export function pause(ms: number, signal: AbortSignal | undefined): Promise<void
   });
 }
 
-function nodeWebSocket(): NodeWebSocketConstructor {
-  const WebSocket = (globalThis as unknown as { WebSocket?: NodeWebSocketConstructor }).WebSocket;
-  if (nodeProcess() === undefined || WebSocket === undefined) {
+function webSocketClientOf(transport: Transport): WebSocketClient {
+  const client = transport.webSocketClient;
+  if (client === undefined) {
     throw new UBIKError(
-      "Following a status needs Node 22.3 or later: a browser's websocket can't send the token in a header, and this library never puts it in a URL",
+      "Following a status in a browser needs a webSocketClient: pass webSocketClient: UBIK.createBrowserWebSocketClient() to new UBIK()",
       0,
       "",
     );
   }
-  return WebSocket;
+  return client;
 }
 
-/** An open subscribe websocket: its DATA messages, decoded. */
-export class SocketSubscription<T> implements Subscription<T> {
+/**
+ * One websocket of a subscription. onData gets each message; onDropped is
+ * called once when an open socket closes, fails or goes silent, never after
+ * close().
+ */
+class SubscribeSocket {
   /** True once open, false when the opening failed. */
   readonly opened: Promise<boolean>;
-  readonly #socket: NodeWebSocket;
-  readonly #signal: AbortSignal | undefined;
-  readonly #queue: T[] = [];
-  #ended: { error: unknown } | undefined;
-
-  #wake: (() => void) | undefined;
+  readonly #socket: WebSocketClientSocket;
+  readonly #onDropped: () => void;
+  #ended = false;
   #silence: ReturnType<typeof setTimeout> | undefined;
-  readonly #onAbort = (): void => this.#end(this.#signal?.reason);
 
-  constructor(socket: NodeWebSocket, signal: AbortSignal | undefined) {
+  constructor(
+    socket: WebSocketClientSocket,
+    onData: (data: unknown) => void,
+    onDropped: () => void,
+  ) {
     this.#socket = socket;
-    this.#signal = signal;
+    this.#onDropped = onDropped;
     let isOpen = false;
     this.opened = new Promise((resolve) => {
       socket.addEventListener("open", () => {
+        if (this.#ended) {
+          resolve(true);
+          return;
+        }
         isOpen = true;
         this.#watchSilence();
         resolve(true);
       });
-      // Node fires error, then close, for a refused opening; either settles it.
-      socket.addEventListener("error", () => {
+      // Node fires error, then close, for a refused opening; either settles it
+      // (on Node 22.11 close may never come after the error).
+      const end = (): void => {
         if (!isOpen) {
+          this.#end();
           resolve(false);
-        }
-        this.#end(new ConnectionError("The websocket failed", ""));
-      });
-      socket.addEventListener("close", () => {
-        if (!isOpen) {
-          resolve(false);
-        }
-        this.#end(new ConnectionError("The websocket closed", ""));
-      });
-    });
-    socket.addEventListener("message", (event) => this.#receive(event.data));
-    if (signal?.aborted === true) {
-      this.#end(signal.reason);
-    } else if (signal !== undefined) {
-      signal.addEventListener("abort", this.#onAbort, { once: true });
-    }
-  }
-
-  /** Closes the websocket: the iteration ends. */
-  close(): void {
-    this.#end(undefined);
-  }
-
-  async *[Symbol.asyncIterator](): AsyncIterator<T> {
-    try {
-      for (;;) {
-        const next = this.#queue.shift();
-        if (next !== undefined) {
-          yield next;
-          continue;
-        }
-        if (this.#ended !== undefined) {
-          if (this.#ended.error !== undefined) {
-            throw this.#ended.error;
-          }
           return;
         }
-        await new Promise<void>((resolve) => {
-          this.#wake = resolve;
-        });
+        this.#drop();
+      };
+      socket.addEventListener("error", end);
+      socket.addEventListener("close", end);
+    });
+    socket.addEventListener("message", (event) => {
+      if (this.#ended) {
+        return;
       }
-    } finally {
-      this.close();
-    }
+      this.#watchSilence();
+      onData(event.data);
+    });
   }
 
-  #receive(data: unknown): void {
-    if (this.#ended !== undefined) {
-      return;
-    }
-    this.#watchSilence();
-    const message = parseMessage(data);
-    if (message === undefined) {
-      return;
-    }
-    if (message.type === "PING") {
-      this.#socket.send(JSON.stringify({ type: "PONG", data_base64: message.data_base64 }));
-      return;
-    }
-    if (message.type !== "DATA") {
-      return;
-    }
+  send(data: string): void {
     try {
-      const text = new TextDecoder().decode(base64Decode(message.data_base64));
-      this.#queue.push(JSON.parse(text) as T);
-    } catch {
+      this.#socket.send(data);
+    } catch {}
+  }
+
+  /** Closes it without calling onDropped. */
+  close(): void {
+    this.#end();
+  }
+
+  #drop(): void {
+    if (this.#ended) {
       return;
     }
-    this.#notify();
+    this.#end();
+    this.#onDropped();
   }
 
   #watchSilence(): void {
     clearTimeout(this.#silence);
-    this.#silence = setTimeout(
-      () => this.#end(new ConnectionError("The websocket went silent", "")),
-      SILENCE_LIMIT_MS,
-    );
+    this.#silence = setTimeout(() => this.#drop(), reconnectSettings.silenceLimitMs);
   }
 
-  /** Ends the iteration, with the error to throw once the queue is read. */
-  #end(error: unknown): void {
-    if (this.#ended !== undefined) {
+  #end(): void {
+    if (this.#ended) {
       return;
     }
-    this.#ended = { error };
+    this.#ended = true;
     clearTimeout(this.#silence);
-    this.#signal?.removeEventListener("abort", this.#onAbort);
-    // A cancel drops what was not read yet.
-    if (this.#signal?.aborted === true) {
-      this.#queue.length = 0;
-    }
     try {
       // CONNECTING (0) or OPEN (1).
       if (this.#socket.readyState <= 1) {
         this.#socket.close();
       }
     } catch {}
-    this.#notify();
-  }
-
-  #notify(): void {
-    const wake = this.#wake;
-    this.#wake = undefined;
-    wake?.();
   }
 }
 

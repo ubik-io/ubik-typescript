@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ConnectionError, NotFoundError, Storage, UBIK, UBIKError } from "@ubik-io/ubik";
+import { reconnectWith } from "./fake-ubik.mjs";
 import { FakeAuthClient, FakeHttpClient, jsonResponse, response } from "./helpers.mjs";
 import { startServer } from "./websocket-server.mjs";
 
@@ -98,8 +99,8 @@ test("get, remove, upload, subscribe: an empty, . or .. id is refused before any
     await assert.rejects(ubik.storage().get(id), /id/);
     await assert.rejects(ubik.storage().remove(id), /id/);
     await assert.rejects(ubik.storage().upload(id, new Uint8Array(1)), /id/);
-    await assert.rejects(ubik.storage().subscribe(id), /id/);
-    await assert.rejects(ubik.audio().subscribe(id), /id/);
+    await assert.rejects(ubik.storage().subscribe(id, { onUpdate() {} }), /id/);
+    await assert.rejects(ubik.audio().subscribe(id, { onUpdate() {} }), /id/);
   }
   assert.equal(httpClient.requests.length, 0);
 });
@@ -212,7 +213,28 @@ async function subscribeServer({ open = "open", ask = 400, script }) {
   return { server, ubik, authClient };
 }
 
-test("storage subscribe: each DATA message comes decoded; PING is answered; other messages are skipped", async (t) => {
+/** Resolves once `count` updates came. */
+function collector() {
+  const updates = [];
+  let wake;
+  return {
+    updates,
+    onUpdate: (update) => {
+      updates.push(update);
+      wake?.();
+    },
+    async waitFor(count) {
+      while (updates.length < count) {
+        await new Promise((resolve) => {
+          wake = resolve;
+        });
+      }
+      return updates;
+    },
+  };
+}
+
+test("storage subscribe: each DATA message comes decoded to onUpdate; PING is answered; other messages are skipped", async (t) => {
   const update = (status) => ({ request_id: "r1", issuer_email: "", file: { id: "f1", status } });
   let serverSocket;
   const { server, ubik } = await subscribeServer({
@@ -227,21 +249,15 @@ test("storage subscribe: each DATA message comes decoded; PING is answered; othe
     },
   });
   t.after(() => server.close());
-  const subscription = await ubik.storage().subscribe("f1");
-  const received = [];
-  for await (const message of subscription) {
-    received.push(message);
-    if (message.file.status === "DONE") {
-      break;
-    }
-  }
-  assert.deepEqual(received, [update("SCANNING"), update("DONE")]);
+  const received = collector();
+  const subscription = await ubik.storage().subscribe("f1", { onUpdate: received.onUpdate });
+  assert.deepEqual(await received.waitFor(2), [update("SCANNING"), update("DONE")]);
   const [pong] = await serverSocket.waitForMessages(1);
   assert.deepEqual(JSON.parse(pong), {
     type: "PONG",
     data_base64: Buffer.from(JSON.stringify({ id: "p1" })).toString("base64"),
   });
-  // Breaking out of the loop closes the socket.
+  subscription.close();
   await serverSocket.waitForClose();
   const [opening] = server.requests;
   assert.equal(opening.kind, "websocket");
@@ -249,7 +265,7 @@ test("storage subscribe: each DATA message comes decoded; PING is answered; othe
   assert.equal(opening.headers.authorization, "Bearer token-1");
 });
 
-test("audio subscribe gives the conversion's steps; close() ends the loop", async (t) => {
+test("audio subscribe gives the conversion's steps; close() closes the socket", async (t) => {
   let serverSocket;
   const { server, ubik } = await subscribeServer({
     script: (socket) => {
@@ -258,15 +274,24 @@ test("audio subscribe gives the conversion's steps; close() ends the loop", asyn
     },
   });
   t.after(() => server.close());
-  const subscription = await ubik.audio().subscribe("a1");
-  const steps = [];
-  for await (const update of subscription) {
-    steps.push(update.status);
-    subscription.close();
-  }
-  assert.deepEqual(steps, ["NEW"]);
+  const received = collector();
+  const subscription = await ubik.audio().subscribe("a1", { onUpdate: received.onUpdate });
+  assert.deepEqual(
+    (await received.waitFor(1)).map((u) => u.status),
+    ["NEW"],
+  );
+  subscription.close();
+  subscription.close();
   await serverSocket.waitForClose();
   assert.equal(server.requests[0].url, `/api/v1/audio/file/a1/subscribe?org_id=${ORG}`);
+});
+
+test("subscribe: onUpdate is required", async (t) => {
+  const { server, ubik } = await subscribeServer({});
+  t.after(() => server.close());
+  await assert.rejects(ubik.storage().subscribe("f1"), /onUpdate is required/);
+  await assert.rejects(ubik.audio().subscribe("a1", {}), /onUpdate is required/);
+  assert.equal(server.requests.length, 0);
 });
 
 test("subscribe refused: 410 and 500 are UBIKErrors with that status, 404 a NotFoundError", async (t) => {
@@ -277,37 +302,20 @@ test("subscribe refused: 410 and 500 are UBIKErrors with that status, 404 a NotF
   ]) {
     const { server, ubik } = await subscribeServer({ open: status, ask: status });
     t.after(() => server.close());
-    await assert.rejects(ubik.storage().subscribe("f1"), check);
-    await assert.rejects(ubik.audio().subscribe("a1"), check);
+    await assert.rejects(ubik.storage().subscribe("f1", { onUpdate() {} }), check);
+    await assert.rejects(ubik.audio().subscribe("a1", { onUpdate() {} }), check);
   }
 });
 
-test("subscribe: an opening that fails while the route would open (400 to the plain GET) is tried 3 times", async (t) => {
+test("subscribe: a first opening that fails while the route would open (400 to the plain GET) is tried 3 times", async (t) => {
+  reconnectWith(t);
   const { server, ubik } = await subscribeServer({ open: 502, ask: 400 });
   t.after(() => server.close());
-  await assert.rejects(ubik.storage().subscribe("f1"), ConnectionError);
+  await assert.rejects(ubik.storage().subscribe("f1", { onUpdate() {} }), ConnectionError);
   assert.equal(server.requests.filter((r) => r.kind === "websocket").length, 3);
 });
 
-test("subscribe: the server closing the socket ends the loop with a ConnectionError", async (t) => {
-  const { server, ubik } = await subscribeServer({
-    script: (socket) => {
-      socket.sendMessage("DATA", { status: "NEW" });
-      setTimeout(() => socket.close(), 20);
-    },
-  });
-  t.after(() => server.close());
-  const subscription = await ubik.audio().subscribe("a1");
-  const steps = [];
-  await assert.rejects(async () => {
-    for await (const update of subscription) {
-      steps.push(update.status);
-    }
-  }, ConnectionError);
-  assert.deepEqual(steps, ["NEW"]);
-});
-
-test("subscribe: its signal closes the socket and ends the loop with the signal's reason", async (t) => {
+test("subscribe: its signal closes the subscription; a signal already aborted opens nothing", async (t) => {
   let serverSocket;
   const { server, ubik } = await subscribeServer({
     script: (socket) => {
@@ -316,16 +324,19 @@ test("subscribe: its signal closes the socket and ends the loop with the signal'
   });
   t.after(() => server.close());
   const controller = new AbortController();
-  const subscription = await ubik.storage().subscribe("f1", { signal: controller.signal });
-  const reason = new Error("stop");
-  setTimeout(() => controller.abort(reason), 20);
+  let errors = 0;
+  await ubik.storage().subscribe("f1", {
+    onUpdate() {},
+    onError: () => errors++,
+    signal: controller.signal,
+  });
+  controller.abort(new Error("stop"));
+  await serverSocket.waitForClose();
+  assert.equal(errors, 0);
+  const reason = new Error("already");
   await assert.rejects(
-    async () => {
-      for await (const _ of subscription) {
-        // nothing comes
-      }
-    },
+    ubik.storage().subscribe("f1", { onUpdate() {}, signal: AbortSignal.abort(reason) }),
     (e) => e === reason,
   );
-  await serverSocket.waitForClose();
+  assert.equal(server.requests.filter((r) => r.kind === "websocket").length, 1);
 });

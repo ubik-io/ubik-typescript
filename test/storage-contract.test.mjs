@@ -202,8 +202,8 @@ test("the subscribe routes: opened with the file's query (org_id), the token onl
   });
   t.after(() => server.close());
   const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), host: server.host });
-  (await ubik.storage().subscribe(ID)).close();
-  (await ubik.audio().subscribe(ID)).close();
+  (await ubik.storage().subscribe(ID, { onUpdate() {} })).close();
+  (await ubik.audio().subscribe(ID, { onUpdate() {} })).close();
   const openings = server.requests.filter((r) => r.kind === "websocket");
   for (const [key, opening] of [
     ["GET /api/v1/storage/file/{id}/subscribe", openings[0]],

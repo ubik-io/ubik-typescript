@@ -12,8 +12,6 @@ import {
   UBIK,
   UBIKError,
 } from "@ubik-io/ubik";
-// Internal, not exported by the package: the same module the package loads.
-import { timings } from "../dist/esm/internal/subscription.js";
 import {
   AUDIO_ID,
   AUDIO_SUBSCRIBE,
@@ -23,10 +21,13 @@ import {
   fakeUBIK,
   fileDescriptor,
   ORG,
+  reconnectWith,
   STORAGE_SUBSCRIBE,
 } from "./fake-ubik.mjs";
 import { FakeAuthClient } from "./helpers.mjs";
 import { startServer } from "./websocket-server.mjs";
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** "METHOD path" of each request, websocket openings as "WS path". */
 function steps(server) {
@@ -84,6 +85,7 @@ test("upload: adds, follows before uploading, uploads, waits DONE, converts, wai
 });
 
 test("the token is never in a URL: only in the Authorization header", async (t) => {
+  reconnectWith(t);
   const { ubik, server, authClient } = await fakeUBIK({
     // A refused opening asked again, a socket that closes: every path that opens again.
     storageOpen: [503, "open"],
@@ -292,6 +294,7 @@ test("a converted audio file already DONE (the same file sent again) needs no wa
 });
 
 test("a socket the server closes is opened again; the route is asked again, then DONE comes", async (t) => {
+  reconnectWith(t);
   const { ubik, server } = await fakeUBIK({
     conversionStatuses: [
       ["NEW", "CLOSE"],
@@ -309,16 +312,37 @@ test("a socket the server closes is opened again; the route is asked again, then
   ]);
 });
 
-test("a socket that keeps closing is given up after 5 openings: ConnectionError", async (t) => {
-  const { ubik, server } = await fakeUBIK({ conversionStatuses: ["CLOSE"] });
-  const saved = { ...timings };
-  timings.reopenDelayMs = 1;
-  t.after(() => {
-    Object.assign(timings, saved);
-    return server.close();
+test("a socket that keeps closing is opened again for as long as it takes (7 times), then DONE comes", async (t) => {
+  reconnectWith(t);
+  const closing = Array.from({ length: 7 }, () => ["CLOSE"]);
+  const { ubik, server } = await fakeUBIK({ conversionStatuses: [...closing, ["DONE"]] });
+  t.after(() => server.close());
+  assert.deepEqual(await ubik.audio().upload(CONTENT, { filename: "x.mp3" }), CONVERTED);
+  assert.equal(steps(server).filter((s) => s === `WS ${AUDIO_SUBSCRIBE}`).length, 8);
+});
+
+test("a conversion's reconnection refused with 410 (DONE meanwhile): the converted file is returned", async (t) => {
+  reconnectWith(t);
+  const { ubik, server } = await fakeUBIK({
+    conversionStatuses: [["NEW", "CLOSE"]],
+    audioOpen: ["open", 410],
+    // The check once open: it would open (400); the refused reconnection: 410.
+    audioAsk: [400, 410],
   });
-  await assert.rejects(ubik.audio().upload(CONTENT, { filename: "x.mp3" }), ConnectionError);
-  assert.equal(steps(server).filter((s) => s === `WS ${AUDIO_SUBSCRIBE}`).length, 6);
+  t.after(() => server.close());
+  assert.deepEqual(await ubik.audio().upload(CONTENT, { filename: "x.mp3" }), CONVERTED);
+});
+
+test("a file's reconnection refused with 404 rejects with the NotFoundError", async (t) => {
+  reconnectWith(t);
+  const { ubik, server } = await fakeUBIK({
+    storageOnOpen: [["CLOSE"], []],
+    storageOpen: ["open", 404],
+    storageAsk: [400, 404],
+    hold: { "POST /api/v1/storage/upload": () => sleep(100) },
+  });
+  t.after(() => server.close());
+  await assert.rejects(ubik.audio().upload(CONTENT, { filename: "x.mp3" }), NotFoundError);
 });
 
 test("abort while waiting for the conversion rejects with the signal's reason and closes the socket", async (t) => {
@@ -406,6 +430,7 @@ test("upload: filename, content and timeoutMs are checked before any request", a
 });
 
 test("a websocket opening refused with 401: the plain GET gets a new token, then the socket opens with it", async (t) => {
+  reconnectWith(t);
   let firstToken;
   const { ubik, server, authClient } = await fakeUBIK({
     // The first token is refused (Node 26's websocket sends a refused 401
@@ -438,13 +463,14 @@ test("in a browser (no Node websocket), following a status is refused, the token
     globalThis.WebSocket = original;
   });
   await assert.rejects(
-    ubik.storage().subscribe(FILE_ID),
+    ubik.storage().subscribe(FILE_ID, { onUpdate() {} }),
     (error) => error instanceof UBIKError && /needs Node 22.3 or later/.test(error.message),
   );
   assert.equal(server.requests.length, 0);
 });
 
-test("a failed opening is tried again after a short pause, not at once", async (t) => {
+test("a failed opening is tried again on the backoff curve, not at once", async (t) => {
+  const settings = reconnectWith(t, { initialDelayMs: 200, maxDelayMs: 1_000 });
   const openings = [];
   const answers = [503, 503, "open"];
   const { ubik, server } = await fakeUBIK({
@@ -457,8 +483,10 @@ test("a failed opening is tried again after a short pause, not at once", async (
   t.after(() => server.close());
   assert.deepEqual(await ubik.audio().upload(CONTENT, { filename: "x.mp3" }), CONVERTED);
   assert.ok(openings.length >= 3);
+  // At least half of each base delay (the jitter is ±50%): 200 ms, then 300 ms.
+  const bases = [settings.initialDelayMs, settings.initialDelayMs * settings.backoffFactor];
   for (let i = 1; i < 3; i++) {
     const gap = openings[i] - openings[i - 1];
-    assert.ok(gap >= timings.openRetryDelayMs - 20, `attempt ${i + 1} came after ${gap} ms`);
+    assert.ok(gap >= bases[i - 1] / 2 - 20, `attempt ${i + 1} came after ${gap} ms`);
   }
 });

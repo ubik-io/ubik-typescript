@@ -43,14 +43,15 @@ server: in a browser, anyone using the page can read it.
 
 ### Options
 
-| Option        | Default                               |                                                                      |
-| ------------- | ------------------------------------- | -------------------------------------------------------------------- |
-| `orgId`       | required                              | The organization the client works in.                                |
-| `credentials` | Node: the file in `UBIK_API_KEY_FILE` | The API key.                                                         |
-| `authClient`  |                                       | Your own token code, instead of `credentials`.                       |
-| `httpClient`  | `UBIK.createFetchHttpClient()`        | Sends the requests.                                                  |
-| `host`        | `https://ubik.io`                     | The UBIK API's address.                                              |
-| `timeoutMs`   | `60000`                               | Timeout of each API call. File uploads and downloads get 10 minutes. |
+| Option            | Default                                  |                                                                                     |
+| ----------------- | ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `orgId`           | required                                 | The organization the client works in.                                               |
+| `credentials`     | Node: the file in `UBIK_API_KEY_FILE`    | The API key.                                                                        |
+| `authClient`      |                                          | Your own token code, instead of `credentials`.                                      |
+| `httpClient`      | `UBIK.createFetchHttpClient()`           | Sends the requests.                                                                 |
+| `webSocketClient` | Node: `UBIK.createNodeWebSocketClient()` | Opens the websockets that follow a file ([in a browser](#websockets-in-a-browser)). |
+| `host`            | `https://ubik.io`                        | The UBIK API's address.                                                             |
+| `timeoutMs`       | `60000`                                  | Timeout of each API call. File uploads and downloads get 10 minutes.                |
 
 ### Your own token code
 
@@ -365,8 +366,8 @@ hour by default (`timeoutMs`), the time UBIK gives each step before ending it, a
 `status` says why (`CONVERSION_ERROR`, `FAILED_ANTIVIRUS`…). A file is at most 100 MB. No right is
 needed: every API key can.
 
-Following a file needs Node: the library sends the access token only in a header, which a browser's
-websocket can't do.
+Following a file uses a websocket: in Node, the built-in one (Node 22.3 or later); in a web page,
+see [Websockets in a browser](#websockets-in-a-browser).
 
 ## Files
 
@@ -376,26 +377,26 @@ websocket can't do.
 const files = ubik.storage();
 
 const file = await files.add({ filename: "Main menu greeting.mp3", context: "AUDIO_FILE" });
-const updates = await files.subscribe(file.id); // before the upload: no status is missed
-await files.upload(file.id, content);
 const inProgress = ["WAITING_FOR_UPLOAD", "UPLOADING", "SCANNING", "TRANSFERRING_TO_STORAGE"];
-for await (const update of updates) {
-  if (!inProgress.includes(update.file.status)) {
-    break; // DONE, or a failure; leaving the loop closes the websocket
-  }
-}
+// Subscribe before the upload: no status is missed.
+const subscription = await files.subscribe(file.id, {
+  onUpdate: (update) => {
+    if (!inProgress.includes(update.file.status)) {
+      subscription.close(); // DONE, or a failure
+    }
+  },
+  onReconnect: async () => {
+    // Updates sent while the socket was down are lost: read the file again.
+    const { status } = await files.get(file.id);
+    if (!inProgress.includes(status)) {
+      subscription.close();
+    }
+  },
+  onError: (error) => console.error(error), // refused for good: the subscription is closed
+});
+await files.upload(file.id, content);
 
 const converted = await ubik.audio().add({ file_id: file.id }); // converted.id: the audio_file_id
-if (converted.status !== "DONE") {
-  // A conversion already DONE refuses to be followed: a UBIKError with statusCode 410.
-  const steps = await ubik.audio().subscribe(converted.id);
-  const converting = ["NEW", "DOWNLOADING_ORIGINAL", "CONVERTING_AUDIO", "UPLOADING_CONVERTED"];
-  for await (const step of steps) {
-    if (!converting.includes(step.status)) {
-      break; // DONE, or a failure; leaving the loop closes the websocket
-    }
-  }
-}
 
 const { download_url } = await files.get(file.id); // valid 5 minutes, once the file is DONE
 for await (const each of files.list()) {
@@ -404,10 +405,41 @@ for await (const each of files.list()) {
 await files.remove(file.id); // a DONE file only; can't be undone
 ```
 
-`subscribe` gives the updates as they come and answers the API's PING messages; a file already
-DONE is a `UBIKError` with `statusCode` 410, one that already failed 500. Sending the same `file_id`
-to `ubik.audio().add()` again gives the same converted audio file, and retries a conversion that
-failed for a reason worth retrying.
+`subscribe` resolves once the websocket is open and gives each update to `onUpdate`; it answers the
+API's PING messages. A file already DONE is a `UBIKError` with `statusCode` 410, one that already
+failed 500. `ubik.audio().subscribe(converted.id, { onUpdate })` follows a conversion the same way,
+from NEW to DONE or a failure; a conversion already DONE is a 410: check `converted.status` first.
+
+A subscription stays open after a final status: close it with `close()` or its `signal`. Until then
+it reconnects on its own after a close, an error or 60 seconds of silence, forever, waiting longer
+each time (1 s, then 1.5 times more, up to 60 s, with random jitter, like Google's Firestore; a
+socket that stayed up 10 s starts the curve over), with a fresh access token each time.
+`onReconnect` is called after each reconnection: the API keeps no cursor, so read the current state
+again. A reconnection refused for good (`NotFoundError`, 410, 500, any refusal trying again can't
+fix) closes the subscription and goes to `onError`.
+
+Sending the same `file_id` to `ubik.audio().add()` again gives the same converted audio file, and
+retries a conversion that failed for a reason worth retrying.
+
+### Websockets in a browser
+
+A browser can't put headers on a websocket, so in a web page there is no default and following a
+file is refused until you pass the browser client yourself:
+
+```ts
+const ubik = new UBIK({
+  orgId,
+  authClient,
+  webSocketClient: UBIK.createBrowserWebSocketClient(),
+});
+```
+
+It sends the access token in the `access_token` URL parameter, the subscribe routes' second way to
+take it, instead of the `Authorization` header. It is never the default: a token in a URL can end up
+in logs and history, and the routes also check the page's `Origin`, which only pages on UBIK's own
+site pass. In Node, the default `UBIK.createNodeWebSocketClient()` keeps the token in the header and
+never puts it in a URL. Like `httpClient`, `webSocketClient` takes your own implementation: one
+`open({ url, headers })` that returns a websocket.
 
 ## Phone numbers
 

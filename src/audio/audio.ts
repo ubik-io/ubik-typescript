@@ -14,17 +14,10 @@
  * limitations under the License.
  */
 
-import { ConnectionError, type UBIKError } from "../errors.js";
+import { ConnectionError, UBIKError } from "../errors.js";
 import { normalizeText } from "../internal/normalize-text.js";
 import { segment } from "../internal/segment.js";
-import {
-  askWhy,
-  openSubscription,
-  pause,
-  type SocketSubscription,
-  type SubscribeRoute,
-  timings,
-} from "../internal/subscription.js";
+import { askWhy, type SubscribeRoute, subscribe } from "../internal/subscription.js";
 import type { Transport } from "../internal/transport.js";
 import { FileStatusError } from "../storage/file-status-error.js";
 import {
@@ -80,9 +73,6 @@ const CONVERSION_IN_PROGRESS = new Set([
   "UPLOADING_CONVERTED",
 ]);
 
-/** Openings in a row the wait tries after its websocket closed or went silent. */
-const REOPEN_ATTEMPTS = 5;
-
 /** Every audio files route needs the member scope only. */
 function audioScopes(orgId: string): string[] {
   return [`login:${orgId}:rw`];
@@ -125,30 +115,26 @@ export class Audio {
   }
 
   /**
-   * Opens a websocket that gives each step of an audio file's conversion
-   * after it opens (not the step it is at): NEW, DOWNLOADING_ORIGINAL,
+   * Follows an audio file's conversion: onUpdate gets each step after the
+   * subscription opens (not the step it is at): NEW, DOWNLOADING_ORIGINAL,
    * CONVERTING_AUDIO, UPLOADING_CONVERTED, then DONE or a failure
    * (CONVERSION_ERROR: retrying can't help; the others: send the same file_id
-   * to add() again). The socket stays open after the last step: close it.
+   * to add() again). The subscription reconnects on its own and stays open
+   * after the last step: close it. A reconnection refused with 410 (onError)
+   * means the conversion is DONE.
    *
    * @param id the converted audio file's id, as add() gives it
+   * @returns once the websocket is open
    * @throws UBIKError 410 when the conversion is already DONE, 500 when it
    *   already failed
    * @throws NotFoundError when no conversion of the organization has this id
    */
-  async subscribe(
-    id: string,
-    options: SubscribeOptions = {},
-  ): Promise<Subscription<ConversionUpdate>> {
-    const opening = await openSubscription<ConversionUpdate>(
+  async subscribe(id: string, options: SubscribeOptions<ConversionUpdate>): Promise<Subscription> {
+    return subscribe<ConversionUpdate>(
       this.#transport,
       audioSubscribeRoute(this.#transport, id),
-      options.signal,
+      options,
     );
-    if (opening.kind === "refused") {
-      throw opening.error;
-    }
-    return opening.subscription;
   }
 
   /**
@@ -348,11 +334,12 @@ interface WaitOptions<T> {
  * websocket is open (or refused, which already says the status), so the
  * caller can then act: every status from then on is in `result`.
  *
- * Each time a websocket opens, the route is asked again, as a plain GET,
- * where the file is: a status reached between the route's check and the
- * socket's listening (the audio converter checks, then listens) would
- * otherwise never come. A socket that closes or goes silent is opened again.
- * close() closes the socket and any socket still opening: none outlives it.
+ * Each time the websocket opens (the first time, and after each
+ * reconnection), the route is asked again, as a plain GET, where the file is:
+ * a status reached between the route's check and the socket's listening (the
+ * audio converter checks, then listens), or while the socket was down, would
+ * otherwise never come. close() closes the subscription and any reconnection:
+ * nothing outlives it.
  */
 async function waitForStatus<T>(
   options: WaitOptions<T>,
@@ -365,65 +352,75 @@ async function waitForStatus<T>(
     return options.onRefused(refusal);
   };
 
-  const first = await openSubscription<T>(transport, route, signal);
-  if (first.kind === "refused") {
-    const result = refused(first.error);
-    result.catch(() => {});
-    return { result, close() {} };
-  }
-  let current: SocketSubscription<T> = first.subscription;
-  // Aborts with the signal, or on close(): stops a pause or an opening, whose
-  // socket openSubscription then closes instead of giving it.
-  const closing = new AbortController();
-  const abortOnClose = { signal: AbortSignal.any([signal, closing.signal]) };
-  const result = (async (): Promise<FinalStatus> => {
-    let failures = 0;
-    for (;;) {
-      const subscription = current;
-      try {
-        // Practically, not strictly, race-free: this GET happens after the
-        // 101, but the converter subscribes the socket a moment later
-        // (Subscribe() after the upgrade), so a status published between the
-        // 101 and Subscribe() is in neither this answer nor the socket. The
-        // window is that one step on the server; the job timeout bounds it.
-        const refusal = await askWhy(transport, route, signal);
-        if (refusal !== undefined) {
-          subscription.close();
-          return await refused(refusal);
-        }
-        for await (const update of subscription) {
-          failures = 0;
-          const status = options.statusOf(update);
-          if (typeof status === "string" && !options.inProgress.has(status)) {
-            return { status, statusCode: 101, requestId: "" };
-          }
-        }
-        throw new ConnectionError("The websocket closed", "");
-      } catch (error) {
-        subscription.close();
-        if (abortOnClose.signal.aborted || !(error instanceof ConnectionError)) {
-          throw signal.aborted ? signal.reason : error;
-        }
-        failures++;
-        if (failures > REOPEN_ATTEMPTS) {
-          throw error;
-        }
-        await pause(timings.reopenDelayMs, abortOnClose.signal);
-        const next = await openSubscription<T>(transport, route, abortOnClose.signal);
-        if (next.kind === "refused") {
-          return refused(next.error);
-        }
-        current = next.subscription;
-      }
-    }
-  })();
+  let resolveResult!: (value: FinalStatus) => void;
+  let rejectResult!: (error: unknown) => void;
+  const result = new Promise<FinalStatus>((resolve, reject) => {
+    resolveResult = resolve;
+    rejectResult = reject;
+  });
   // Read later: no unhandled rejection while the upload runs.
   result.catch(() => {});
+  let subscription: Subscription | undefined;
+  let done = false;
+  const onAbort = (): void => finish(() => Promise.reject(signal.reason));
+  // The first end wins; the outcome runs only then (no stray rejection).
+  const finish = (outcome: () => Promise<FinalStatus>): void => {
+    if (done) {
+      return;
+    }
+    done = true;
+    signal.removeEventListener("abort", onAbort);
+    subscription?.close();
+    outcome().then(resolveResult, rejectResult);
+  };
+  // Practically, not strictly, race-free: this GET happens after the 101,
+  // but the converter subscribes the socket a moment later (Subscribe()
+  // after the upgrade), so a status published between the 101 and
+  // Subscribe() is in neither this answer nor the socket. The window is that
+  // one step on the server; the job timeout bounds it.
+  const askAgain = async (): Promise<void> => {
+    try {
+      const refusal = await askWhy(transport, route, signal);
+      if (refusal !== undefined && !done) {
+        finish(() => refused(refusal));
+      }
+    } catch (error) {
+      finish(() => Promise.reject(error));
+    }
+  };
+
+  try {
+    subscription = await subscribe<T>(transport, route, {
+      onUpdate: (update) => {
+        const status = options.statusOf(update);
+        if (typeof status === "string" && !options.inProgress.has(status)) {
+          finish(async () => ({ status, statusCode: 101, requestId: "" }));
+        }
+      },
+      onReconnect: () => void askAgain(),
+      // A reconnection refused for good: 410 or 500 say the status.
+      onError: (error) => finish(() => refused(error)),
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof UBIKError && !signal.aborted) {
+      const refusal = refused(error);
+      refusal.catch(() => {});
+      return { result: refusal, close() {} };
+    }
+    throw error;
+  }
+  if (done) {
+    // An update ended it before subscribe() returned.
+    subscription.close();
+  } else {
+    signal.addEventListener("abort", onAbort, { once: true });
+    void askAgain();
+  }
   return {
     result,
     close() {
-      closing.abort(new ConnectionError("The wait was closed", ""));
-      current.close();
+      finish(() => Promise.reject(new ConnectionError("The wait was closed", "")));
     },
   };
 }

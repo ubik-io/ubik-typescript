@@ -14,21 +14,33 @@
  * limitations under the License.
  */
 
+import type { UBIKError } from "./errors.js";
+
 /**
- * An open websocket of a subscribe route (ubik.storage().subscribe(),
- * ubik.audio().subscribe()): `for await` gives each update the route sends,
- * as it comes. The library answers the route's PING messages. The socket
- * stays open after a final status: break out of the loop, or call close().
- * The loop ends with a ConnectionError when the socket closes or goes
- * silent, and with the signal's reason when it is cancelled.
+ * A subscribe route being followed (ubik.storage().subscribe(),
+ * ubik.audio().subscribe()). It reconnects on its own after a close, an
+ * error or 60 seconds of silence, until close() or its signal.
  */
-export interface Subscription<T> extends AsyncIterable<T> {
-  /** Closes the websocket. A loop over it ends. */
+export interface Subscription {
+  /** Stops following: closes the websocket and any reconnection. */
   close(): void;
 }
 
 /** What the subscribe calls take. */
-export interface SubscribeOptions {
-  /** Closes the websocket when it aborts. */
+export interface SubscribeOptions<T> {
+  /** Each update the route sends, decoded, as it comes. */
+  onUpdate: (update: T) => void;
+  /**
+   * After each reconnection. The route keeps no cursor: updates sent while
+   * the socket was down are lost, so read the current state again (get()).
+   */
+  onReconnect?: () => void;
+  /**
+   * When a reconnection is refused for good (the file is gone: NotFoundError;
+   * already DONE: 410; already failed: 500; or any other refusal that trying
+   * again can't fix). The subscription is closed by then.
+   */
+  onError?: (error: UBIKError) => void;
+  /** Closes the subscription when it aborts. */
   signal?: AbortSignal;
 }

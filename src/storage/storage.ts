@@ -16,7 +16,7 @@
 
 import { type ListAnswer, listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
-import { openSubscription, type SubscribeRoute } from "../internal/subscription.js";
+import { type SubscribeRoute, subscribe } from "../internal/subscription.js";
 import { type ApiRequest, FILE_TIMEOUT_MS, type Transport } from "../internal/transport.js";
 import type { ListQuery, PagePromise } from "../list.js";
 import type { SubscribeOptions, Subscription } from "../subscription.js";
@@ -194,27 +194,21 @@ export class Storage {
   }
 
   /**
-   * Opens a websocket that gives each new status of a file while it is
-   * uploaded, scanned and stored. Open it after add() and before upload(),
-   * so no status is missed. DONE is the success; INTERNAL_ERROR, the TIMEOUT_
-   * statuses, FAILED_ANTIVIRUS, FAILED_STORAGE_UPLOAD and
+   * Follows a file while it is uploaded, scanned and stored: onUpdate gets
+   * each new status. Subscribe after add() and before upload(), so no status
+   * is missed. DONE is the success; INTERNAL_ERROR, the TIMEOUT_ statuses,
+   * FAILED_ANTIVIRUS, FAILED_STORAGE_UPLOAD and
    * SERVER_SHUTDOWN_WHILE_PROCESSING are failures (add the file again). The
-   * socket stays open after a final status: close it.
+   * subscription reconnects on its own (onReconnect: read the file again
+   * with get()) and stays open after a final status: close it.
    *
+   * @returns once the websocket is open
    * @throws UBIKError 410 when the file is already DONE or DELETED (read it
    *   with get()), 500 when it already failed
    * @throws NotFoundError when the file doesn't exist in the organization
    */
-  async subscribe(id: string, options: SubscribeOptions = {}): Promise<Subscription<FileUpdate>> {
-    const opening = await openSubscription<FileUpdate>(
-      this.#transport,
-      subscribeRoute(this.#transport, id),
-      options.signal,
-    );
-    if (opening.kind === "refused") {
-      throw opening.error;
-    }
-    return opening.subscription;
+  async subscribe(id: string, options: SubscribeOptions<FileUpdate>): Promise<Subscription> {
+    return subscribe<FileUpdate>(this.#transport, subscribeRoute(this.#transport, id), options);
   }
 }
 

@@ -63,3 +63,10 @@ export { VERSION } from "./version.js";
 export { cdrAddEvent, type WebhookEvent, type Webhooks } from "./webhook/events.js";
 export { WebhookVerificationError } from "./webhook/webhook-verification-error.js";
 export { type WebhookHeaders, WebhookVerifier } from "./webhook/webhook-verifier.js";
+export type {
+  NodeWebSocketConstructor,
+  WebSocketClient,
+  WebSocketClientRequest,
+  WebSocketClientSocket,
+  WebSocketConstructor,
+} from "./websocket-client.js";
