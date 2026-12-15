@@ -33,9 +33,9 @@ built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 --write` run in a scratch copy of ubik-www `contact-reference` bb6fa10 (built from ringo-contact
 234ee23); the same build gives every other file here byte for byte. It has the organization
 contacts, and the personal contacts, contact views and their socket (`/api/v1/contact/me`). The
-service's file marks those 12 routes `x-person-token-only: true`; the public build drops that key,
-and they are the routes with no `x-api-key-scopes` and `ubikToken: []`
-(`test/contact-contract.test.mjs` reads both). To replace with the live site's file once ubik-www
+public build marks those 12 routes `x-person-token-only: true` (kept since bb6fa10);
+`test/contact-contract.test.mjs` requires the mark and checks it matches the route's shape (no
+`x-api-key-scopes`, `ubikToken: []`). To replace with the live site's file once ubik-www
 publishes it, then add `contacts` to `.github/workflows/drift.yml` (the live URL still answers
 404).
 
