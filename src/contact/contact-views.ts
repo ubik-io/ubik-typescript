@@ -32,17 +32,20 @@ import type {
  * contacts (CONTACT) and personal contacts (PERSONAL_CONTACT). Get it with
  * ubik.contactViews(). Follow them with ubik.personalContacts().subscribe().
  *
- * They take the signed-in person's token, which an app gives through its
- * authClient, asked with no scope. Accepted: the token of a person signed in
- * to a UBIK app. For now, only UBIK's apps can get one; your apps will be
- * able to soon. Refused (PermissionDeniedError, 403): an API key or a
+ * They take the signed-in person's token, which UBIK's apps give through
+ * their authClient, asked with no scope. Accepted: the token of a person
+ * signed in to a UBIK app. For now, only UBIK's apps can get one; your apps
+ * will be able to soon. Refused (PermissionDeniedError, 403): an API key or a
  * client, which belongs to the organization, not to a person; an agent
  * impersonating someone is refused too.
  *
  * You see, and may save, your personal contacts and the members of every
- * organization your token is a member of (login:{org_id}:rw). Members of
- * other organizations stay in the view, after the ones you see, and count
- * toward its 100 members. A member that no longer exists has extension and
+ * organization your token is a member of (login:{org_id}:rw). So the
+ * authClient must return the person's full token, never one narrowed to the
+ * scopes asked (none): a token without those login scopes sees fewer
+ * members. Members of organizations your token can't see are kept in the
+ * view, after the ones you see, and count toward its 100 members, but are
+ * not in member_list. A member that no longer exists has extension and
  * contact both null, and leaves the view soon.
  */
 export class ContactViews {
@@ -107,7 +110,10 @@ export class ContactViews {
   /**
    * Changes some of a view's fields: a field left out stays as it is. A new
    * member_list replaces the members you see; the members of organizations
-   * your token isn't a member of stay, after them.
+   * your token can't see are kept, after them (not in member_list). A new
+   * member must exist; a stored member sent again that no longer exists is
+   * dropped. An update that changes nothing returns the view and sends no
+   * notice.
    *
    * @returns the view, as updated
    * @throws NotFoundError when it isn't one of yours

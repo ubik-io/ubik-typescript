@@ -267,7 +267,10 @@ test("contact views: every route, no org_id anywhere, getAccessToken asked with 
   assert.deepEqual(authClient.calls, [[], [], [], [], []]);
 });
 
-test("a view's answer comes as is: members of other organizations last, a member gone with extension and contact null", async () => {
+test("a view's answer comes as is: only the members the token sees (its organizations, personal contacts), a member gone with extension and contact null", async () => {
+  // The service's builder (ContactViewResponseBuilder) keeps only the visible
+  // members: those of the token's organizations and the personal contacts
+  // (org_id ""). Members of other organizations are stored but never sent.
   const view = {
     id: "v1",
     auth_user_email: "julie@example.com",
@@ -282,16 +285,21 @@ test("a view's answer comes as is: members of other organizations last, a member
         contact: null,
       },
       {
+        org_id: "",
+        resource_type: "PERSONAL_CONTACT",
+        resource_id: "p1",
+        extension: null,
+        contact: {
+          id: "p1",
+          fullname: "Denis Côté",
+          company_name: "",
+          phone_number_list: PHONES,
+        },
+      },
+      {
         org_id: ORG,
         resource_type: "CONTACT",
         resource_id: "gone",
-        extension: null,
-        contact: null,
-      },
-      {
-        org_id: "other-org",
-        resource_type: "CONTACT",
-        resource_id: "c9",
         extension: null,
         contact: null,
       },
@@ -299,7 +307,14 @@ test("a view's answer comes as is: members of other organizations last, a member
     creation_timestamp_milli: 1793628900000,
   };
   const { ubik } = client(bare(200, view));
-  assert.deepEqual(await ubik.contactViews().get("v1"), view);
+  const answer = await ubik.contactViews().get("v1");
+  assert.deepEqual(answer, view);
+  // No hidden member: each is of the token's organization, or a personal contact with org_id "".
+  for (const member of answer.member_list) {
+    assert.ok(
+      member.resource_type === "PERSONAL_CONTACT" ? member.org_id === "" : member.org_id === ORG,
+    );
+  }
 });
 
 test("a custom authClient's token is sent as is, asked with no scope; nothing goes to the token endpoint", async () => {

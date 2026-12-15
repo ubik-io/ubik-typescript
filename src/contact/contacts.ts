@@ -157,7 +157,8 @@ export class Contacts {
 
   /**
    * Changes some of a contact's fields: a field left out stays as it is. A
-   * new phone_number_list replaces every number.
+   * new phone_number_list replaces every number. An update that changes
+   * nothing returns the contact and sends no notice.
    *
    * @returns the contact, as updated
    * @throws NotFoundError when the contact doesn't exist in the organization

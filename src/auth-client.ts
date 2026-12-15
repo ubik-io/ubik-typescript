@@ -25,7 +25,9 @@ export interface AuthClient {
    * id for every call this library makes, e.g. "cdr:<org_id>:r". An empty
    * list (ubik.personalContacts(), ubik.contactViews()) asks for the token of
    * a person signed in to a UBIK app: those routes refuse an API key's or a
-   * client's.
+   * client's. For them, return the person's full token, never one narrowed
+   * to the scopes asked: a view shows the members of the organizations its
+   * login:{org_id}:rw scopes name.
    */
   getAccessToken(scopes: string[]): Promise<string>;
   /**

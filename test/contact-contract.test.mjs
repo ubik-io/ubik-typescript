@@ -498,7 +498,9 @@ test("the sockets' messages are the shape the SDK reads: DATA holds a ChangeNoti
   });
 });
 
-test("a view answer with members of other organizations and a member gone matches ContactView", () => {
+test("a view answer as the service builds it (only the visible members, a member gone) matches ContactView", () => {
+  // Visible: the token's organizations and the personal contacts, whose org_id is ""
+  // (CheckMemberList); members of other organizations are never in member_list.
   validate("ringo-contact", "ContactView", {
     id: ID,
     auth_user_email: "julie.gagnon@example.com",
@@ -506,23 +508,27 @@ test("a view answer with members of other organizations and a member gone matche
     favorite: false,
     member_list: [
       {
-        org_id: ORG,
+        org_id: "",
         resource_type: "PERSONAL_CONTACT",
         resource_id: ID,
         extension: null,
         contact: { id: ID, fullname: "Denis Côté", company_name: "", phone_number_list: PHONES },
       },
-      { org_id: ORG, resource_type: "CONTACT", resource_id: ID, extension: null, contact: null },
       {
-        org_id: "other",
+        org_id: ORG,
         resource_type: "EXTENSION",
         resource_id: ID,
-        extension: null,
+        extension: { id: ID, number: 201, description: "Reception" },
         contact: null,
       },
+      { org_id: ORG, resource_type: "CONTACT", resource_id: ID, extension: null, contact: null },
     ],
     creation_timestamp_milli: 1793628900000,
   });
+  assert.match(
+    service.components.schemas.ContactView.properties.member_list.description,
+    /^The members you see/,
+  );
   assert.equal(service.components.schemas.MemberList.maxItems, 100);
   assert.match(
     service.components.schemas.MemberList.description,

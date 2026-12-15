@@ -611,7 +611,8 @@ const added = await contacts.add({
   phone_number_list: [{ phone_number_e164: "+15145550176", description: "Cell" }],
 });
 
-// Only what is sent changes; a new phone_number_list replaces every number.
+// Only what is sent changes; a new phone_number_list replaces every number. An update that changes
+// nothing returns the contact and sends no notice.
 await contacts.update(added.id, { company_name: { value: "Toitures Roy" } });
 
 await contacts.remove(added.id); // can't be undone; it leaves every contact view that held it
@@ -658,23 +659,24 @@ is a `PermissionDeniedError`, at the opening or later in `onError`.
 
 A person's own contacts, which only they see in every organization they belong to, and their
 contact views: ordered lists of extensions, organization contacts and personal contacts. They take
-the signed-in person's token, which your app gives through its own `authClient`.
+the signed-in person's token, which UBIK's apps (the softphone, UBIK's web apps) give through their
+`authClient`.
 
 - Accepted: the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
   your apps will be able to soon.
 - Refused (`PermissionDeniedError`, HTTP 403): an API key or a client, which belongs to the
   organization, not to a person. An agent impersonating someone is refused too.
 
-The developer site documents the same routes (page link to come once it is live).
-<!-- TODO: link the developer site's personal contacts page. -->
+These routes will be documented on the developer site.
 
-An app gives the signed-in person's token:
+How UBIK's apps give the token:
 
 ```ts
 const ubik = new UBIK({
   orgId: "your-org-id",
   authClient: {
-    // These routes ask for no scope (scopes is []): give the signed-in person's token.
+    // These routes ask for no scope (scopes is []): a UBIK app returns its signed-in person's full
+    // token, never one narrowed to the scopes asked.
     getAccessToken: async () => signedInSession.accessToken(),
     invalidate: () => signedInSession.refresh(), // optional: after a 401
   },
@@ -707,9 +709,11 @@ subscription.close();
 ```
 
 A view has at most 100 members. You see, and may save, your personal contacts and the members of
-the organizations your token is a member of; members of other organizations stay in the view, after
-the ones you see, and count toward the 100. A new `member_list` replaces the members you see. A
-member that no longer exists has `extension` and `contact` both null, and leaves the view soon.
+the organizations your token is a member of (`login:{org_id}:rw`). Members of organizations your
+token can't see are kept in the view, after the ones you see, and count toward the 100, but are not
+in `member_list`. A new `member_list` replaces the members you see; a stored member sent again that
+no longer exists is dropped. A member that no longer exists has `extension` and `contact` both null,
+and leaves the view soon. An update that changes nothing returns the item and sends no notice.
 
 ## Faxes
 

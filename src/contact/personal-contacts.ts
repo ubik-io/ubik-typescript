@@ -44,8 +44,10 @@ export function personalScopes(): string[] {
  * Your personal contacts: only you see them, in every organization you
  * belong to. Get it with ubik.personalContacts().
  *
- * They take the signed-in person's token, which an app gives through its
- * authClient, asked with no scope. Accepted: the token of a person signed in
+ * They take the signed-in person's token, which UBIK's apps give through
+ * their authClient, asked with no scope. The authClient returns the person's
+ * full token, never one narrowed to the scopes asked: the contact views show
+ * the members of the organizations its login scopes name. Accepted: the token of a person signed in
  * to a UBIK app. For now, only UBIK's apps can get one; your apps will be
  * able to soon. Refused (PermissionDeniedError, 403): an API key or a
  * client, which belongs to the organization, not to a person; an agent
@@ -129,7 +131,8 @@ export class PersonalContacts {
 
   /**
    * Changes some of a personal contact's fields: a field left out stays as
-   * it is. A new phone_number_list replaces every number.
+   * it is. A new phone_number_list replaces every number. An update that
+   * changes nothing returns the contact and sends no notice.
    *
    * @returns the contact, as updated
    * @throws NotFoundError when it isn't one of yours
