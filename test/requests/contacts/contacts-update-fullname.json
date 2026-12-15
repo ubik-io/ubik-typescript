@@ -1,0 +1,12 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/contact/4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48",
+  "body": {
+    "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+    "update": {
+      "fullname": {
+        "value": "Nathalie Roy"
+      }
+    }
+  }
+}

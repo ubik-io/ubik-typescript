@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me/view/list",
+  "body": {
+    "list_query": {
+      "filter": {
+        "operation_list": [
+          {
+            "field_name": "id",
+            "operator": "=",
+            "values": ["4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48"]
+          }
+        ]
+      },
+      "sort": {
+        "field_name": "",
+        "is_ascending": true
+      },
+      "limit": {
+        "nb_per_page": 100,
+        "page": 1
+      }
+    }
+  }
+}

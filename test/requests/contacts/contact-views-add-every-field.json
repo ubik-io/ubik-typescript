@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me/view",
+  "body": {
+    "description": "Reception",
+    "favorite": true,
+    "member_list": [
+      {
+        "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+        "resource_type": "EXTENSION",
+        "resource_id": "5b2e8c1d-4f7a-4e3b-9d6c-1a8f3e7b2c94"
+      },
+      {
+        "org_id": "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d",
+        "resource_type": "CONTACT",
+        "resource_id": "a3f9c6e1-8b2d-4f7a-9e5c-2d8b4a1f6c37"
+      },
+      {
+        "org_id": "",
+        "resource_type": "PERSONAL_CONTACT",
+        "resource_id": "6c1e8f3b-5a9d-4e2c-8b7f-3a6d9e2c1f54"
+      }
+    ]
+  }
+}

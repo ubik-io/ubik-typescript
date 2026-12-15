@@ -43,3 +43,8 @@ doesn't publish yet: the personal contacts, the contact views and their socket
 the site's `contacts.yaml` has those routes, point the contacts entry of
 `scripts/generate-types.js` and the contract test at `contacts.yaml`, and remove this file. It has
 no public URL: it isn't in the drift workflow, the contract tests cover it.
+
+`test/requests/contacts/` holds one golden per request body the contacts modules can send
+(`test/contact-request-shapes.mjs`), checked by `test/contact-request-goldens.test.mjs`. ringo-contact
+feeds them through its real entry path. After an intended change: `UPDATE_GOLDENS=1 npm test`, then
+`npx --no-install biome format --write test/requests`.

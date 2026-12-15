@@ -1,0 +1,14 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me/view",
+  "body": {
+    "description": "Reception",
+    "member_list": [
+      {
+        "org_id": "",
+        "resource_type": "PERSONAL_CONTACT",
+        "resource_id": "6c1e8f3b-5a9d-4e2c-8b7f-3a6d9e2c1f54"
+      }
+    ]
+  }
+}

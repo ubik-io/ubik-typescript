@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me/list",
+  "body": {
+    "list_query": {
+      "filter": {
+        "operation_list": [
+          {
+            "field_name": "fullname",
+            "operator": "<=",
+            "values": ["Roy"]
+          }
+        ]
+      },
+      "sort": {
+        "field_name": "",
+        "is_ascending": true
+      },
+      "limit": {
+        "nb_per_page": 100,
+        "page": 1
+      }
+    }
+  }
+}

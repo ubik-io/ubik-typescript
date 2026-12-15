@@ -1,0 +1,13 @@
+{
+  "method": "POST",
+  "path": "/api/v1/contact/me",
+  "body": {
+    "fullname": "Nathalie Roy",
+    "phone_number_list": [
+      {
+        "phone_number_e164": "+15145550176",
+        "description": "Cell"
+      }
+    ]
+  }
+}
