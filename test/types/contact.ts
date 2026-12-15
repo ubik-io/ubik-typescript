@@ -73,7 +73,7 @@ export async function personal(): Promise<void> {
     resource_id: mine.id,
   };
   const view: Contacts.ContactView = await views.add({
-    description: "Favorites",
+    description: "Reception",
     member_list: [member],
   });
   for (const each of view.member_list) {
@@ -81,7 +81,7 @@ export async function personal(): Promise<void> {
       each.contact ?? each.extension;
     void details;
   }
-  await views.update(view.id, { favorite: { value: true } });
+  await views.update("favorite", { member_list: { value: [member] } });
   // @ts-expect-error: favorite is a boolean
   await views.update(view.id, { favorite: { value: "yes" } });
   const viewQuery: Contacts.ListContactViewQuery = {

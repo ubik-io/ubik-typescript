@@ -697,7 +697,6 @@ const added = await mine.add({
 const views = ubik.contactViews(); // list, get, add, update, remove
 const view = await views.add({
   description: "Reception",
-  favorite: true, // shown on top
   member_list: [
     { org_id: "your-org-id", resource_type: "EXTENSION", resource_id: extensionId },
     { org_id: "your-org-id", resource_type: "CONTACT", resource_id: contactId },
@@ -708,11 +707,30 @@ for (const member of view.member_list) {
   member.extension ?? member.contact; // the member's details; both null when it no longer exists
 }
 
+// Your favorite view is always there, empty until you save members in it. Only its members change.
+const favorites = await views.get("favorite");
+await views.update(favorites.id, {
+  member_list: {
+    value: [
+      ...favorites.member_list.map(({ org_id, resource_type, resource_id }) => ({
+        org_id,
+        resource_type,
+        resource_id,
+      })),
+      { org_id: "your-org-id", resource_type: "EXTENSION", resource_id: extensionId },
+    ],
+  },
+});
+
 // Notices for your personal contacts and views (resource_type PERSONAL_CONTACT or CONTACT_VIEW,
 // org_id empty): read the item again with personalContacts().get() or contactViews().get().
 const subscription = await mine.subscribe({ onUpdate: (notice) => {} });
 subscription.close();
 ```
+
+You have one favorite view, whose id is `favorite`: it can't be added, renamed or removed, and no
+other view can be a favorite (HTTP 400). Its `description` is empty, so your app shows its own name
+for it, and its `creation_timestamp_milli` is 0, so it comes first in a list with the default order.
 
 A view has at most 100 members. You see, and may save, your personal contacts and the members of
 the organizations your token is a member of (`login:{org_id}:rw`). Members of organizations your

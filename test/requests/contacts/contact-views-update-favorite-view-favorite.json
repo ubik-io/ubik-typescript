@@ -1,0 +1,11 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/contact/me/view/favorite",
+  "body": {
+    "update": {
+      "favorite": {
+        "value": true
+      }
+    }
+  }
+}

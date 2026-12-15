@@ -851,9 +851,9 @@ paths:
       summary: List your contact views
       x-summary-fr: Lister vos vues de contacts
       description: |
-        List your contact views, one page at a time.
-      x-description-fr: |
-        Listez vos vues de contacts, une page à la fois.
+        List your contact views, one page at a time. Your favorite view, whose
+        id is "favorite", is always one of them, even when nothing was saved in it.
+      x-description-fr: "Listez vos vues de contacts, une page à la fois. Votre vue favorite,\ndont l'id est «\_favorite\_», en fait toujours partie, même si rien n'y a été enregistré.\n"
       requestBody:
         required: true
         description: The request, as JSON. A body sent with no Content-Type is read as JSON.
@@ -884,9 +884,9 @@ paths:
                 $ref: '#/components/schemas/ListContactViewResponse'
               example:
                 data:
-                  - id: 2f6a9d3c-7e1b-4c8f-b5a2-8d3f6c9e1b70
+                  - id: favorite
                     auth_user_email: julie.gagnon@example.com
-                    description: Fournisseurs
+                    description: ''
                     favorite: true
                     member_list:
                       - org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
@@ -932,7 +932,7 @@ paths:
                           phone_number_list:
                             - phone_number_e164: '+14505550131'
                               description: Garage
-                    creation_timestamp_milli: 1793628900000
+                    creation_timestamp_milli: 0
                   - id: 9b4e1c7f-2d8a-4f5b-9c3e-6a1d8f4b2e95
                     auth_user_email: julie.gagnon@example.com
                     description: Famille
@@ -985,21 +985,15 @@ paths:
       summary: Get a contact view
       x-summary-fr: Lire une vue de contacts
       description: >
-        Get one of your views, each member with its details. You see, and may save, your personal
-        contacts and the members of every
+        Get one of your views, each member with its details. Your
+
+        favorite view, whose id is "favorite", is empty until you save members in it. You see, and
+        may save, your personal contacts and the members of every
 
         organization you are a member of (login:{org_id}:rw in your token);
 
         members of other organizations stay in the view, after the others.
-      x-description-fr: >
-        Lisez une de vos vues, chaque membre avec ses détails. Vous voyez, et pouvez enregistrer,
-        vos contacts personnels et les
-
-        membres de chaque organisation dont vous êtes membre (login:{org_id}:rw
-
-        dans votre jeton) ; les membres des autres organisations restent dans
-
-        la vue, après les autres.
+      x-description-fr: "Lisez une de vos vues, chaque membre avec ses détails. Votre vue\nfavorite, dont l'id est «\_favorite\_», est vide tant que vous n'y enregistrez pas de membres. Vous voyez, et pouvez enregistrer, vos contacts personnels et les\nmembres de chaque organisation dont vous êtes membre (login:{org_id}:rw\ndans votre jeton) ; les membres des autres organisations restent dans\nla vue, après les autres.\n"
       parameters:
         - $ref: '#/components/parameters/ViewID'
       responses:
@@ -1013,9 +1007,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContactView'
               example:
-                id: 2f6a9d3c-7e1b-4c8f-b5a2-8d3f6c9e1b70
+                id: favorite
                 auth_user_email: julie.gagnon@example.com
-                description: Fournisseurs
+                description: ''
                 favorite: true
                 member_list:
                   - org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
@@ -1061,7 +1055,7 @@ paths:
                       phone_number_list:
                         - phone_number_e164: '+14505550131'
                           description: Garage
-                creation_timestamp_milli: 1793628900000
+                creation_timestamp_milli: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1077,25 +1071,20 @@ paths:
         - ubikToken: []
       summary: Update a contact view
       x-summary-fr: Modifier une vue de contacts
-      description: |
+      description: >
         Change the fields named in update; the others stay as they are. A new
+
         member_list replaces the members you see; a member that no longer
-        exists is dropped. You see, and may save, your personal contacts and the members of every
+
+        exists is dropped. In your favorite view, whose id is
+
+        "favorite", only member_list can be changed. You see, and may save, your personal contacts
+        and the members of every
+
         organization you are a member of (login:{org_id}:rw in your token);
+
         members of other organizations stay in the view, after the others.
-      x-description-fr: >
-        Modifiez les champs nommés dans update ; les autres restent tels quels.
-
-        Une nouvelle member_list remplace les membres que vous voyez ; un
-
-        membre qui n'existe plus est retiré. Vous voyez, et pouvez enregistrer, vos contacts
-        personnels et les
-
-        membres de chaque organisation dont vous êtes membre (login:{org_id}:rw
-
-        dans votre jeton) ; les membres des autres organisations restent dans
-
-        la vue, après les autres.
+      x-description-fr: "Modifiez les champs nommés dans update ; les autres restent tels quels.\nUne nouvelle member_list remplace les membres que vous voyez ; un\nmembre qui n'existe plus est retiré. Dans votre vue favorite, dont\nl'id est «\_favorite\_», seule member_list peut être modifiée. Vous voyez, et pouvez enregistrer, vos contacts personnels et les\nmembres de chaque organisation dont vous êtes membre (login:{org_id}:rw\ndans votre jeton) ; les membres des autres organisations restent dans\nla vue, après les autres.\n"
       parameters:
         - $ref: '#/components/parameters/ViewID'
       requestBody:
@@ -1130,9 +1119,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContactView'
               example:
-                id: 2f6a9d3c-7e1b-4c8f-b5a2-8d3f6c9e1b70
+                id: favorite
                 auth_user_email: julie.gagnon@example.com
-                description: Fournisseurs
+                description: ''
                 favorite: true
                 member_list:
                   - org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
@@ -1167,14 +1156,17 @@ paths:
                       phone_number_list:
                         - phone_number_e164: '+14505550131'
                           description: Garage
-                creation_timestamp_milli: 1793628900000
+                creation_timestamp_milli: 0
         '400':
           description: >
             Request refused:
 
             - The body isn't JSON, or a field has the wrong type.
 
-            - description is empty, or longer than 320 characters.
+            - description is empty (on any view but the favorite one), or longer than 320
+            characters.
+
+            - favorite isn't the value the view has, or the favorite view gets a description.
 
             - member_list has more than 100 members (those of other organizations included), a
             member twice, an unknown resource_type, a PERSONAL_CONTACT with an org_id, or another
@@ -1186,7 +1178,7 @@ paths:
             your personal contacts.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- description est vide, ou a plus de 320 caractères.\n- member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.\n- Un membre est dans une organisation dont votre jeton n'est pas membre.\n- Un nouveau membre n'existe pas\_: un poste ou un contact de cette organisation, ou un de vos contacts personnels.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- description est vide (sauf pour la vue favorite), ou a plus de 320 caractères.\n- favorite n'est pas la valeur que la vue a déjà, ou la vue favorite reçoit une description.\n- member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.\n- Un membre est dans une organisation dont votre jeton n'est pas membre.\n- Un nouveau membre n'existe pas\_: un poste ou un contact de cette organisation, ou un de vos contacts personnels.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -1208,9 +1200,9 @@ paths:
       summary: Remove a contact view
       x-summary-fr: Supprimer une vue de contacts
       description: |
-        Remove one of your views.
-      x-description-fr: |
-        Supprimez une de vos vues.
+        Remove one of your views. Your favorite view, whose id is "favorite",
+        cannot be removed; to empty it, update it with an empty member_list.
+      x-description-fr: "Supprimez une de vos vues. Votre vue favorite, dont l'id est\n«\_favorite\_», ne peut pas être supprimée ; pour la vider, modifiez-la avec une member_list vide.\n"
       parameters:
         - $ref: '#/components/parameters/ViewID'
       responses:
@@ -1226,6 +1218,16 @@ paths:
                 nullable: true
                 maxProperties: 0
               example: null
+        '400':
+          description: |
+            Request refused: the view is your favorite view, which cannot be removed.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_: la vue est votre vue favorite, qui ne peut pas être supprimée.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: the view 'favorite' cannot be removed
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1243,11 +1245,12 @@ paths:
       summary: Add a contact view
       x-summary-fr: Ajouter une vue de contacts
       description: |
-        Add a view: an ordered list of extensions, organization contacts and
+        Add a view. Your favorite view is always there: you never add it,
+        you update it. A view is an ordered list of extensions, organization contacts and
         personal contacts. You see, and may save, your personal contacts and the members of every
         organization you are a member of (login:{org_id}:rw in your token);
         members of other organizations stay in the view, after the others.
-      x-description-fr: "Ajoutez une vue\_: une liste ordonnée de postes, de contacts de\nl'organisation et de contacts personnels. Vous voyez, et pouvez enregistrer, vos contacts personnels et les\nmembres de chaque organisation dont vous êtes membre (login:{org_id}:rw\ndans votre jeton) ; les membres des autres organisations restent dans\nla vue, après les autres.\n"
+      x-description-fr: "Ajoutez une vue. Votre vue favorite est toujours là\_: vous ne l'ajoutez\njamais, vous la modifiez. Une vue est une liste ordonnée de postes, de contacts de\nl'organisation et de contacts personnels. Vous voyez, et pouvez enregistrer, vos contacts personnels et les\nmembres de chaque organisation dont vous êtes membre (login:{org_id}:rw\ndans votre jeton) ; les membres des autres organisations restent dans\nla vue, après les autres.\n"
       requestBody:
         required: true
         description: The request, as JSON. A body sent with no Content-Type is read as JSON.
@@ -1310,6 +1313,8 @@ paths:
 
             - description is empty, or longer than 320 characters.
 
+            - favorite is true: you have one favorite view, always there.
+
             - member_list has more than 100 members (those of other organizations included), a
             member twice, an unknown resource_type, a PERSONAL_CONTACT with an org_id, or another
             member without one.
@@ -1320,7 +1325,7 @@ paths:
             your personal contacts.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- description est vide, ou a plus de 320 caractères.\n- member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.\n- Un membre est dans une organisation dont votre jeton n'est pas membre.\n- Un nouveau membre n'existe pas\_: un poste ou un contact de cette organisation, ou un de vos contacts personnels.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- description est vide, ou a plus de 320 caractères.\n- favorite vaut true\_: vous avez une seule vue favorite, toujours là.\n- member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.\n- Un membre est dans une organisation dont votre jeton n'est pas membre.\n- Un nouveau membre n'existe pas\_: un poste ou un contact de cette organisation, ou un de vos contacts personnels.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -1423,8 +1428,8 @@ components:
       name: view_id
       in: path
       required: true
-      description: The view's id.
-      x-description-fr: L'id de la vue.
+      description: The view's id; "favorite" for your favorite view.
+      x-description-fr: "L'id de la vue ; «\_favorite\_» pour votre vue favorite."
       schema:
         type: string
     OrgIDQuery:
@@ -2141,8 +2146,10 @@ components:
           x-description-fr: Le nom de la vue.
         favorite:
           type: boolean
-          description: true shows the view on top. Left out, false.
-          x-description-fr: true montre la vue en haut. Absent, false.
+          description: >-
+            Only false, or left out. You have one favorite view, always there, whose id is
+            "favorite".
+          x-description-fr: "Seulement false, ou absent. Vous avez une seule vue favorite, toujours là, dont l'id est «\_favorite\_»."
         member_list:
           $ref: '#/components/schemas/MemberList'
     MemberListValue:
@@ -2158,8 +2165,11 @@ components:
     ContactViewUpdate:
       type: object
       additionalProperties: false
-      description: The fields to change; a field left out stays as it is.
-      x-description-fr: Les champs à modifier ; un champ absent reste tel quel.
+      description: |
+        The fields to change; a field left out stays as it is. favorite never
+        changes: send the value the view has, or leave it out. The favorite
+        view's description stays empty.
+      x-description-fr: "Les champs à modifier ; un champ absent reste tel quel. favorite ne\nchange jamais\_: envoyez la valeur que la vue a déjà, ou laissez-le absent.\nLa description de la vue favorite reste vide.\n"
       properties:
         description:
           $ref: '#/components/schemas/StringValue'
@@ -2190,20 +2200,20 @@ components:
       properties:
         id:
           type: string
-          description: The view's id.
-          x-description-fr: L'id de la vue.
+          description: The view's id; "favorite" for your favorite view.
+          x-description-fr: "L'id de la vue ; «\_favorite\_» pour votre vue favorite."
         auth_user_email:
           type: string
           description: Your email, the view's owner.
           x-description-fr: Votre courriel, celui du propriétaire de la vue.
         description:
           type: string
-          description: The view's name.
-          x-description-fr: Le nom de la vue.
+          description: The view's name; empty for your favorite view, which your app names.
+          x-description-fr: Le nom de la vue ; vide pour votre vue favorite, que votre application nomme.
         favorite:
           type: boolean
-          description: true shows the view on top.
-          x-description-fr: true montre la vue en haut.
+          description: true for your favorite view only, whose id is "favorite".
+          x-description-fr: "true pour votre vue favorite seulement, dont l'id est «\_favorite\_»."
         member_list:
           type: array
           description: The members you see, in order, each with its details.
@@ -2213,8 +2223,8 @@ components:
         creation_timestamp_milli:
           type: integer
           format: int64
-          description: When the view was added, in Unix milliseconds.
-          x-description-fr: Quand la vue a été ajoutée, en millisecondes Unix.
+          description: When the view was added, in Unix milliseconds; 0 for your favorite view.
+          x-description-fr: Quand la vue a été ajoutée, en millisecondes Unix ; 0 pour votre vue favorite.
     ViewMember:
       type: object
       additionalProperties: false
@@ -2405,8 +2415,8 @@ components:
           x-description-fr: L'organisation du contact ; vide pour un contact personnel ou une vue.
         id:
           type: string
-          description: The id of what changed.
-          x-description-fr: L'id de ce qui a changé.
+          description: The id of what changed; "favorite" for your favorite view.
+          x-description-fr: "L'id de ce qui a changé ; «\_favorite\_» pour votre vue favorite."
       example:
         resource_type: CONTACT
         action: UPDATE

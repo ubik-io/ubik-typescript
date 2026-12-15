@@ -224,7 +224,7 @@ test("personal contacts: every route, no org_id anywhere, getAccessToken asked w
 });
 
 test("contact views: every route, no org_id anywhere, getAccessToken asked with no scope", async () => {
-  const view = { id: "v1", description: "Favorites", member_list: [] };
+  const view = { id: "v1", description: "Reception", member_list: [] };
   const { ubik, httpClient, authClient } = client(
     bare(200, { data: [view], total: 1 }),
     bare(201, view),
@@ -234,8 +234,8 @@ test("contact views: every route, no org_id anywhere, getAccessToken asked with 
   );
   const views = ubik.contactViews();
   const add = {
-    description: "Favorites",
-    favorite: true,
+    description: "Reception",
+    favorite: false,
     member_list: [
       { org_id: ORG, resource_type: "EXTENSION", resource_id: "e1" },
       { org_id: "", resource_type: "PERSONAL_CONTACT", resource_id: "p1" },
@@ -265,6 +265,32 @@ test("contact views: every route, no org_id anywhere, getAccessToken asked with 
     ],
   );
   assert.deepEqual(authClient.calls, [[], [], [], [], []]);
+});
+
+test('the favorite view: read and updated by its id, "favorite"', async () => {
+  // Protects: an app reaches the one favorite view with the routes of any
+  // other view, and gets its empty description and creation time 0 as sent.
+  const empty = {
+    id: "favorite",
+    auth_user_email: "julie@example.com",
+    description: "",
+    favorite: true,
+    member_list: [],
+    creation_timestamp_milli: 0,
+  };
+  const { ubik, httpClient } = client(bare(200, empty), bare(200, empty));
+  const update = {
+    member_list: { value: [{ org_id: ORG, resource_type: "EXTENSION", resource_id: "e1" }] },
+  };
+  assert.deepEqual(await ubik.contactViews().get("favorite"), empty);
+  await ubik.contactViews().update("favorite", update);
+  assert.deepEqual(
+    httpClient.requests.map((r) => [r.method, r.url, r.body === null ? null : bodyOf(r)]),
+    [
+      ["GET", "https://api.test/api/v1/contact/me/view/favorite", null],
+      ["PATCH", "https://api.test/api/v1/contact/me/view/favorite", { update }],
+    ],
+  );
 });
 
 test("a view's answer comes as is: only the members the token sees (its organizations, personal contacts), a member gone with extension and contact null", async () => {

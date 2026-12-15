@@ -32,6 +32,12 @@ import type {
  * contacts (CONTACT) and personal contacts (PERSONAL_CONTACT). Get it with
  * ubik.contactViews(). Follow them with ubik.personalContacts().subscribe().
  *
+ * You have one favorite view, whose id is "favorite". It is always there:
+ * get("favorite") and list() return it, empty until members are saved in it.
+ * Only its member_list changes, with update("favorite", ...). Its description
+ * is empty (your app names it) and its creation_timestamp_milli is 0. It can't
+ * be added, renamed or removed, and no other view can be a favorite.
+ *
  * They take the signed-in person's token, which UBIK's apps give through
  * their authClient, asked with no scope. Accepted: the token of a person
  * signed in to a UBIK app. For now, only UBIK's apps can get one; your apps
@@ -93,10 +99,11 @@ export class ContactViews {
   /**
    * Adds a contact view. Each member must exist, in an organization your
    * token is a member of (none for a PERSONAL_CONTACT): at most 100, each
-   * once.
+   * once. The favorite view is never added: it is always there, and favorite:
+   * true is refused.
    *
    * @returns the view, each member with its details
-   * @throws UBIKError 400 when a member is refused
+   * @throws UBIKError 400 when a member is refused, or favorite is true
    * @throws PermissionDeniedError when the token isn't a person's own
    */
   async add(request: AddContactViewRequest): Promise<ContactView> {
@@ -114,9 +121,11 @@ export class ContactViews {
    * your token can't see are kept, after them (not in member_list). A new
    * member must exist; a stored member sent again that no longer exists is
    * dropped. An update that changes nothing returns the view and sends no
-   * notice.
+   * notice. In your favorite view (id "favorite"), only member_list changes.
    *
    * @returns the view, as updated
+   * @throws UBIKError 400 when a member is refused, favorite isn't the value
+   * the view has, or the favorite view gets a description
    * @throws NotFoundError when it isn't one of yours
    * @throws PermissionDeniedError when the token isn't a person's own
    */
@@ -130,8 +139,10 @@ export class ContactViews {
   }
 
   /**
-   * Removes a contact view. It can't be undone.
+   * Removes a contact view. It can't be undone. Your favorite view can't be
+   * removed; to empty it, update it with an empty member_list.
    *
+   * @throws UBIKError 400 when it is your favorite view
    * @throws NotFoundError when it isn't one of yours
    * @throws PermissionDeniedError when the token isn't a person's own
    */
