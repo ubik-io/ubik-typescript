@@ -25,7 +25,6 @@ this library sends, and every webhook it reads, against them.
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
 
-
 `files.yaml` and `audio-files.yaml` are to replace with the site build: the developer site doesn't
 publish them yet. They were made with the site's own `publicSubset` (its `openapi.ts`, branch
 `storage-reference`), publishing every `/api/` route and hiding nothing, from the services' files on

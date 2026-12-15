@@ -88,6 +88,10 @@ and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK support to
 | `FileStatusError`       | `audio().upload()`: the file or its conversion failed; `status` names it   |
 | `UBIKError`             | Any other status                                                           |
 
+A `FileStatusError`'s `statusCode` is the HTTP status that gave its `status`: 101 when a websocket
+message did, 200 when the file's read did, 410 or 500 when the conversion's route refused to be
+followed. It is never 0, which only a `ConnectionError` has.
+
 Getting the access token can fail before the call is sent:
 
 - With `credentials`, a failure at the token endpoint is a `UBIKError` with that request's status
@@ -382,7 +386,16 @@ for await (const update of updates) {
 }
 
 const converted = await ubik.audio().add({ file_id: file.id }); // converted.id: the audio_file_id
-const steps = await ubik.audio().subscribe(converted.id); // DONE or a failure ends the conversion
+if (converted.status !== "DONE") {
+  // A conversion already DONE refuses to be followed: a UBIKError with statusCode 410.
+  const steps = await ubik.audio().subscribe(converted.id);
+  const converting = ["NEW", "DOWNLOADING_ORIGINAL", "CONVERTING_AUDIO", "UPLOADING_CONVERTED"];
+  for await (const step of steps) {
+    if (!converting.includes(step.status)) {
+      break; // DONE, or a failure; leaving the loop closes the websocket
+    }
+  }
+}
 
 const { download_url } = await files.get(file.id); // valid 5 minutes, once the file is DONE
 for await (const each of files.list()) {
