@@ -217,7 +217,7 @@ class ReconnectingSubscription<T> {
           ? `, ${this.#timeouts} of them timed out after ${reconnectSettings.openingTimeoutMs} ms,`
           : "";
       throw new ConnectionError(
-        `The websocket ${this.#route.path} was never accepted: ${attempts} openings failed${timedOut} while the route answered a plain GET as one it would open`,
+        `The websocket ${this.#route.path} was never accepted: ${attempts} openings failed${timedOut} while the route answered a plain GET as one it would open (400 Bad Request)`,
         "",
       );
     } catch (error) {
