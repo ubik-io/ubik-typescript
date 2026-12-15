@@ -45,7 +45,8 @@ export function personalScopes(): string[] {
  * belong to. Get it with ubik.personalContacts().
  *
  * They take the signed-in person's token, which UBIK's apps give through
- * their authClient, asked with no scope. Accepted: the token of a person
+ * their authClient, asked with no scope (the contact views need more: see
+ * AuthClient.getAccessToken). Accepted: the token of a person
  * signed in to a UBIK app. For now, only UBIK's apps can get one; your apps
  * will be able to soon. Refused (PermissionDeniedError, 403): an API key or a
  * client, which belongs to the organization, not to a person; an agent

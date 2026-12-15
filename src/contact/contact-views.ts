@@ -42,9 +42,9 @@ import type {
  * You see, and may save, your personal contacts and the members of every
  * organization your token is a member of (login:{org_id}:rw). So the
  * authClient adds login:{org_id}:rw for each organization the app shows, and
- * no other: without it, that organization's members aren't shown; with one
- * the app doesn't show, saving member_list removes that organization's
- * members. Members of organizations your token can't see are kept in the
+ * no other: without it, that organization's members aren't shown, and
+ * saving member_list removes the members you see and don't send back.
+ * Members of organizations your token can't see are kept in the
  * view, after the ones you see, and count toward its 100 members, but are
  * not in member_list. A member that no longer exists has extension and
  * contact both null, and leaves the view soon.

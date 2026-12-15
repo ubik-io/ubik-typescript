@@ -674,14 +674,15 @@ How UBIK's apps give the token:
 
 ```ts
 // These routes ask for no scope (scopes is []). A view shows the members of the organizations the
-// token names with login:{org_id}:rw: add the one your app shows, and no other. Saving a view's
-// member_list removes the members you see and don't send back.
-const withLogin = (scopes) => [...new Set([...scopes, "login:your-org-id:rw"])];
+// token names with login:{org_id}:rw: add it for each organization your app shows, and no other.
+// Saving a view's member_list removes the members you see and don't send back.
+const withLogin = (scopes: string[]) => [...new Set([...scopes, "login:your-org-id:rw"])];
 
 const ubik = new UBIK({
   orgId: "your-org-id",
   authClient: {
-    // No network: reject with a ConnectionError, so subscriptions keep trying to reconnect.
+    // signedInSession is your app's own. With no network, it rejects with
+    // new ConnectionError(message, ""), so an open subscription keeps trying to reconnect.
     getAccessToken: async (scopes) => signedInSession.accessToken(withLogin(scopes)),
     invalidate: (scopes) => signedInSession.forget(withLogin(scopes)), // optional: after a 401
   },

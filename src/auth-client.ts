@@ -31,8 +31,11 @@ export interface AuthClient {
    * don't send back.
    *
    * When no answer comes from your token endpoint (the network is down),
-   * reject with a ConnectionError: a subscription then keeps trying to
-   * reconnect. With any other error it stops, and onError gets it.
+   * reject with new ConnectionError(message, ""): an open subscription then
+   * keeps trying to reconnect, and a first opening is tried 3 times before
+   * subscribe() rejects with it. A UBIKError with status 429 or 5xx is
+   * retried the same way. Any other error ends it: subscribe() rejects, or
+   * onError gets it once open.
    */
   getAccessToken(scopes: string[]): Promise<string>;
   /**
