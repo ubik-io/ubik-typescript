@@ -673,13 +673,17 @@ and [List your contact views](https://ubik.io/en/developers/reference/list-conta
 How UBIK's apps give the token:
 
 ```ts
+// These routes ask for no scope (scopes is []). A view shows the members of the organizations the
+// token names with login:{org_id}:rw: add the one your app shows, and no other. Saving a view's
+// member_list removes the members you see and don't send back.
+const withLogin = (scopes) => [...new Set([...scopes, "login:your-org-id:rw"])];
+
 const ubik = new UBIK({
   orgId: "your-org-id",
   authClient: {
-    // These routes ask for no scope (scopes is []): a UBIK app returns its signed-in person's full
-    // token, never one narrowed to the scopes asked.
-    getAccessToken: async () => signedInSession.accessToken(),
-    invalidate: () => signedInSession.refresh(), // optional: after a 401
+    // No network: reject with a ConnectionError, so subscriptions keep trying to reconnect.
+    getAccessToken: async (scopes) => signedInSession.accessToken(withLogin(scopes)),
+    invalidate: (scopes) => signedInSession.forget(withLogin(scopes)), // optional: after a 401
   },
 });
 

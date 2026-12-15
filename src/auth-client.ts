@@ -25,9 +25,14 @@ export interface AuthClient {
    * id for every call this library makes, e.g. "cdr:<org_id>:r". An empty
    * list (ubik.personalContacts(), ubik.contactViews()) asks for the token of
    * a person signed in to a UBIK app: those routes refuse an API key's or a
-   * client's. For them, return the person's full token, never one narrowed
-   * to the scopes asked: a view shows the members of the organizations its
-   * login:{org_id}:rw scopes name.
+   * client's. For them, add login:{org_id}:rw for each organization your app
+   * shows, and no other: a view shows the members of the organizations the
+   * token names this way, and saving its member_list removes the ones you
+   * don't send back.
+   *
+   * When no answer comes from your token endpoint (the network is down),
+   * reject with a ConnectionError: a subscription then keeps trying to
+   * reconnect. With any other error it stops, and onError gets it.
    */
   getAccessToken(scopes: string[]): Promise<string>;
   /**

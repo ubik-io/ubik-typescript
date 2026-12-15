@@ -190,7 +190,8 @@ test("the delay starts over once a socket stayed up healthyAfterMs; a socket dro
   reconnectWith(t, {
     initialDelayMs: 1_000,
     maxDelayMs: 60_000,
-    healthyAfterMs: 20,
+    // Long enough that a busy machine still sees the second socket's close first.
+    healthyAfterMs: 1_000,
     random: () => 0.5,
     now: () => 0,
     pause: async (ms) => {
@@ -201,7 +202,7 @@ test("the delay starts over once a socket stayed up healthyAfterMs; a socket dro
     script: (socket, n) => {
       // The first socket outlives healthyAfterMs, the second drops at once.
       if (n === 0) {
-        setTimeout(() => socket.close(), 200);
+        setTimeout(() => socket.close(), 1_500);
       } else if (n === 1) {
         socket.close();
       }
@@ -213,7 +214,7 @@ test("the delay starts over once a socket stayed up healthyAfterMs; a socket dro
     onUpdate() {},
     onReconnect: () => reconnects++,
   });
-  await until(() => reconnects === 2);
+  await until(() => reconnects === 2, 10_000);
   subscription.close();
   // The first opening; after the healthy socket: none (reset); after the quick drop: 1 s.
   assert.deepEqual(delays, [0, 0, 1_000]);
