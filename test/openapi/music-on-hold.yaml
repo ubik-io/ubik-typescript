@@ -1,0 +1,1185 @@
+openapi: 3.0.3
+info:
+  title: UBIK API music on hold
+  x-title-fr: Musique en attente de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/moh/class/search:
+    get:
+      operationId: SearchMoh
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Search music on hold
+      x-summary-fr: Chercher des musiques en attente
+      description: |
+        Search your organization's music on hold by text, as typed in a search
+        box. You get the first 100 matches and how many match in all. To page
+        through every music on hold, use List music on hold. A change appears in
+        the search shortly after.
+      x-description-fr: |
+        Cherchez les musiques en attente de votre organisation par du texte, comme
+        dans une boîte de recherche. Vous recevez les 100 premiers résultats et le
+        nombre total de résultats. Pour parcourir toutes les musiques en attente
+        page par page, utilisez Lister les musiques en attente. Un changement
+        apparaît dans la recherche peu après.
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+        - name: q
+          in: query
+          required: true
+          description: The text to search for. Spaces at both ends and control characters are ignored.
+          x-description-fr: >-
+            Le texte à chercher. Les espaces aux deux bouts et les caractères de contrôle sont
+            ignorés.
+          example: Hold
+          schema:
+            type: string
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The first 100 matching music on hold, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les 100 premières musiques en attente correspondantes, et le nombre\ntotal de résultats.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMohResponse'
+              example:
+                data:
+                  - id: 8d3f6b2a-5c1e-4f7a-9b8d-2e6c4a1f9d35
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    description: Hold music
+                    audio_file_list:
+                      - audio_file:
+                          file_type: CUSTOM
+                          id: 4b7e2d9c-1a6f-4c3e-8d5b-9f2a7c1e6b48
+                          filename: Hold music.wav
+                        order: 1
+                    creation_timestamp_milli: 1790806460000
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - q is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- q est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:r).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:r).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Your access_token does not give you access to this resource
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/moh/class/list:
+    post:
+      operationId: ListMoh
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List music on hold
+      x-summary-fr: Lister les musiques en attente
+      description: |
+        List your organization's music on hold, one page at a time, filtered and
+        sorted as you ask. The default one, with the id default, is listed too.
+      x-description-fr: |
+        Listez les musiques en attente de votre organisation, une page à la fois,
+        filtrées et triées comme vous le demandez. Celle par défaut, dont l'id est
+        default, est listée aussi.
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListMohRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list:
+                    - field_name: description
+                      operator: '='
+                      values:
+                        - Hold music
+                sort:
+                  field_name: description
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of music on hold, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de musiques en attente, et le nombre total de musiques en\nattente correspondantes.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMohResponse'
+              example:
+                data:
+                  - id: 8d3f6b2a-5c1e-4f7a-9b8d-2e6c4a1f9d35
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    description: Hold music
+                    audio_file_list:
+                      - audio_file:
+                          file_type: CUSTOM
+                          id: 4b7e2d9c-1a6f-4c3e-8d5b-9f2a7c1e6b48
+                          filename: Hold music.wav
+                        order: 1
+                    creation_timestamp_milli: 1790806460000
+                total: 1
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - A filter uses an operator that isn't allowed.
+
+            - A filter has no values.
+
+            - A filter on creation_timestamp_milli has a value that isn't a whole number (whatever
+            the operator).
+
+            - page is less than 1 (list_query or limit left out).
+
+            - nb_per_page isn't between 1 and 100.
+
+            - A filter or the sort uses a field that isn't allowed.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- Un filtre utilise un opérateur non permis.\n- Un filtre n'a aucune valeur.\n- Un filtre sur creation_timestamp_milli a une valeur qui n'est pas un nombre entier (quel que soit l'opérateur).\n- page est inférieur à 1 (list_query ou limit absent).\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/moh/class/{moh_id}:
+    get:
+      operationId: GetMoh
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a music on hold
+      x-summary-fr: Lire une musique en attente
+      description: |
+        Read one music on hold: its description and its audio files, in the order
+        they play. Your organization's default music on hold has the id default.
+      x-description-fr: "Lisez une musique en attente\_: sa description et ses fichiers audio, dans\nl'ordre où ils jouent. La musique en attente par défaut de votre\norganisation a l'id default.\n"
+      parameters:
+        - $ref: '#/components/parameters/MohID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The music on hold.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La musique en attente.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMohResponse'
+              example:
+                id: 8d3f6b2a-5c1e-4f7a-9b8d-2e6c4a1f9d35
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                description: Hold music
+                audio_file_list:
+                  - audio_file:
+                      file_type: CUSTOM
+                      id: 4b7e2d9c-1a6f-4c3e-8d5b-9f2a7c1e6b48
+                      filename: Hold music.wav
+                    order: 1
+                creation_timestamp_milli: 1790806460000
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    patch:
+      operationId: UpdateMoh
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - moh:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - moh:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Music on hold: Read / Write'
+          fr: "Musique en attente\_: Lecture / écriture"
+      summary: Update a music on hold
+      x-summary-fr: Modifier une musique en attente
+      description: |
+        Change a music on hold's description, its audio files, or both. Send only
+        the parts to change: a part left out or null stays as it is.
+        audio_file_list replaces the whole list: send every file to keep, not only
+        the new ones. An empty list takes them all out. The audio files themselves
+        are not removed. The default one, default, can't be renamed; its audio
+        files can change.
+
+        To give a music on hold you just added its files, send them here. A file
+        is either one of yours (CUSTOM: convert it first with Convert an audio
+        file, and wait until its conversion is DONE) or one from List the system
+        music (SYSTEM). The example does it for the one added in Add a music on
+        hold's example.
+      x-description-fr: "Changez la description d'une musique en attente, ses fichiers audio, ou\nles deux. Envoyez seulement les parties à changer\_: une partie absente ou\nnull reste telle quelle. audio_file_list remplace toute la liste\_: envoyez\nchaque fichier à garder, pas seulement les nouveaux. Une liste vide les\nretire tous. Les fichiers audio eux-mêmes ne sont pas supprimés.\nCelle par défaut, default, ne peut pas être renommée ; ses fichiers audio\npeuvent changer.\n\nPour donner ses fichiers à une musique en attente que vous venez\nd'ajouter, envoyez-les ici. Un fichier est soit l'un des vôtres (CUSTOM\_:\nconvertissez-le d'abord avec Convertir un fichier audio, et attendez que\nsa conversion soit terminée, DONE), soit une musique du système,\ndonnée par Lister les musiques du système (SYSTEM). L'exemple le fait pour\ncelle qui est ajoutée dans l'exemple d'Ajouter une musique en attente.\n"
+      parameters:
+        - $ref: '#/components/parameters/MohID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMohRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              update:
+                audio_file_list:
+                  value:
+                    - audio_file:
+                        file_type: CUSTOM
+                        id: 2c7f4a9e-6b1d-4e8c-a3f5-7d9b2e1c4a68
+                      order: 1
+                    - audio_file:
+                        file_type: SYSTEM
+                        id: JAZZ
+                      order: 2
+      responses:
+        '200':
+          description: |
+            The music on hold, as changed.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La musique en attente, telle que modifiée.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMohResponse'
+              example:
+                id: c2a8e5f1-7b3d-4e9c-9a6f-4d1b8e2c7f93
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                description: Support line
+                audio_file_list:
+                  - audio_file:
+                      file_type: CUSTOM
+                      id: 2c7f4a9e-6b1d-4e8c-a3f5-7d9b2e1c4a68
+                      filename: Support line music.wav
+                    order: 1
+                  - audio_file:
+                      file_type: SYSTEM
+                      id: JAZZ
+                      filename: JAZZ
+                    order: 2
+                creation_timestamp_milli: 1793629800000
+        '400':
+          description: >
+            Request refused, nothing changed:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - description is sent empty.
+
+            - description changes the one of the default music on hold, default.
+
+            - audio_file_list has more than 16 files.
+
+            - The orders aren't 1, 2, 3... with no gap and no repeat.
+
+            - The same file is in the list twice.
+
+            - A file_type isn't CUSTOM or SYSTEM.
+
+            - A CUSTOM file isn't a converted audio file of your organization, its conversion isn't
+            DONE, or it was removed since.
+
+            - A SYSTEM file's id isn't one of the system music's.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- description change celle de la musique en attente par défaut, default.\n- audio_file_list a plus de 16 fichiers.\n- Les ordres ne sont pas 1, 2, 3... sans trou ni répétition.\n- Le même fichier est deux fois dans la liste.\n- Un file_type n'est pas CUSTOM ou SYSTEM.\n- Un fichier CUSTOM n'est pas un fichier audio converti de votre organisation, sa conversion n'est pas terminée (DONE), ou il a été supprimé depuis.\n- L'id d'un fichier SYSTEM n'est pas celui d'une musique du système.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write music on hold (moh:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_member:
+                  value: Your access_token does not give you access to this org
+                cannot_write_music_on_hold:
+                  value: Your access_token does not give you access to write music on hold
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: RemoveMoh
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - moh:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - moh:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Music on hold: Read / Write'
+          fr: "Musique en attente\_: Lecture / écriture"
+      summary: Remove a music on hold
+      x-summary-fr: Supprimer une musique en attente
+      description: |
+        Remove a music on hold. It can't be undone. The phones that use it switch
+        to your organization's default music on hold shortly after. That default
+        one has no audio file until you give it some. The default one, default,
+        can't be removed. The removed one's audio files are kept.
+      x-description-fr: |
+        Supprimez une musique en attente. C'est irréversible. Les téléphones qui
+        l'utilisent passent peu après à la musique en attente par défaut de votre
+        organisation. Cette musique par défaut n'a aucun fichier audio tant que
+        vous ne lui en donnez pas. Celle par défaut, default, ne peut pas être
+        supprimée. Les fichiers audio de la musique en attente supprimée sont
+        conservés.
+      parameters:
+        - $ref: '#/components/parameters/MohID'
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Removed.
+            Body: the JSON null, sent with the header Content-Type: text/plain.
+          x-description-fr: "Supprimée.\nCorps\_: la valeur JSON null, envoyée avec l'en-tête Content-Type: text/plain.\n"
+          content:
+            application/json:
+              schema:
+                nullable: true
+                enum:
+                  - null
+              example: null
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - It is the default music on hold.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- C'est la musique en attente par défaut.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write music on hold (moh:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_member:
+                  value: Your access_token does not give you access to this org
+                cannot_write_music_on_hold:
+                  value: Your access_token does not give you access to write music on hold
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/moh/class:
+    post:
+      operationId: AddMoh
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+            - moh:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - moh:{org_id}:rw
+      x-api-key-rights:
+        - en: 'Music on hold: Read / Write'
+          fr: "Musique en attente\_: Lecture / écriture"
+      summary: Add a music on hold
+      x-summary-fr: Ajouter une musique en attente
+      description: |
+        Add a music on hold to your organization. It takes two calls: this one
+        creates it with no audio file, then Update a music on hold, with the id
+        of this answer, sets its files.
+      x-description-fr: "Ajoutez une musique en attente à votre organisation. Il faut deux appels\_:\ncelui-ci la crée sans fichier audio, puis Modifier une musique en attente,\navec l'id de cette réponse, lui donne ses fichiers.\n"
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMohRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              description: Support line
+      responses:
+        '201':
+          description: |
+            The music on hold, as added: no audio file yet.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La musique en attente, telle qu'ajoutée\_: encore aucun fichier audio.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMohResponse'
+              example:
+                id: c2a8e5f1-7b3d-4e9c-9a6f-4d1b8e2c7f93
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                description: Support line
+                audio_file_list: []
+                creation_timestamp_milli: 1793629800000
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - description is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Refused:
+            - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+            - The token can't write music on hold (moh:{org_id}:rw).
+            Body: plain text.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw).\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_member:
+                  value: Your access_token does not give you access to this org
+                cannot_write_music_on_hold:
+                  value: Your access_token does not give you access to write music on hold
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/moh/system-audio:
+    get:
+      operationId: ListSystemAudio
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List the system music
+      x-summary-fr: Lister les musiques du système
+      description: |
+        List the music UBIK provides, ready to use in any music on hold: send its
+        id with the file_type SYSTEM in Update a music on hold. It is the same for
+        every organization.
+      x-description-fr: "Listez les musiques qu'UBIK fournit, prêtes à être utilisées dans toute\nmusique en attente\_: envoyez leur id avec le file_type SYSTEM dans Modifier une\nmusique en attente. Elles sont les mêmes pour toutes les organisations.\n"
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            Every system music file. The answer is the list itself, with no data or total.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Toutes les musiques du système. La réponse est la liste elle-même, sans\ndata ni total.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SystemAudioFile'
+              example:
+                - id: CLASSICAL
+                  url: /api/v1/moh/system-audio/CLASSICAL
+                - id: COUNTRY
+                  url: /api/v1/moh/system-audio/COUNTRY
+                - id: JAZZ
+                  url: /api/v1/moh/system-audio/JAZZ
+                - id: ENERGETIC
+                  url: /api/v1/moh/system-audio/ENERGETIC
+                - id: PIANO
+                  url: /api/v1/moh/system-audio/PIANO
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            Body: plain text.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field org_id is mandatory
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/moh/system-audio/{file_id}:
+    get:
+      operationId: DownloadSystemAudio
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Download a system music file
+      x-summary-fr: Télécharger une musique du système
+      description: |
+        Download one system music file, to listen to it. The answer is the WAV
+        file itself, 9 to 22 MB.
+      x-description-fr: |
+        Téléchargez une musique du système, pour l'écouter. La réponse est le
+        fichier WAV lui-même, de 9 à 22 Mo.
+      parameters:
+        - name: file_id
+          in: path
+          required: true
+          description: The system music file's id, from List the system music.
+          x-description-fr: L'id de la musique du système, donné par Lister les musiques du système.
+          example: JAZZ
+          schema:
+            type: string
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The file, as an attachment.
+            Body: the WAV file, sent with the header Content-Type: audio/wav.
+          x-description-fr: "Le fichier, en pièce jointe.\nCorps\_: le fichier WAV, envoyé avec l'en-tête Content-Type: audio/wav.\n"
+          headers:
+            Content-Disposition:
+              description: The file is an attachment, named by its id alone, with no extension.
+              x-description-fr: Le fichier est une pièce jointe, nommée par son id seul, sans extension.
+              required: true
+              schema:
+                type: string
+            Content-Length:
+              description: The file's size in bytes.
+              x-description-fr: La taille du fichier en octets.
+              required: true
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            Body: plain text.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field org_id is mandatory
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '404':
+          description: |
+            Not found:
+            - file_id isn't the id of a system music file.
+            Body: empty.
+          x-description-fr: "Introuvable\_:\n- file_id n'est pas l'id d'une musique du système.\nCorps\_: vide.\n"
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:r: Member of the organization, read only. Never an API key.
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            moh:{org_id}:rw: >-
+              Write the organization's music on hold. An API key has it with the Music on hold
+              right.
+          x-scopes-fr:
+            login:{org_id}:r: Membre de l'organisation, en lecture seule. Jamais une clé d'API.
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            moh:{org_id}:rw: >-
+              Écrire la musique en attente de l'organisation. Une clé d'API l'a avec le droit
+              Musique en attente.
+  parameters:
+    MohID:
+      name: moh_id
+      in: path
+      required: true
+      description: The music on hold's id, or default for your organization's default one.
+      x-description-fr: L'id de la musique en attente, ou default pour celle par défaut de votre organisation.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+    FlattenResponse:
+      name: X-Flatten-Response
+      in: header
+      required: false
+      description: |
+        true: the answer names your audio files (CUSTOM) by their id only,
+        with an empty filename, without looking them up (faster). Any other
+        value, or absent: their names are looked up.
+      x-description-fr: "true\_: la réponse nomme vos fichiers audio (CUSTOM) par leur id\nseulement, avec un filename vide, sans les chercher (plus rapide). Toute\nautre valeur, ou absent\_: leurs noms sont cherchés.\n"
+      schema:
+        type: string
+  responses:
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this org
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+    NotFound:
+      description: |
+        Not found:
+        - The music on hold doesn't exist in this organization.
+        Body: plain text.
+      x-description-fr: "Introuvable\_:\n- La musique en attente n'existe pas dans cette organisation.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Moh does not exist
+  schemas:
+    ListMohRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/ListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    ListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/Filter'
+          description: The filters. Left out, every music on hold.
+          x-description-fr: Les filtres. Absents, toutes les musiques en attente.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/Sort'
+          description: The order. Left out, by description, descending.
+          x-description-fr: L'ordre. Absent, par description, en ordre décroissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          description: The page.
+          x-description-fr: La page.
+    Filter:
+      type: object
+      additionalProperties: false
+      description: The filters. Without any, every music on hold.
+      x-description-fr: Les filtres. Sans filtre, toutes les musiques en attente.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: All must match; the values of one operation are alternatives, whatever its operator.
+          x-description-fr: >-
+            Toutes doivent correspondre ; les valeurs d'une même opération sont des choix, quel que
+            soit son opérateur.
+          items:
+            $ref: '#/components/schemas/Operation'
+    Operation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. Its values are alternatives: a row matches when one of
+        them matches, whatever the operator (so != with two values matches
+        every row). It needs at least one value, and the values of
+        creation_timestamp_milli must be whole numbers, whatever the operator.
+      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: une ligne correspond quand\nl'une d'elles correspond, quel que soit l'opérateur (donc != avec deux\nvaleurs correspond à toutes les lignes). Il faut au moins une valeur,\net les valeurs de creation_timestamp_milli doivent être des nombres\nentiers, quel que soit l'opérateur.\n"
+      properties:
+        field_name:
+          type: string
+          enum:
+            - id
+            - description
+            - creation_timestamp_milli
+          description: The field compared.
+          x-description-fr: Le champ comparé.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          minItems: 1
+          description: The values, as strings.
+          x-description-fr: Les valeurs, en chaînes.
+          items:
+            type: string
+    Sort:
+      type: object
+      additionalProperties: false
+      description: The order.
+      x-description-fr: L'ordre.
+      properties:
+        field_name:
+          type: string
+          description: The field to sort by. Empty sorts by description.
+          x-description-fr: Le champ de tri. Vide trie par description.
+          enum:
+            - ''
+            - id
+            - description
+            - creation_timestamp_milli
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false (or left out) sorts descending.
+          x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+    Limit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Music on hold per page.
+          x-description-fr: Musiques en attente par page.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.
+    ListMohResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The music on hold of this page.
+          x-description-fr: Les musiques en attente de cette page.
+          items:
+            $ref: '#/components/schemas/GetMohResponse'
+        total:
+          type: integer
+          minimum: 0
+          description: How many music on hold match, all pages together.
+          x-description-fr: Le nombre de musiques en attente correspondantes, toutes pages confondues.
+    AddMohRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - description
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: string
+          minLength: 1
+          description: >-
+            The music on hold's description, shown as its name. Spaces at both ends and control
+            characters are removed.
+          x-description-fr: >-
+            La description de la musique en attente, affichée comme son nom. Les espaces aux deux
+            bouts et les caractères de contrôle sont retirés.
+    UpdateMohRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+      properties:
+        id:
+          type: string
+          description: Ignored; the music on hold is the one of the path.
+          x-description-fr: Ignoré ; la musique en attente est celle du chemin.
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        update:
+          allOf:
+            - $ref: '#/components/schemas/DescriptorUpdate'
+          nullable: true
+          description: The parts to change. Absent or null changes nothing.
+          x-description-fr: Les parties à changer. Absent ou null ne change rien.
+    DescriptorUpdate:
+      type: object
+      additionalProperties: false
+      description: The parts to change. Each part left out or null stays as it is.
+      x-description-fr: Les parties à changer. Chaque partie absente ou null reste telle quelle.
+      properties:
+        description:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: The new description, not empty. Spaces at both ends and control characters are removed.
+          x-description-fr: >-
+            La nouvelle description, non vide. Les espaces aux deux bouts et les caractères de
+            contrôle sont retirés.
+          properties:
+            value:
+              type: string
+              minLength: 1
+              description: The new description, not empty.
+              x-description-fr: La nouvelle description, non vide.
+        audio_file_list:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: >-
+            The new audio files. They replace the whole list. Always send value: without it, every
+            file is taken out.
+          x-description-fr: "Les nouveaux fichiers audio. Ils remplacent toute la liste. Envoyez toujours value\_: sans lui, tous les fichiers sont retirés."
+          properties:
+            value:
+              type: array
+              maxItems: 16
+              description: Every audio file to play, at most 16, each once. Empty, none.
+              x-description-fr: Chaque fichier audio à jouer, 16 au plus, chacun une fois. Vide, aucun.
+              items:
+                $ref: '#/components/schemas/OrderedFileUpdate'
+    OrderedFileUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - audio_file
+        - order
+      description: An audio file and its place in the list.
+      x-description-fr: Un fichier audio et sa place dans la liste.
+      properties:
+        audio_file:
+          allOf:
+            - $ref: '#/components/schemas/AudioFileUpdate'
+          description: The audio file.
+          x-description-fr: Le fichier audio.
+        order:
+          type: integer
+          minimum: 1
+          description: >-
+            Its place, 1 for the first. The orders of the list are 1, 2, 3... with no gap and no
+            repeat; the files can be sent in any order.
+          x-description-fr: >-
+            Sa place, 1 pour le premier. Les ordres de la liste sont 1, 2, 3... sans trou ni
+            répétition ; les fichiers peuvent être envoyés dans n'importe quel ordre.
+    AudioFileUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - file_type
+        - id
+      description: An audio file, yours or a system one.
+      x-description-fr: Un fichier audio, l'un des vôtres ou une musique du système.
+      properties:
+        file_type:
+          type: string
+          enum:
+            - CUSTOM
+            - SYSTEM
+          description: CUSTOM, an audio file of your organization; SYSTEM, a system music file.
+          x-description-fr: CUSTOM, un fichier audio de votre organisation ; SYSTEM, une musique du système.
+        id:
+          type: string
+          minLength: 1
+          description: >-
+            CUSTOM: the id of a converted audio file of your organization, its conversion DONE.
+            SYSTEM: CLASSICAL, COUNTRY, JAZZ, ENERGETIC or PIANO.
+          x-description-fr: "CUSTOM\_: l'id d'un fichier audio converti de votre organisation, sa conversion terminée (DONE). SYSTEM\_: CLASSICAL, COUNTRY, JAZZ, ENERGETIC ou PIANO."
+    GetMohResponse:
+      type: object
+      additionalProperties: false
+      description: A music on hold.
+      x-description-fr: Une musique en attente.
+      required:
+        - id
+        - org_id
+        - description
+        - audio_file_list
+        - creation_timestamp_milli
+      properties:
+        id:
+          type: string
+          description: The music on hold's id; default for your organization's default one.
+          x-description-fr: L'id de la musique en attente ; default pour celle par défaut de votre organisation.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        description:
+          type: string
+          description: The music on hold's description, shown as its name.
+          x-description-fr: La description de la musique en attente, affichée comme son nom.
+        audio_file_list:
+          type: array
+          maxItems: 16
+          description: >-
+            Its audio files, in the order they play. Empty when it has none. A file of yours removed
+            since is still listed: take it out with Update a music on hold, which refuses a list
+            that holds it.
+          x-description-fr: "Ses fichiers audio, dans l'ordre où ils jouent. Vide quand elle n'en a aucun. Un de vos fichiers supprimé depuis est encore listé\_: retirez-le avec Modifier une musique en attente, qui refuse une liste qui le contient."
+          items:
+            $ref: '#/components/schemas/OrderedFile'
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the music on hold was added, in Unix milliseconds.
+          x-description-fr: Quand la musique en attente a été ajoutée, en millisecondes Unix.
+    OrderedFile:
+      type: object
+      additionalProperties: false
+      required:
+        - audio_file
+        - order
+      description: An audio file and its place in the list.
+      x-description-fr: Un fichier audio et sa place dans la liste.
+      properties:
+        audio_file:
+          allOf:
+            - $ref: '#/components/schemas/AudioFile'
+          description: The audio file.
+          x-description-fr: Le fichier audio.
+        order:
+          type: integer
+          minimum: 1
+          description: Its place, 1 for the first.
+          x-description-fr: Sa place, 1 pour le premier.
+    AudioFile:
+      type: object
+      additionalProperties: false
+      required:
+        - file_type
+        - id
+        - filename
+      description: An audio file, yours or a system one.
+      x-description-fr: Un fichier audio, l'un des vôtres ou une musique du système.
+      properties:
+        file_type:
+          type: string
+          enum:
+            - CUSTOM
+            - SYSTEM
+          description: CUSTOM, an audio file of your organization; SYSTEM, a system music file.
+          x-description-fr: CUSTOM, un fichier audio de votre organisation ; SYSTEM, une musique du système.
+        id:
+          type: string
+          minLength: 1
+          description: The file's id.
+          x-description-fr: L'id du fichier.
+        filename:
+          type: string
+          description: >-
+            The file's name. For a SYSTEM file, its id; for a CUSTOM one, empty when
+            X-Flatten-Response is true.
+          x-description-fr: >-
+            Le nom du fichier. Pour un fichier SYSTEM, son id ; pour un fichier CUSTOM, vide quand
+            X-Flatten-Response est true.
+    SystemAudioFile:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - url
+      description: A system music file.
+      x-description-fr: Une musique du système.
+      properties:
+        id:
+          type: string
+          enum:
+            - CLASSICAL
+            - COUNTRY
+            - JAZZ
+            - ENERGETIC
+            - PIANO
+          description: The system music file's id.
+          x-description-fr: L'id de la musique du système.
+        url:
+          type: string
+          description: >-
+            The path of Download a system music file for this one; add your org_id to it
+            (?org_id=...).
+          x-description-fr: >-
+            Le chemin de Télécharger une musique du système pour celle-ci ; ajoutez-y votre org_id
+            (?org_id=...).

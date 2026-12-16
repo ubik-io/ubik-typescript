@@ -17,6 +17,7 @@ this library sends, and every webhook it reads, against them.
 | extensions.yaml            | UBIK API extensions            | <https://ubik.io/developers/openapi/extensions.yaml>            |
 | fax.yaml                   | UBIK API Fax                   | <https://ubik.io/developers/openapi/fax.yaml>                   |
 | files.yaml                 | UBIK API files                 | <https://ubik.io/developers/openapi/files.yaml>                 |
+| music-on-hold.yaml         | UBIK API music on hold         | <https://ubik.io/developers/openapi/music-on-hold.yaml>         |
 | organization.yaml          | UBIK API organization          | <https://ubik.io/developers/openapi/organization.yaml>          |
 | phone-numbers.yaml         | UBIK API phone numbers         | <https://ubik.io/developers/openapi/phone-numbers.yaml>         |
 | phones.yaml                | UBIK API phones                | <https://ubik.io/developers/openapi/phones.yaml>                |
@@ -28,6 +29,10 @@ changes, copy the new version here, run `npm run generate`, review the diff, the
 
 `files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
+
+`music-on-hold.yaml` is staging's file (ubik-www 77c9c4b, built from ringo-moh 8df24c6), not published
+yet: the API drift workflow fails on it until the live site has it. Then check that it is the same
+file.
 
 `contacts.yaml` is ahead of the live file: the site's own build, `client/scripts/check-developers.mjs
 --write` run in a scratch copy of ubik-www f4d604d (1.27.0) with ringo-contact's

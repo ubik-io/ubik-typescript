@@ -262,6 +262,30 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/music-on-hold.yaml",
+    types: "src/moh/types.ts",
+    namespace: { file: "src/moh/moh.ts", name: "Moh" },
+    skip: [
+      "ListMohRequest",
+      "AddMohRequest",
+      "UpdateMohRequest",
+      "ListQuery",
+      "Filter",
+      "Operation",
+      "Sort",
+      "Limit",
+    ],
+    enums: {
+      "Operation.field_name": { name: "MohFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "Sort.field_name": { name: "MohFieldName", request: true, allow: [""] },
+      // One name for a file's type, sent and read, open as IVR's TransferType.
+      "AudioFileUpdate.file_type": { name: "AudioFileType" },
+      "AudioFile.file_type": { name: "AudioFileType" },
+      "SystemAudioFile.id": { name: "SystemAudioFileID" },
+    },
+  },
+  {
     openapi: "test/openapi/phone-numbers.yaml",
     types: "src/phone-number/types.ts",
     namespace: { file: "src/phone-number/phone-numbers.ts", name: "PhoneNumbers" },

@@ -3,7 +3,8 @@
 TypeScript library for the UBIK API, for Node and browsers.
 
 It covers the call history and recordings, phone numbers, phones, extensions, virtual receptionists,
-audio files, users, contacts, faxes and billing, and verifies the webhooks UBIK sends you.
+music on hold, audio files, users, contacts, faxes and billing, and verifies the webhooks UBIK sends
+you.
 
 ## Install
 
@@ -346,10 +347,53 @@ with every key DISABLED and plays its greeting once, then hangs up. A replaced g
 and removing a virtual receptionist sets the options that sent callers to it to DISABLED. A virtual
 receptionist that doesn't exist is a `NotFoundError`.
 
+## Music on hold
+
+Reading needs no right: every API key can. Adding, updating and removing need the right
+"Music on hold: Read / Write".
+
+```ts
+import { createWriteStream } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
+const moh = ubik.moh();
+
+const found = await moh.search("Support"); // the first 100 matches, and found.total
+for await (const music of moh.list()) {
+  music.audio_file_list; // in the order they play
+}
+
+const added = await moh.add({ description: "Support line" }); // no audio file yet
+await moh.update(added.id, {
+  audio_file_list: {
+    // Replaces the whole list: send every file to keep.
+    value: [
+      { audio_file: { file_type: "CUSTOM", id: audioFileId }, order: 1 }, // yours
+      { audio_file: { file_type: "SYSTEM", id: "JAZZ" }, order: 2 }, // UBIK's
+    ],
+  },
+});
+
+await moh.remove(added.id); // can't be undone; its audio files are kept
+
+// The system music: what UBIK provides, the same for every organization.
+const system = await moh.listSystemAudio();
+const wav = await moh.downloadSystemAudio("JAZZ"); // 9 to 22 MB, as a stream
+await pipeline(Readable.fromWeb(wav), createWriteStream("JAZZ.wav"));
+```
+
+`list` gives the music on hold by description unless `sort` says otherwise, up to 100 per page. The
+organization's default one has the id `default`: it can't be renamed or removed, but its files can
+change. The phones that use a removed one switch to the default one. To use your own file, upload it
+with [`audio().upload()`](#audio-files) and send the id you get back. A music on hold that doesn't
+exist is a `NotFoundError`.
+
 ## Audio files
 
 A greeting, a mailbox message or an announcement is an audio file: upload yours in one call, and use
-the id you get back as the `audio_file_id` of a virtual receptionist, an extension or a phone.
+the id you get back as the `audio_file_id` of a virtual receptionist, an extension or a phone, or as
+a CUSTOM file of a music on hold.
 
 ```ts
 import { readFileSync } from "node:fs";

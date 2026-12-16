@@ -32,6 +32,7 @@ import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
 import { Invoices } from "./invoice/invoices.js";
 import { IVR } from "./ivr/ivr.js";
+import { Moh } from "./moh/moh.js";
 import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
@@ -157,6 +158,11 @@ export class UBIK {
   /** The organization's virtual receptionists. */
   ivr(): IVR {
     return new IVR(transportOf(this));
+  }
+
+  /** The organization's music on hold, and the system music UBIK provides. */
+  moh(): Moh {
+    return new Moh(transportOf(this));
   }
 
   /**
