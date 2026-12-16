@@ -30,9 +30,8 @@ changes, copy the new version here, run `npm run generate`, review the diff, the
 `files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 
-`music-on-hold.yaml` is staging's file (ubik-www 77c9c4b, built from ringo-moh 8df24c6), not published
-yet: the API drift workflow fails on it until the live site has it. Then check that it is the same
-file.
+`music-on-hold.yaml` is the live site's file byte for byte (ubik-www 1.28.0, built from ringo-moh
+8df24c6).
 
 `contacts.yaml` is ahead of the live file: the site's own build, `client/scripts/check-developers.mjs
 --write` run in a scratch copy of ubik-www f4d604d (1.27.0) with ringo-contact's
