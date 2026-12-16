@@ -12,6 +12,27 @@ you.
 npm install @ubik-io/ubik
 ```
 
+## Before you start
+
+You need two things from the UBIK web app, as an administrator of your organization:
+
+1. The key file of an API key, created in Settings › API keys with the rights your calls need (each
+   section below names its right): [Create an API key](https://ubik.io/en/developers/api-key/).
+2. Your organization ID, in Settings › General:
+   [Copy your organization ID](https://ubik.io/en/developers/api-key/#copy-your-organization-id).
+
+New to the UBIK API? The [TypeScript guide](https://ubik.io/en/developers/sdk/typescript/) goes from
+the install to a first call and a verified webhook.
+
+## Contents
+
+- Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
+- Calls: [Call history](#call-history)
+- Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones)
+- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views)
+- Faxes and billing: [Faxes](#faxes), [Billing](#billing)
+- Events: [Webhooks](#webhooks)
+
 ## Requirements
 
 - Node 22.3 or later, or a current browser.
@@ -33,8 +54,19 @@ const ubik = new UBIK({
 });
 ```
 
-The key file is the API key created in the UBIK web app. In Node, without `credentials`, the client
-reads the key file named by the `UBIK_API_KEY_FILE` environment variable:
+Then make a first call, here the 10 latest calls (the key needs the right "Call history: Read"):
+
+```ts
+const page = await ubik.cdrs().list({
+  list_query: { limit: { nb_per_page: 10, page: 1 } },
+});
+for (const cdr of page.data) {
+  console.log(cdr.id);
+}
+```
+
+In Node, without `credentials`, the client reads the key file named by the `UBIK_API_KEY_FILE`
+environment variable:
 
 ```ts
 const ubik = new UBIK({ orgId: "your-org-id" });
@@ -426,7 +458,7 @@ const files = ubik.storage();
 
 const file = await files.add({ filename: "Main menu greeting.mp3", context: "AUDIO_FILE" });
 const inProgress = ["WAITING_FOR_UPLOAD", "UPLOADING", "SCANNING", "TRANSFERRING_TO_STORAGE"];
-const stored = new Promise((resolve, reject) => {
+const stored = new Promise<string>((resolve, reject) => {
   // Subscribe before the upload: no status is missed.
   const subscription = files.subscribe(file.id, {
     onUpdate: (update) => end(update.file.status),
@@ -440,13 +472,13 @@ const stored = new Promise((resolve, reject) => {
     },
     onError: (error) => fail(error), // refused for good: the subscription is closed
   });
-  const end = (status) => {
+  const end = (status: string) => {
     if (!inProgress.includes(status)) {
       subscription.then((s) => s.close());
       resolve(status); // DONE, or a failure
     }
   };
-  const fail = (error) => {
+  const fail = (error: unknown) => {
     subscription.then((s) => s.close());
     reject(error);
   };
