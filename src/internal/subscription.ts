@@ -32,12 +32,21 @@ import { isTokenError, queryString, type Transport } from "./transport.js";
  * - firstOpeningAttempts: openings tried, on the backoff curve, before
  *   subscribe() gives up with a ConnectionError (no subscription exists yet
  *   to close, so it doesn't try forever).
+ * - renewalProofAfterMs: after a RECONNECT_SOON, the old socket shows it
+ *   missed nothing by a message this long after the next one opened. The
+ *   route answers an opening a moment before it starts sending to it, so a
+ *   message right after the opening shows nothing. A PING comes every 20 s.
+ * - renewalCloseMarginMs: how far from the announced time a close can be. Any
+ *   earlier, the server is stopping: it may have stopped sending updates
+ *   before the PINGs. Any later, the old socket is closed here.
  */
 export const reconnectSettings: BackoffSettings & {
   healthyAfterMs: number;
   silenceLimitMs: number;
   firstOpeningAttempts: number;
   openingTimeoutMs: number;
+  renewalProofAfterMs: number;
+  renewalCloseMarginMs: number;
   /** Waits before an opening; the tests record the delays instead. */
   pause: (ms: number, signal: AbortSignal | undefined) => Promise<void>;
 } = {
@@ -56,6 +65,8 @@ export const reconnectSettings: BackoffSettings & {
   // given up too. It is half the 60 s the SDK gives a whole call
   // (UBIK.DEFAULT_TIMEOUT_MS), which includes reading a body.
   openingTimeoutMs: 30_000,
+  renewalProofAfterMs: 2_000,
+  renewalCloseMarginMs: 2_000,
   pause: (ms, signal) => pause(ms, signal),
 };
 
@@ -148,6 +159,24 @@ function callSafely<A extends unknown[]>(
   } catch {}
 }
 
+/** A clock that the computer's time being set doesn't move. */
+const monotonicNow = (): number => performance.now();
+
+/** The socket a planned renewal replaced, still delivering until it closes. */
+interface RetiringSocket {
+  socket: SubscribeSocket;
+  /** The socket that took over. */
+  successor: SubscribeSocket;
+  /** When the successor opened (monotonicNow()). */
+  openedAt: number;
+  /** When the server said it would close it (monotonicNow()). */
+  closesAt: number;
+  /** It gave a message renewalProofAfterMs after the successor opened. */
+  proven: boolean;
+  /** Closes it here if the server's close never comes. */
+  timer: ReturnType<typeof setTimeout>;
+}
+
 class ReconnectingSubscription<T> {
   readonly #transport: Transport;
   readonly #route: SubscribeRoute;
@@ -162,6 +191,10 @@ class ReconnectingSubscription<T> {
   #socket: SubscribeSocket | undefined;
   /** The next socket, opening after a RECONNECT_SOON. */
   #next: SubscribeSocket | undefined;
+  /** The previous socket, after a RECONNECT_SOON, until it closes. */
+  #retiring: RetiringSocket | undefined;
+  /** An update may have been missed: onReconnect, once the socket shows it works. */
+  #missed = false;
   #swapping = false;
   /** Openings given up after openingTimeoutMs, for start()'s error. */
   #timeouts = 0;
@@ -239,6 +272,7 @@ class ReconnectingSubscription<T> {
     this.#socket = undefined;
     this.#next?.close();
     this.#next = undefined;
+    this.#takeRetiring();
   }
 
   /**
@@ -340,14 +374,28 @@ class ReconnectingSubscription<T> {
   }
 
   #receive(socket: SubscribeSocket, data: unknown): void {
-    // The current socket, and the next one while both are open after a
-    // RECONNECT_SOON: both deliver, so an update can come twice, never zero.
-    if (socket !== this.#socket && socket !== this.#next) {
+    // The current socket, and during a planned renewal the next one or the
+    // previous one: both deliver, so an update can come twice.
+    const retiring = this.#retiring?.socket === socket ? this.#retiring : undefined;
+    if (socket !== this.#socket && socket !== this.#next && retiring === undefined) {
       return;
+    }
+    if (
+      retiring !== undefined &&
+      monotonicNow() - retiring.openedAt >= reconnectSettings.renewalProofAfterMs
+    ) {
+      retiring.proven = true;
     }
     const message = parseMessage(data);
     if (message === undefined) {
       return;
+    }
+    if (this.#missed) {
+      this.#callOnReconnect();
+      if (this.#closed) {
+        // onReconnect called close().
+        return;
+      }
     }
     switch (message.type) {
       case "PING":
@@ -356,7 +404,9 @@ class ReconnectingSubscription<T> {
       case "RECONNECT_SOON":
         // The server closes this socket soon (a load balancer's limit): the
         // next one opens now, with no wait, and replaces it once open.
-        void this.#swap();
+        if (socket === this.#socket) {
+          void this.#swap(closesAt(message.data_base64));
+        }
         return;
       case "DATA":
         break;
@@ -375,10 +425,12 @@ class ReconnectingSubscription<T> {
 
   /**
    * Opens the next socket while the current one still works. Once open, it
-   * replaces the current one (closed) and onReconnect is called. If it fails,
-   * the current one stays; when it closes, the normal reconnection runs.
+   * takes over, and the previous one keeps delivering until the server closes
+   * it: closed here at once, it could lose an update the next one doesn't get
+   * either. If the opening fails, the current one stays; when it closes, the
+   * normal reconnection runs.
    */
-  async #swap(): Promise<void> {
+  async #swap(closesAt: number | undefined): Promise<void> {
     if (this.#swapping || this.#closed) {
       return;
     }
@@ -402,10 +454,17 @@ class ReconnectingSubscription<T> {
     this.#droppedWhileSwapping = false;
     if (opened && socket !== undefined) {
       const old = this.#socket;
+      // Still retiring the one before: no time left to see whether it missed
+      // an update.
+      const unfinished = this.#takeRetiring() !== undefined;
       this.#socket = socket;
-      old?.close();
       this.#isOpen();
-      callSafely(this.#options.onReconnect);
+      if (old !== undefined && closesAt !== undefined && !unfinished) {
+        this.#retire(old, socket, closesAt);
+        return;
+      }
+      old?.close();
+      this.#callOnReconnect();
       return;
     }
     socket?.close();
@@ -414,8 +473,64 @@ class ReconnectingSubscription<T> {
     }
   }
 
+  /** Keeps the previous socket until the server closes it, as announced. */
+  #retire(socket: SubscribeSocket, successor: SubscribeSocket, closesAt: number): void {
+    const now = monotonicNow();
+    this.#retiring = {
+      socket,
+      successor,
+      openedAt: now,
+      closesAt,
+      proven: false,
+      timer: setTimeout(
+        () => this.#retired(),
+        Math.max(0, closesAt - now) + reconnectSettings.renewalCloseMarginMs,
+      ),
+    };
+  }
+
+  /** Closes the previous socket and forgets it. */
+  #takeRetiring(): RetiringSocket | undefined {
+    const retiring = this.#retiring;
+    this.#retiring = undefined;
+    if (retiring !== undefined) {
+      clearTimeout(retiring.timer);
+      retiring.socket.close();
+    }
+    return retiring;
+  }
+
+  /**
+   * The previous socket is done. An update may have been missed when it
+   * closed early, or never showed it still worked once its successor was open
+   * (a computer that slept, a dead connection). What ended it may have ended
+   * the successor too, so onReconnect waits for the successor's next message
+   * (a PING at most 20 s later), or for the reconnection that replaces it:
+   * called once, when reading again can work.
+   */
+  #retired(): void {
+    const retiring = this.#takeRetiring();
+    // The successor closed too: its reconnection calls onReconnect.
+    if (retiring === undefined || retiring.successor !== this.#socket) {
+      return;
+    }
+    const early = monotonicNow() < retiring.closesAt - reconnectSettings.renewalCloseMarginMs;
+    if (early || !retiring.proven) {
+      this.#missed = true;
+    }
+  }
+
+  #callOnReconnect(): void {
+    this.#missed = false;
+    callSafely(this.#options.onReconnect);
+  }
+
   /** The open socket closed, failed or went silent: reconnect. */
   #dropped(socket: SubscribeSocket): void {
+    if (this.#retiring?.socket === socket) {
+      this.#retired();
+      return;
+    }
     if (this.#socket !== socket || this.#closed) {
       return;
     }
@@ -451,7 +566,7 @@ class ReconnectingSubscription<T> {
         case "closed":
           return;
         case "open":
-          callSafely(this.#options.onReconnect);
+          this.#callOnReconnect();
           return;
         case "stop":
           this.#stop(outcome.error);
@@ -657,6 +772,23 @@ class SubscribeSocket {
       }
     } catch {}
   }
+}
+
+/**
+ * When the server closes the socket (monotonicNow()), from a RECONNECT_SOON's close_in_ms;
+ * undefined when it doesn't say.
+ */
+function closesAt(dataBase64: string): number | undefined {
+  try {
+    const data = JSON.parse(new TextDecoder().decode(base64Decode(dataBase64))) as {
+      close_in_ms?: unknown;
+    } | null;
+    const closeInMs = data?.close_in_ms;
+    if (typeof closeInMs === "number" && closeInMs > 0) {
+      return monotonicNow() + closeInMs;
+    }
+  } catch {}
+  return undefined;
 }
 
 function parseMessage(data: unknown): SubscribeMessage | undefined {

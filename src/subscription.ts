@@ -21,7 +21,7 @@ import type { UBIKError } from "./errors.js";
  * ubik.audio().subscribe()). It reconnects on its own after a close, an
  * error or 60 seconds of silence, until close() or its signal; a route that
  * announces its close (RECONNECT_SOON) gets its next socket before the old
- * one closes.
+ * one closes, and both deliver until then, so it normally misses nothing.
  */
 export interface Subscription {
   /** Stops following: closes the websocket and any reconnection. */
@@ -35,13 +35,16 @@ export interface Subscription {
  */
 export interface SubscribeOptions<T> {
   /**
-   * Each update the route sends, decoded, as it comes. Around a reconnection
+   * Each update the route sends, decoded, as it comes. Around a reconnection,
+   * and while a route's old and new sockets are both open (about 30 seconds),
    * the same update can come twice: handle it so that twice does no harm.
    */
   onUpdate: (update: T) => void | Promise<void>;
   /**
-   * After each reconnection. The route keeps no cursor: updates sent while
-   * the socket was down are lost, so read the current state again (get()).
+   * After a reconnection that may have missed updates. The route keeps no
+   * cursor: updates sent while the socket was down are lost, so read the
+   * current state again (get()). Not called when a socket is replaced as the
+   * route announced and nothing was missed.
    */
   onReconnect?: () => void | Promise<void>;
   /**
