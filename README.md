@@ -475,13 +475,15 @@ answer is given up after 30 s), forever, waiting longer
 each time (1 s, then 1.5 times more, up to 60 s, with random jitter, like Google's Firestore; a
 socket that stayed up 10 s starts the curve over), each time with a valid access token from the
 AuthClient, renewed after a 401.
-`onReconnect` is called after each reconnection: the API keeps no cursor, so read the current state
-again; around a reconnection the same update can also come twice, so handle updates in a way that
+`onReconnect` is called after a reconnection that may have missed updates: the API keeps no cursor, so
+read the current state again; around a reconnection the same update can also come twice, so handle updates in a way that
 twice does no harm. A reconnection refused for good (`NotFoundError`, 410, 500, a token refused
 twice, any refusal trying again can't fix) closes the subscription and goes to `onError`; without
 `onError` the subscription stops silently. A callback that throws, or returns a promise that
 rejects, is ignored and logs nothing: catch your own errors. A route that announces its close
-(`RECONNECT_SOON`) gets its next socket before the old one closes (the files routes don't yet).
+(`RECONNECT_SOON`: the contacts routes, about every 10 minutes) gets its next socket before the old
+one closes, and both deliver until then. Nothing is missed, so `onReconnect` isn't called, unless the
+old socket stopped working in the meantime (a computer that slept, for example).
 
 Sending the same `file_id` to `ubik.audio().add()` again gives the same converted audio file, and
 retries a conversion that failed for a reason worth retrying.
