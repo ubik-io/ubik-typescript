@@ -463,17 +463,17 @@ paths:
         Each DATA message says what changed and how, with its id (the 101
         answer shows its fields): re-read it with its route, a 404 means it
         was deleted. RECONNECT_SOON says the websocket closes in close_in_ms
-        milliseconds: open the next one now, then close this one. A websocket
-        lives 10 minutes at most; after a dropped connection, open a new one
-        and re-read what you show, since changes made in between are not sent
-        again.
+        milliseconds: open the next one now, and keep reading this one until
+        it closes. The same change can then come twice. A websocket lives 10
+        minutes at most; after a dropped connection, open a new one and re-read
+        what you show, since changes made in between are not sent again.
 
         Every 20 seconds the websocket sends a PING message. You may answer it
         with a PONG message holding the same data_base64; the websocket stays
         open whether you answer or not. PONG is the only message to send: a
         message that isn't JSON, whose data_base64 isn't base64 or JSON, or
         whose type isn't PONG closes the websocket.
-      x-description-fr: "Recevez un avis quand un contact de votre organisation est ajouté,\nmodifié ou supprimé. Un websocket\_: envoyez votre jeton dans l'en-tête\nAuthorization ; une page du site d'UBIK, qui ne peut pas mettre\nd'en-tête sur un websocket, l'envoie plutôt dans access_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, puis\nfermez celui-ci. Un websocket vit 10 minutes au plus ; après une\nconnexion perdue, ouvrez-en un nouveau et relisez ce que vous affichez,\ncar les changements faits entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
+      x-description-fr: "Recevez un avis quand un contact de votre organisation est ajouté,\nmodifié ou supprimé. Un websocket\_: envoyez votre jeton dans l'en-tête\nAuthorization ; une page du site d'UBIK, qui ne peut pas mettre\nd'en-tête sur un websocket, l'envoie plutôt dans access_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, et\ncontinuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même changement\npeut alors arriver deux fois. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau et relisez ce que vous\naffichez, car les changements faits entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
       parameters:
         - $ref: '#/components/parameters/AccessTokenQuery'
         - $ref: '#/components/parameters/OrgIDQuery'
@@ -852,8 +852,8 @@ paths:
       x-summary-fr: Lister vos vues de contacts
       description: |
         List your contact views, one page at a time. Your favorite view, whose
-        id is "favorite", is always one of them, even when nothing was saved in it.
-      x-description-fr: "Listez vos vues de contacts, une page à la fois. Votre vue favorite,\ndont l'id est «\_favorite\_», en fait toujours partie, même si rien n'y a été enregistré.\n"
+        id is "favorite", is listed like the others, even when nothing was saved in it.
+      x-description-fr: "Listez vos vues de contacts, une page à la fois. Votre vue favorite,\ndont l'id est «\_favorite\_», est listée comme les autres, même si rien n'y a été enregistré.\n"
       requestBody:
         required: true
         description: The request, as JSON. A body sent with no Content-Type is read as JSON.
@@ -1201,8 +1201,8 @@ paths:
       x-summary-fr: Supprimer une vue de contacts
       description: |
         Remove one of your views. Your favorite view, whose id is "favorite",
-        cannot be removed; to empty it, update it with an empty member_list.
-      x-description-fr: "Supprimez une de vos vues. Votre vue favorite, dont l'id est\n«\_favorite\_», ne peut pas être supprimée ; pour la vider, modifiez-la avec une member_list vide.\n"
+        cannot be removed; to remove the members you see, update it with an empty member_list.
+      x-description-fr: "Supprimez une de vos vues. Votre vue favorite, dont l'id est\n«\_favorite\_», ne peut pas être supprimée ; pour retirer les membres que vous voyez, modifiez-la avec une member_list vide.\n"
       parameters:
         - $ref: '#/components/parameters/ViewID'
       responses:
@@ -1313,7 +1313,7 @@ paths:
 
             - description is empty, or longer than 320 characters.
 
-            - favorite is true: you have one favorite view, always there.
+            - favorite is true; you have one favorite view, always there.
 
             - member_list has more than 100 members (those of other organizations included), a
             member twice, an unknown resource_type, a PERSONAL_CONTACT with an org_id, or another
@@ -1325,7 +1325,7 @@ paths:
             your personal contacts.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- description est vide, ou a plus de 320 caractères.\n- favorite vaut true\_: vous avez une seule vue favorite, toujours là.\n- member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.\n- Un membre est dans une organisation dont votre jeton n'est pas membre.\n- Un nouveau membre n'existe pas\_: un poste ou un contact de cette organisation, ou un de vos contacts personnels.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- description est vide, ou a plus de 320 caractères.\n- favorite vaut true ; vous avez une seule vue favorite, toujours là.\n- member_list a plus de 100 membres (ceux des autres organisations compris), un membre deux fois, un resource_type inconnu, un PERSONAL_CONTACT avec un org_id, ou un autre membre sans org_id.\n- Un membre est dans une organisation dont votre jeton n'est pas membre.\n- Un nouveau membre n'existe pas\_: un poste ou un contact de cette organisation, ou un de vos contacts personnels.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -1362,13 +1362,13 @@ paths:
 
         was deleted. RECONNECT_SOON says the websocket closes in close_in_ms
 
-        milliseconds: open the next one now, then close this one. A websocket
+        milliseconds: open the next one now, and keep reading this one until
 
-        lives 10 minutes at most; after a dropped connection, open a new one
+        it closes. The same change can then come twice. A websocket lives 10
 
-        and re-read what you show, since changes made in between are not sent
+        minutes at most; after a dropped connection, open a new one and re-read
 
-        again.
+        what you show, since changes made in between are not sent again.
 
 
         Every 20 seconds the websocket sends a PING message. You may answer it
@@ -1380,7 +1380,7 @@ paths:
         message that isn't JSON, whose data_base64 isn't base64 or JSON, or
 
         whose type isn't PONG closes the websocket.
-      x-description-fr: "Recevez un avis quand un de vos contacts personnels ou une de vos vues\nde contacts est ajouté, modifié ou supprimé (org_id est vide dans ces\navis). Un websocket\_: envoyez\nvotre jeton dans l'en-tête Authorization ; une page du site d'UBIK, qui\nne peut pas mettre d'en-tête sur un websocket, l'envoie plutôt dans\naccess_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, puis\nfermez celui-ci. Un websocket vit 10 minutes au plus ; après une\nconnexion perdue, ouvrez-en un nouveau et relisez ce que vous affichez,\ncar les changements faits entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
+      x-description-fr: "Recevez un avis quand un de vos contacts personnels ou une de vos vues\nde contacts est ajouté, modifié ou supprimé (org_id est vide dans ces\navis). Un websocket\_: envoyez\nvotre jeton dans l'en-tête Authorization ; une page du site d'UBIK, qui\nne peut pas mettre d'en-tête sur un websocket, l'envoie plutôt dans\naccess_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, et\ncontinuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même changement\npeut alors arriver deux fois. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau et relisez ce que vous\naffichez, car les changements faits entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
       parameters:
         - $ref: '#/components/parameters/AccessTokenQuery'
       responses:
@@ -1836,13 +1836,13 @@ components:
       additionalProperties: false
       required:
         - value
-      description: The new value.
-      x-description-fr: La nouvelle valeur.
+      description: The value the view already has; it never changes.
+      x-description-fr: La valeur que la vue a déjà ; elle ne change jamais.
       properties:
         value:
           type: boolean
-          description: The new value.
-          x-description-fr: La nouvelle valeur.
+          description: The value the view already has; it never changes.
+          x-description-fr: La valeur que la vue a déjà ; elle ne change jamais.
     PhoneNumberListValue:
       type: object
       additionalProperties: false
@@ -2169,7 +2169,7 @@ components:
         The fields to change; a field left out stays as it is. favorite never
         changes: send the value the view has, or leave it out. The favorite
         view's description stays empty.
-      x-description-fr: "Les champs à modifier ; un champ absent reste tel quel. favorite ne\nchange jamais\_: envoyez la valeur que la vue a déjà, ou laissez-le absent.\nLa description de la vue favorite reste vide.\n"
+      x-description-fr: "Les champs à modifier ; un champ absent reste tel quel. favorite ne\nchange jamais\_: envoyez la valeur que la vue a déjà, ou omettez-le.\nLa description de la vue favorite reste vide.\n"
       properties:
         description:
           $ref: '#/components/schemas/StringValue'
@@ -2415,8 +2415,10 @@ components:
           x-description-fr: L'organisation du contact ; vide pour un contact personnel ou une vue.
         id:
           type: string
-          description: The id of what changed; "favorite" for your favorite view.
-          x-description-fr: "L'id de ce qui a changé ; «\_favorite\_» pour votre vue favorite."
+          description: >-
+            The id of what changed. On the websocket of your personal contacts and views, "favorite"
+            for your favorite view.
+          x-description-fr: "L'id de ce qui a changé. Sur le websocket de vos contacts personnels et de vos vues, «\_favorite\_» pour votre vue favorite."
       example:
         resource_type: CONTACT
         action: UPDATE

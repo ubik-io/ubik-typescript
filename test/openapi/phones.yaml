@@ -297,7 +297,7 @@ paths:
         registered device.
       x-description-fr: |
         Lisez un des téléphones de votre organisation, avec sa musique
-        d'attente, son utilisateur, où il est enregistré et les réponses de
+        en attente, son utilisateur, où il est enregistré et les réponses de
         maintien de connexion de chaque appareil enregistré.
       parameters:
         - $ref: '#/components/parameters/PhoneID'
@@ -537,7 +537,7 @@ paths:
             audio file.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide, ou a plus de 320 caractères.\n- music_on_hold_id est vide, ou n'est pas une musique d'attente de votre organisation.\n- user_id n'est pas un utilisateur de votre organisation.\n- Un afficheur qui n'est pas anonyme n'a pas de nom (une fois nettoyé), ou pas de numéro.\n- Le numéro de l'afficheur interne n'est ni un des numéros de poste (9 caractères ou moins) ni un des numéros de téléphone de votre organisation.\n- Le numéro de l'afficheur externe n'est pas un des numéros de téléphone de votre organisation.\n- L'adresse n'a pas de line1, city, zone_code, postal_code ou country_code, a un code de région ou un code postal qui ne correspond pas à son pays, ou n'est pas au CA ou aux US.\n- Le centre d'appels d'urgence n'accepte pas l'adresse (le message en donne la raison).\n- Votre organisation n'a aucun numéro de téléphone auquel lier une adresse d'urgence.\n- Le fichier audio d'annonce n'existe pas dans votre organisation ou n'est pas un fichier audio converti.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide, ou a plus de 320 caractères.\n- music_on_hold_id est vide, ou n'est pas une musique en attente de votre organisation.\n- user_id n'est pas un utilisateur de votre organisation.\n- Un afficheur qui n'est pas anonyme n'a pas de nom (une fois nettoyé), ou pas de numéro.\n- Le numéro de l'afficheur interne n'est ni un des numéros de poste (9 caractères ou moins) ni un des numéros de téléphone de votre organisation.\n- Le numéro de l'afficheur externe n'est pas un des numéros de téléphone de votre organisation.\n- L'adresse n'a pas de line1, city, zone_code, postal_code ou country_code, a un code de région ou un code postal qui ne correspond pas à son pays, ou n'est pas au CA ou aux US.\n- Le centre d'appels d'urgence n'accepte pas l'adresse (le message en donne la raison).\n- Votre organisation n'a aucun numéro de téléphone auquel lier une adresse d'urgence.\n- Le fichier audio d'annonce n'existe pas dans votre organisation ou n'est pas un fichier audio converti.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -646,7 +646,7 @@ paths:
         recording off and no announcement. Change it with Update a phone.
       x-description-fr: |
         Ajoutez un téléphone SIP à votre organisation. Il commence sans
-        utilisateur, avec la musique d'attente par défaut, des afficheurs
+        utilisateur, avec la musique en attente par défaut, des afficheurs
         anonymes, sans adresse, sans enregistrement des appels et sans
         annonce. Modifiez-le avec Modifier un téléphone.
       parameters:
@@ -773,7 +773,7 @@ components:
         keep-alive answers (faster). The default music on hold is still
         described.
         Any other value, or absent: they are looked up and described.
-      x-description-fr: "true\_: la réponse nomme la musique d'attente et l'utilisateur de\nchaque téléphone par leur id seulement, sans les chercher, et ses\nenregistrements n'ont pas de réponses de maintien de connexion (plus\nrapide). La\nmusique d'attente par défaut est quand même décrite. Toute autre\nvaleur, ou absent\_: ils sont cherchés et décrits.\n"
+      x-description-fr: "true\_: la réponse nomme la musique en attente et l'utilisateur de\nchaque téléphone par leur id seulement, sans les chercher, et ses\nenregistrements n'ont pas de réponses de maintien de connexion (plus\nrapide). La\nmusique en attente par défaut est quand même décrite. Toute autre\nvaleur, ou absent\_: ils sont cherchés et décrits.\n"
       schema:
         type: string
   responses:
@@ -1041,7 +1041,7 @@ components:
               x-description-fr: La nouvelle valeur.
               minLength: 1
           description: The id of one of your organization's music on hold, or default.
-          x-description-fr: L'id d'une des musiques d'attente de votre organisation, ou default.
+          x-description-fr: L'id d'une des musiques en attente de votre organisation, ou default.
         user_id:
           type: object
           nullable: true
@@ -1242,7 +1242,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/GetMohClassResponse'
           description: The music on hold the phone's held callers hear.
-          x-description-fr: La musique d'attente qu'entendent les appelants mis en attente par le téléphone.
+          x-description-fr: La musique en attente qu'entendent les appelants mis en attente par le téléphone.
         user_id:
           type: string
           description: The id of the phone's user; empty when the phone has none.
@@ -1309,7 +1309,7 @@ components:
         id:
           type: string
           description: The music on hold's id; default for the default music on hold.
-          x-description-fr: L'id de la musique d'attente ; default pour la musique d'attente par défaut.
+          x-description-fr: L'id de la musique en attente ; default pour la musique en attente par défaut.
         org_id:
           type: string
           description: Your organization's id.
@@ -1320,7 +1320,7 @@ components:
             The music on hold's description; default for the default one, empty in a flattened
             answer.
           x-description-fr: >-
-            La description de la musique d'attente ; default pour celle par défaut, vide dans une
+            La description de la musique en attente ; default pour celle par défaut, vide dans une
             réponse aplatie.
         audio_file_list:
           type: array
@@ -1329,8 +1329,8 @@ components:
             Its audio files, each with its order; null for the default music on hold and in a
             flattened answer.
           x-description-fr: >-
-            Ses fichiers audio, chacun avec son ordre ; null pour la musique d'attente par défaut et
-            dans une réponse aplatie.
+            Ses fichiers audio, chacun avec son ordre ; null pour la musique en attente par défaut
+            et dans une réponse aplatie.
           items:
             $ref: '#/components/schemas/OrderedFile'
         creation_timestamp_milli:
@@ -1357,7 +1357,7 @@ components:
         order:
           type: integer
           description: Its position in the music on hold.
-          x-description-fr: Sa position dans la musique d'attente.
+          x-description-fr: Sa position dans la musique en attente.
     AudioFile:
       type: object
       additionalProperties: false
