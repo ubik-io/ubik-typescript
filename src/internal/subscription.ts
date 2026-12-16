@@ -159,14 +159,17 @@ function callSafely<A extends unknown[]>(
   } catch {}
 }
 
+/** A clock that the computer's time being set doesn't move. */
+const monotonicNow = (): number => performance.now();
+
 /** The socket a planned renewal replaced, still delivering until it closes. */
 interface RetiringSocket {
   socket: SubscribeSocket;
   /** The socket that took over. */
   successor: SubscribeSocket;
-  /** When the successor opened. */
+  /** When the successor opened (monotonicNow()). */
   openedAt: number;
-  /** When the server said it would close it. */
+  /** When the server said it would close it (monotonicNow()). */
   closesAt: number;
   /** It gave a message renewalProofAfterMs after the successor opened. */
   proven: boolean;
@@ -190,6 +193,8 @@ class ReconnectingSubscription<T> {
   #next: SubscribeSocket | undefined;
   /** The previous socket, after a RECONNECT_SOON, until it closes. */
   #retiring: RetiringSocket | undefined;
+  /** An update may have been missed: onReconnect, once the socket shows it works. */
+  #missed = false;
   #swapping = false;
   /** Openings given up after openingTimeoutMs, for start()'s error. */
   #timeouts = 0;
@@ -377,13 +382,16 @@ class ReconnectingSubscription<T> {
     }
     if (
       retiring !== undefined &&
-      reconnectSettings.now() - retiring.openedAt >= reconnectSettings.renewalProofAfterMs
+      monotonicNow() - retiring.openedAt >= reconnectSettings.renewalProofAfterMs
     ) {
       retiring.proven = true;
     }
     const message = parseMessage(data);
     if (message === undefined) {
       return;
+    }
+    if (this.#missed) {
+      this.#callOnReconnect();
     }
     switch (message.type) {
       case "PING":
@@ -452,7 +460,7 @@ class ReconnectingSubscription<T> {
         return;
       }
       old?.close();
-      callSafely(this.#options.onReconnect);
+      this.#callOnReconnect();
       return;
     }
     socket?.close();
@@ -463,7 +471,7 @@ class ReconnectingSubscription<T> {
 
   /** Keeps the previous socket until the server closes it, as announced. */
   #retire(socket: SubscribeSocket, successor: SubscribeSocket, closesAt: number): void {
-    const now = reconnectSettings.now();
+    const now = monotonicNow();
     this.#retiring = {
       socket,
       successor,
@@ -489,9 +497,12 @@ class ReconnectingSubscription<T> {
   }
 
   /**
-   * The previous socket is done. onReconnect only when an update may have
-   * been missed: the socket closed early, or never showed it still worked
-   * once its successor was open (a computer that slept, a dead connection).
+   * The previous socket is done. An update may have been missed when it
+   * closed early, or never showed it still worked once its successor was open
+   * (a computer that slept, a dead connection). What ended it may have ended
+   * the successor too, so onReconnect waits for the successor's next message
+   * (a PING at most 20 s later), or for the reconnection that replaces it:
+   * called once, when reading again can work.
    */
   #retired(): void {
     const retiring = this.#takeRetiring();
@@ -499,11 +510,15 @@ class ReconnectingSubscription<T> {
     if (retiring === undefined || retiring.successor !== this.#socket) {
       return;
     }
-    const early =
-      reconnectSettings.now() < retiring.closesAt - reconnectSettings.renewalCloseMarginMs;
+    const early = monotonicNow() < retiring.closesAt - reconnectSettings.renewalCloseMarginMs;
     if (early || !retiring.proven) {
-      callSafely(this.#options.onReconnect);
+      this.#missed = true;
     }
+  }
+
+  #callOnReconnect(): void {
+    this.#missed = false;
+    callSafely(this.#options.onReconnect);
   }
 
   /** The open socket closed, failed or went silent: reconnect. */
@@ -547,7 +562,7 @@ class ReconnectingSubscription<T> {
         case "closed":
           return;
         case "open":
-          callSafely(this.#options.onReconnect);
+          this.#callOnReconnect();
           return;
         case "stop":
           this.#stop(outcome.error);
@@ -756,7 +771,7 @@ class SubscribeSocket {
 }
 
 /**
- * When the server closes the socket, from a RECONNECT_SOON's close_in_ms;
+ * When the server closes the socket (monotonicNow()), from a RECONNECT_SOON's close_in_ms;
  * undefined when it doesn't say.
  */
 function closesAt(dataBase64: string): number | undefined {
@@ -766,7 +781,7 @@ function closesAt(dataBase64: string): number | undefined {
     } | null;
     const closeInMs = data?.close_in_ms;
     if (typeof closeInMs === "number" && closeInMs > 0) {
-      return reconnectSettings.now() + closeInMs;
+      return monotonicNow() + closeInMs;
     }
   } catch {}
   return undefined;

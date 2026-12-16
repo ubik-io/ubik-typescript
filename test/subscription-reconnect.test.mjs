@@ -721,6 +721,7 @@ async function renewal(t, onNext, { settings = {}, announced = CLOSE_IN_MS } = {
 }
 
 const ping = (socket) => socket.sendMessage("PING", { id: "p" });
+const count = (events, name) => events.filter((e) => e === name).length;
 
 test("RECONNECT_SOON, then the old socket PINGs and is closed on time: the next one took over, onReconnect isn't called", async (t) => {
   const { events, sockets, websockets } = await renewal(t, (old) => {
@@ -752,35 +753,49 @@ test("RECONNECT_SOON: an update only the old socket gets, after the next one ope
   assert.equal(events.includes("onReconnect"), false);
 });
 
-test("RECONNECT_SOON: the old socket says nothing more once the next one opened: onReconnect once", async (t) => {
-  const { events } = await renewal(t, (old) => {
+test("RECONNECT_SOON: the old socket says nothing more once the next one opened: onReconnect once, at the next one's message", async (t) => {
+  const { events, sockets } = await renewal(t, (old) => {
     setTimeout(() => old.close(), CLOSE_IN_MS);
   });
+  await until(() => events.includes("closed 0"));
+  await sleep(50);
+  assert.equal(events.includes("onReconnect"), false);
+  ping(sockets[1]);
   await until(() => events.includes("onReconnect"));
+  ping(sockets[1]);
   await sleep(250);
   assert.equal(events.filter((e) => e === "onReconnect").length, 1);
 });
 
 test("RECONNECT_SOON: a message right after the next opening doesn't show the old socket still works: onReconnect", async (t) => {
-  const { events } = await renewal(
+  const { events, sockets } = await renewal(
     t,
     (old) => {
       setTimeout(() => ping(old), 20);
       setTimeout(() => old.close(), CLOSE_IN_MS);
     },
-    { settings: { renewalProofAfterMs: 200 } },
+    { settings: { renewalProofAfterMs: 10_000 } },
   );
+  await until(() => events.includes("closed 0"));
+  ping(sockets[1]);
   await until(() => events.includes("onReconnect"));
 });
 
-test("RECONNECT_SOON: the old socket PINGs but closes well before the announced time (a server stopping): onReconnect", async (t) => {
-  const { events } = await renewal(t, (old) => {
-    setTimeout(() => ping(old), 100);
-    setTimeout(() => old.close(), 150);
-  });
-  await until(() => events.includes("onReconnect"), 1_000);
-  await sleep(400);
-  assert.equal(events.filter((e) => e === "onReconnect").length, 1);
+test("RECONNECT_SOON: the old socket PINGs but closes well before the announced time (a server stopping): onReconnect once", async (t) => {
+  const { events, sockets } = await renewal(
+    t,
+    (old) => {
+      setTimeout(() => ping(old), 100);
+      setTimeout(() => old.close(), 150);
+    },
+    { announced: 30_000 },
+  );
+  await until(() => events.includes("closed 0"));
+  ping(sockets[1]);
+  await until(() => events.includes("onReconnect"));
+  ping(sockets[1]);
+  await sleep(50);
+  assert.equal(count(events, "onReconnect"), 1);
 });
 
 test("RECONNECT_SOON: the server never closes the old socket: the SDK closes it after the announced time", async (t) => {
@@ -793,10 +808,97 @@ test("RECONNECT_SOON: the server never closes the old socket: the SDK closes it 
   assert.equal(events.includes("closed 1"), false);
 });
 
-test("RECONNECT_SOON: a dead old socket the server never closes: onReconnect at the announced time, not after the silence limit", async (t) => {
-  const { events } = await renewal(t, () => {});
-  await until(() => events.includes("onReconnect"), 1_500);
-  assert.deepEqual(events.slice(0, 2), ["open 0", "open 1"]);
+test("RECONNECT_SOON: a dead old socket the server never closes: closed at the announced time, not after the silence limit, then onReconnect", async (t) => {
+  const { events, sockets } = await renewal(t, () => {});
+  await until(() => events.includes("closed 0"));
+  ping(sockets[1]);
+  await until(() => events.includes("onReconnect"));
+  assert.deepEqual(events, ["open 0", "open 1", "closed 0", "onReconnect"]);
+});
+
+for (const first of ["old", "next"]) {
+  test(`RECONNECT_SOON: both sockets drop, the ${first} one first: one reconnection, one onReconnect`, async (t) => {
+    const { events, sockets } = await renewal(
+      t,
+      (old, next) => {
+        const [a, b] = first === "old" ? [old, next] : [next, old];
+        setTimeout(() => a.close(), 100);
+        setTimeout(() => b.close(), 130);
+      },
+      { announced: 30_000, settings: { initialDelayMs: 1, maxDelayMs: 5 } },
+    );
+    await until(() => ["open 2", "closed 0", "closed 1"].every((e) => events.includes(e)));
+    ping(sockets[2]);
+    await sleep(100);
+    assert.equal(count(events, "onReconnect"), 1);
+    assert.equal(events.includes("open 3"), false);
+  });
+}
+
+test("RECONNECT_SOON: the network dies after the next opening: no onReconnect while offline, one once reconnected", async (t) => {
+  // Neither socket says anything more; both end by a limit of the SDK.
+  const { events, sockets } = await renewal(t, () => {}, {
+    settings: { silenceLimitMs: 900, initialDelayMs: 1, maxDelayMs: 5 },
+  });
+  await until(() => events.includes("closed 0"));
+  assert.equal(events.includes("onReconnect"), false);
+  await until(() => events.includes("open 2"));
+  ping(sockets[2]);
+  await sleep(50);
+  assert.equal(count(events, "onReconnect"), 1);
+});
+
+test("RECONNECT_SOON: the computer's clock being set doesn't change what the old socket showed", async (t) => {
+  const realNow = Date.now;
+  t.after(() => {
+    Date.now = realNow;
+  });
+  const { events, sockets } = await renewal(
+    t,
+    (old) => {
+      // Once the next one is open on both ends.
+      setTimeout(() => {
+        Date.now = () => realNow() + 3_600_000;
+        ping(old);
+      }, 100);
+      setTimeout(() => old.close(), 200);
+    },
+    { announced: 30_000, settings: { renewalProofAfterMs: 10_000 } },
+  );
+  await sleep(400);
+  Date.now = realNow;
+  assert.ok(events.includes("closed 0"));
+  ping(sockets[1]);
+  await until(() => events.includes("onReconnect"));
+});
+
+test("RECONNECT_SOON: close() inside onReconnect: nothing opens or is called after it", async (t) => {
+  let calls = 0;
+  reconnectWith(t, RENEWAL);
+  const made = await server({
+    script: (socket, n) => {
+      if (n === 0) {
+        reconnectSoon(socket, CLOSE_IN_MS);
+        setTimeout(() => socket.close(), CLOSE_IN_MS);
+      } else {
+        setTimeout(() => ping(socket), CLOSE_IN_MS + 100);
+      }
+    },
+  });
+  t.after(() => made.server.close());
+  const subscription = await made.ubik.storage().subscribe("f1", {
+    onUpdate() {},
+    onReconnect: () => {
+      calls++;
+      subscription.close();
+    },
+  });
+  t.after(() => subscription.close());
+  await until(() => calls === 1);
+  await Promise.all(made.sockets.map((socket) => socket.waitForClose()));
+  await sleep(100);
+  assert.equal(calls, 1);
+  assert.equal(made.websockets().length, 2);
 });
 
 test("RECONNECT_SOON: the next socket drops while the old one is still open: one reconnection, one onReconnect", async (t) => {
@@ -818,13 +920,13 @@ test("RECONNECT_SOON: the next socket drops while the old one is still open: one
 });
 
 test("RECONNECT_SOON: close() while both sockets are open closes both, and nothing is called later", async (t) => {
-  const { events, subscription, sockets } = await renewal(t, () => {});
+  const { events, subscription, sockets } = await renewal(t, () => {}, { announced: 30_000 });
   await until(() => events.includes("open 1"));
   await sleep(50);
   subscription.close();
-  // At once, not when the SDK would have closed the old one (500 ms).
-  await until(() => events.includes("closed 0") && events.includes("closed 1"), 250);
-  await sleep(CLOSE_IN_MS + 200);
+  // At once, not when the SDK would have closed the old one (30 s).
+  await until(() => events.includes("closed 0") && events.includes("closed 1"));
+  await sleep(50);
   assert.equal(sockets.length, 2);
   assert.equal(events.includes("onReconnect"), false);
   assert.equal(events.filter((e) => e.startsWith("open")).length, 2);
@@ -850,6 +952,7 @@ test("RECONNECT_SOON from the next socket before the old one closed: the old one
   await sleep(250);
   assert.equal(events.filter((e) => e === "onReconnect").length, 1);
   assert.equal(events.filter((e) => e.startsWith("open")).length, 3);
+  assert.ok(events.indexOf("closed 0") < events.indexOf("closed 1"));
   assert.equal(events.includes("closed 2"), false);
 });
 

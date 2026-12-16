@@ -482,8 +482,9 @@ twice, any refusal trying again can't fix) closes the subscription and goes to `
 `onError` the subscription stops silently. A callback that throws, or returns a promise that
 rejects, is ignored and logs nothing: catch your own errors. A route that announces its close
 (`RECONNECT_SOON`: the contacts routes, about every 10 minutes) gets its next socket before the old
-one closes, and both deliver until then. Nothing is missed, so `onReconnect` isn't called, unless the
-old socket stopped working in the meantime (a computer that slept, for example).
+one closes, and both deliver until then, about 30 seconds: the same update then comes twice. Normally
+nothing is missed and `onReconnect` isn't called. It is called if the old socket closed early (a server
+restarting) or stopped working (a computer that slept, a lost network).
 
 Sending the same `file_id` to `ubik.audio().add()` again gives the same converted audio file, and
 retries a conversion that failed for a reason worth retrying.
