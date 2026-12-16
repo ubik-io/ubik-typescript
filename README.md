@@ -17,7 +17,7 @@ npm install @ubik-io/ubik
 You need two things from the UBIK web app, as an administrator of your organization:
 
 1. The key file of an API key, created in Settings › API keys with the rights your calls need (each
-   section below names its right): [Create an API key](https://ubik.io/en/developers/api-key/).
+   section below says which): [Create an API key](https://ubik.io/en/developers/api-key/).
 2. Your organization ID, in Settings › General:
    [Copy your organization ID](https://ubik.io/en/developers/api-key/#copy-your-organization-id).
 
@@ -64,6 +64,8 @@ for (const cdr of page.data) {
   console.log(cdr.id);
 }
 ```
+
+Save both blocks as `first-call.mjs`, with your own ID and path, then run `node first-call.mjs`.
 
 In Node, without `credentials`, the client reads the key file named by the `UBIK_API_KEY_FILE`
 environment variable:
@@ -114,14 +116,16 @@ came.
 Every failed call rejects with a `UBIKError`, which has the HTTP `statusCode`, the server's message,
 and the `requestId` sent in the `UBIK-Req-Id` header: give it to UBIK support to find the call.
 
-| Error                   | When the API call gets                                                     |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `PermissionDeniedError` | HTTP 403                                                                   |
-| `NotFoundError`         | HTTP 404                                                                   |
-| `StepUpRequiredError`   | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
-| `ConnectionError`       | No answer: network failure or timeout (`statusCode` 0)                     |
-| `FileStatusError`       | `audio().upload()`: the file or its conversion failed; `status` names it   |
-| `UBIKError`             | Any other status                                                           |
+| Error                       | When the API call gets                                                     |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `PermissionDeniedError`     | HTTP 403                                                                   |
+| `NotFoundError`             | HTTP 404                                                                   |
+| `StepUpRequiredError`       | HTTP 401 asking for a more recent sign-in; `maxAgeSeconds` says how recent |
+| `ConnectionError`           | No answer: network failure or timeout (`statusCode` 0)                     |
+| `RecordingNotReadyError`    | HTTP 409: the recording has no file yet, try again later                   |
+| `RecordingUnavailableError` | HTTP 409: the recording has no file and never will                         |
+| `FileStatusError`           | `audio().upload()`: the file or its conversion failed; `status` names it   |
+| `UBIKError`                 | Any other status                                                           |
 
 A `FileStatusError`'s `statusCode` is the HTTP status that gave its `status`: 101 when a websocket
 message did, 200 when the file's read did, 410 or 500 when the conversion's route refused to be
@@ -130,7 +134,8 @@ followed. It is never 0, which only a `ConnectionError` has.
 Getting the access token can fail before the call is sent:
 
 - With `credentials`, a failure at the token endpoint is a `UBIKError` with that request's status
-  and id (a `ConnectionError` when no answer came).
+  and id (a `ConnectionError` when no answer came). A right the API key lacks fails here: a
+  `UBIKError` with `statusCode` 400, whose message contains `invalid_scope`.
 - With your own `AuthClient`, a `UBIKError` it throws comes back as it is. Anything else it throws,
   or no token at all, is a `UBIKError` with `statusCode` 0; what it threw is the `cause`. Its
   `requestId` is empty, except after a 401 retry, where it is the id of the call already sent.
@@ -451,7 +456,8 @@ see [Websockets in a browser](#websockets-in-a-browser).
 
 ## Files
 
-`ubik.storage()` and `ubik.audio()` also give each step on its own:
+No right is needed: every API key can. `ubik.storage()` and `ubik.audio()` also give each step on its
+own:
 
 ```ts
 const files = ubik.storage();
