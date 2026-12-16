@@ -2,13 +2,14 @@
 
 TypeScript library for the UBIK API, for Node and browsers.
 
-> **Not released yet.** This library is being built. Its API can still change until version 1.0.
-> It covers the call history (CDRs and recordings) and webhooks; more of the API comes in the next
-> versions.
+It covers the call history and recordings, phone numbers, phones, extensions, virtual receptionists,
+audio files, users, contacts, faxes and billing, and verifies the webhooks UBIK sends you.
 
 ## Install
 
-The package is `@ubik-io/ubik` on npm.
+```sh
+npm install @ubik-io/ubik
+```
 
 ## Requirements
 
