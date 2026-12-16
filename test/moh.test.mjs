@@ -150,13 +150,13 @@ test("update sends PATCH /api/v1/moh/class/{id} with { org_id, update } and the 
 });
 
 test("update: 400 (renaming the default one) is a UBIKError with the API's message", async () => {
-  const { ubik } = client(response(400, "the default music on hold can't be renamed"));
+  const { ubik } = client(response(400, "Cannot rename the default MOH"));
   await assert.rejects(
     ubik.moh().update("default", { description: { value: "x" } }),
     (error) =>
       error instanceof UBIKError &&
       error.statusCode === 400 &&
-      error.message === "the default music on hold can't be renamed",
+      error.message === "Cannot rename the default MOH",
   );
 });
 

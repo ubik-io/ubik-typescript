@@ -175,13 +175,14 @@ A recording has a mixdown (every party in one MP3 file) and one file per channel
 import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 
 const recording = cdr.recording_session_list.find((r) => r.state === "PROCESSED");
 if (recording !== undefined) {
   // A link, valid 5 minutes:
   const link = await ubik.recordings().getMixdownFileLink(cdr.id, recording.mixdown_file_id);
   const file = await ubik.recordings().downloadMixdownFile(cdr.id, recording.mixdown_file_id);
-  await pipeline(Readable.fromWeb(file), createWriteStream("call.mp3"));
+  await pipeline(Readable.fromWeb(file as NodeReadableStream), createWriteStream("call.mp3"));
 }
 ```
 
@@ -356,6 +357,7 @@ Reading needs no right: every API key can. Adding, updating and removing need th
 import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 
 const moh = ubik.moh();
 
@@ -380,7 +382,7 @@ await moh.remove(added.id); // can't be undone; its audio files are kept
 // The system music: what UBIK provides, the same for every organization.
 const system = await moh.listSystemAudio();
 const wav = await moh.downloadSystemAudio("JAZZ"); // 9 to 22 MB, as a stream
-await pipeline(Readable.fromWeb(wav), createWriteStream("JAZZ.wav"));
+await pipeline(Readable.fromWeb(wav as NodeReadableStream), createWriteStream("JAZZ.wav"));
 ```
 
 `list` gives the music on hold by description unless `sort` says otherwise, up to 100 per page. The

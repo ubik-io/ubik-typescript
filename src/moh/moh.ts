@@ -202,7 +202,9 @@ export class Moh {
 
   /**
    * One system music file, a WAV of 9 to 22 MB, to listen to it. In Node, save
-   * it with `pipeline(Readable.fromWeb(stream), createWriteStream(path))`.
+   * it with `pipeline(Readable.fromWeb(stream), createWriteStream(path))`. If
+   * the connection drops while you read it, the stream fails with the
+   * connection's error, not a UBIKError.
    *
    * @param id its id, from listSystemAudio()
    * @throws NotFoundError when there is no system music with this id
