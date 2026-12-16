@@ -3644,7 +3644,7 @@ components:
         channel_list:
           type: array
           description: One channel file per party, then the music on hold; empty until PROCESSED.
-          x-description-fr: Un fichier de canal par personne, puis la musique d'attente ; vide jusqu'à PROCESSED.
+          x-description-fr: Un fichier de canal par personne, puis la musique en attente ; vide jusqu'à PROCESSED.
           items:
             $ref: '#/components/schemas/RecordingChannel'
     RecordingPhone:
@@ -3697,7 +3697,7 @@ components:
             What the file holds. Other values can appear.
             - voice: one party.
             - moh: the music on hold.
-          x-description-fr: "Ce que contient le fichier. D'autres valeurs peuvent apparaître.\n- voice\_: une personne.\n- moh\_: la musique d'attente.\n"
+          x-description-fr: "Ce que contient le fichier. D'autres valeurs peuvent apparaître.\n- voice\_: une personne.\n- moh\_: la musique en attente.\n"
         side:
           type: string
           enum:
@@ -4199,7 +4199,7 @@ components:
         channel_list:
           type: array
           description: One channel file per party, then the music on hold; empty until PROCESSED.
-          x-description-fr: Un fichier de canal par personne, puis la musique d'attente ; vide jusqu'à PROCESSED.
+          x-description-fr: Un fichier de canal par personne, puis la musique en attente ; vide jusqu'à PROCESSED.
           items:
             $ref: '#/components/schemas/RecordingChannel'
         download_url:
@@ -4257,7 +4257,7 @@ components:
         music_on_hold_id:
           type: string
           description: Its music on hold; "default" for the default one.
-          x-description-fr: Sa musique d'attente ; "default" pour celle par défaut.
+          x-description-fr: Sa musique en attente ; "default" pour celle par défaut.
         call_recording_settings:
           type: object
           additionalProperties: true

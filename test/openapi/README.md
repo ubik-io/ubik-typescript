@@ -33,14 +33,11 @@ built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 `music-on-hold.yaml` is the live site's file byte for byte (ubik-www 1.28.0, built from ringo-moh
 8df24c6).
 
-`contacts.yaml` is ahead of the live file: the site's own build, `client/scripts/check-developers.mjs
---write` run in a scratch copy of ubik-www f4d604d (1.27.0) with ringo-contact's
-`client/openapi.yaml` at eebf7df (one favorite view per person); the same build gives every other
-file here byte for byte. The live file is still built from ringo-contact 234ee23. To replace with
-the live site's file once ubik-www publishes eebf7df or later, then add `contacts` to
-`.github/workflows/drift.yml`.
+`call-history.yaml`, `contacts.yaml`, `extensions.yaml` and `phones.yaml` are the live site's files
+byte for byte (ubik-www 1.28.1, built from ringo-cdr cf82cee, ringo-contact f78582c, ringo-extension
+59851a5 and ringo-phone deaa861).
 
-It has the organization contacts, and the personal contacts, contact views and their socket
+`contacts.yaml` has the organization contacts, and the personal contacts, contact views and their socket
 (`/api/v1/contact/me`). The public build marks those 12 routes `x-person-token-only: true`;
 `test/contact-contract.test.mjs` requires the mark and checks it matches the route's shape (no
 `x-api-key-scopes`, `ubikToken: []`).

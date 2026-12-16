@@ -2485,7 +2485,7 @@ components:
         X-Flatten-Response: true, only id and org_id are set; every other field is empty, 0, false
         or null, and so are the fields of its objects.
       x-description-fr: >-
-        Un téléphone de votre organisation, avec sa musique d'attente, son utilisateur et ses
+        Un téléphone de votre organisation, avec sa musique en attente, son utilisateur et ses
         enregistrements. Avec X-Flatten-Response: true, seuls id et org_id sont remplis ; tous les
         autres champs sont vides, 0, false ou null, tout comme les champs de ses objets.
       required:
@@ -2524,7 +2524,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/GetMohClassResponse'
           description: The music on hold the phone's held callers hear.
-          x-description-fr: La musique d'attente qu'entendent les appelants mis en attente par le téléphone.
+          x-description-fr: La musique en attente qu'entendent les appelants mis en attente par le téléphone.
         user_id:
           type: string
           description: The id of the phone's user; empty when the phone has no user.
@@ -2588,7 +2588,7 @@ components:
         A music on hold. The default one (id "default") has the description "default" and no audio
         files.
       x-description-fr: >-
-        Une musique d'attente. Celle par défaut (id « default ») a la description « default » et
+        Une musique en attente. Celle par défaut (id « default ») a la description « default » et
         aucun fichier audio.
       required:
         - id
@@ -2600,7 +2600,7 @@ components:
         id:
           type: string
           description: The music on hold's id.
-          x-description-fr: L'id de la musique d'attente.
+          x-description-fr: L'id de la musique en attente.
         org_id:
           type: string
           description: Your organization's id.
@@ -2608,7 +2608,7 @@ components:
         description:
           type: string
           description: The music on hold's description, shown as its name.
-          x-description-fr: La description de la musique d'attente, affichée comme son nom.
+          x-description-fr: La description de la musique en attente, affichée comme son nom.
         audio_file_list:
           type: array
           nullable: true
@@ -2616,7 +2616,7 @@ components:
             Its audio files, in play order; null for the default music on hold and with
             X-Flatten-Response: true.
           x-description-fr: >-
-            Ses fichiers audio, dans l'ordre de lecture ; null pour la musique d'attente par défaut
+            Ses fichiers audio, dans l'ordre de lecture ; null pour la musique en attente par défaut
             et avec X-Flatten-Response: true.
           items:
             $ref: '#/components/schemas/OrderedFile'
@@ -2624,12 +2624,14 @@ components:
           type: integer
           format: int64
           description: When the music on hold was created, in Unix milliseconds; 0 for the default one.
-          x-description-fr: Quand la musique d'attente a été créée, en millisecondes Unix ; 0 pour celle par défaut.
+          x-description-fr: >-
+            Quand la musique en attente a été créée, en millisecondes Unix ; 0 pour celle par
+            défaut.
     OrderedFile:
       type: object
       additionalProperties: false
       description: An audio file of a music on hold, in play order.
-      x-description-fr: Un fichier audio d'une musique d'attente, dans l'ordre de lecture.
+      x-description-fr: Un fichier audio d'une musique en attente, dans l'ordre de lecture.
       required:
         - audio_file
         - order
@@ -2647,7 +2649,7 @@ components:
       type: object
       additionalProperties: false
       description: A music on hold's audio file.
-      x-description-fr: Un fichier audio d'une musique d'attente.
+      x-description-fr: Un fichier audio d'une musique en attente.
       required:
         - file_type
         - id

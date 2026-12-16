@@ -33,7 +33,8 @@ import type {
  * ubik.contactViews(). Follow them with ubik.personalContacts().subscribe().
  *
  * You have one favorite view, whose id is "favorite". It is always there:
- * get("favorite") and list() return it, empty until members are saved in it.
+ * get("favorite") returns it, and list() lists it like the others, empty
+ * until members are saved in it.
  * Only its member_list changes, with update("favorite", ...). Its description
  * is empty (your app names it) and its creation_timestamp_milli is 0. It can't
  * be added, renamed or removed, and no other view can be a favorite.
@@ -142,7 +143,8 @@ export class ContactViews {
 
   /**
    * Removes a contact view. It can't be undone. Your favorite view can't be
-   * removed; to empty it, update it with an empty member_list.
+   * removed; to remove the members you see, update it with an empty
+   * member_list.
    *
    * @throws UBIKError 400 when it is your favorite view
    * @throws NotFoundError when it isn't one of yours

@@ -160,11 +160,11 @@ export interface StringValue {
 }
 
 /**
- * The new value.
+ * The value the view already has; it never changes.
  */
 export interface BoolValue {
   /**
-   * The new value.
+   * The value the view already has; it never changes.
    */
   value: boolean;
 }
@@ -256,7 +256,7 @@ export interface ContactViewUpdate {
    */
   description?: StringValue;
   /**
-   * The new value.
+   * The value the view already has; it never changes.
    */
   favorite?: BoolValue;
   /**
@@ -391,7 +391,7 @@ export interface ChangeNotice {
    */
   org_id: string;
   /**
-   * The id of what changed; "favorite" for your favorite view.
+   * The id of what changed. On the websocket of your personal contacts and views, "favorite" for your favorite view.
    */
   id: string;
 }
