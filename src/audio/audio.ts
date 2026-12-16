@@ -104,10 +104,11 @@ export class AudioFiles {
    * Converts a file you uploaded into an audio file the phone system can
    * play. The answer is the converted audio file, WAITING_FOR_UPLOAD until
    * its conversion is DONE (follow it with subscribe()); its id is the
-   * audio_file_id virtual receptionists, extensions and phones take. Sending
-   * the same file_id again gives the same converted audio file, and retries
-   * a conversion that failed for a reason worth retrying (possibly into a
-   * new audio file: use the latest answer's id).
+   * audio_file_id virtual receptionists, extensions and phones take, and the
+   * id of a CUSTOM file of a music on hold. Sending the same file_id again
+   * gives the same converted audio file, and retries a conversion that failed
+   * for a reason worth retrying (possibly into a new audio file: use the
+   * latest answer's id).
    *
    * @throws NotFoundError when no file has this file_id in the organization
    */
@@ -143,7 +144,8 @@ export class AudioFiles {
    * (context AUDIO_FILE), follows its status, uploads the content, waits for
    * the scan (DONE), converts it, waits for the conversion (DONE), and
    * returns the converted audio file. Its id is the audio_file_id virtual
-   * receptionists, extensions and phones take.
+   * receptionists, extensions and phones take, and the id of a CUSTOM file of
+   * a music on hold.
    *
    * @param content the file's content, at most about 100 MB
    * @returns the converted audio file, DONE, with its size and download link

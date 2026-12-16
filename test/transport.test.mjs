@@ -380,3 +380,50 @@ test("a download with no answer is a ConnectionError", async () => {
     statusCode: 0,
   });
 });
+
+/** A body that says when it is being read, then fails with the given error. */
+function brokenBody(onRead, error) {
+  return new ReadableStream(
+    {
+      pull(controller) {
+        onRead();
+        controller.error(error);
+      },
+    },
+    { highWaterMark: 0 }, // nothing runs before the first read
+  );
+}
+
+test("aborted while the answer is read, success or refusal: the signal's reason, not a ConnectionError", async () => {
+  for (const status of [200, 500]) {
+    const controller = new AbortController();
+    const reason = new Error("stopped by the app");
+    const body = brokenBody(() => controller.abort(reason), new Error("terminated"));
+    const http = new FakeHttpClient({ status, headers: {}, body });
+    await assert.rejects(
+      newTransport(http).request({
+        method: "GET",
+        path: "/x",
+        scopes: SCOPES,
+        signal: controller.signal,
+      }),
+      (error) => error === reason,
+      `status ${status}`,
+    );
+  }
+});
+
+test("an answer that breaks after the 401 retry is a ConnectionError with the call's request id", async () => {
+  const http = new FakeHttpClient(response(401, "Invalid access token"), {
+    status: 500,
+    headers: {},
+    body: brokenBody(() => {}, new Error("terminated")),
+  });
+  await assert.rejects(
+    newTransport(http).request({ method: "GET", path: "/x", scopes: SCOPES }),
+    (error) =>
+      error instanceof ConnectionError &&
+      error.requestId === http.requests[0].headers["UBIK-Req-Id"] &&
+      error.requestId !== "",
+  );
+});

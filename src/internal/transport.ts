@@ -82,29 +82,27 @@ export class Transport {
    */
   async request<T>(request: ApiRequest): Promise<T> {
     const requestId = crypto.randomUUID();
-    const { authClient } = this.#options;
-
-    let response = await this.#send(request, requestId, false);
-    let text = await read(response, requestId, request.signal);
-    if (response.status === 401 && !isStepUp(text) && authClient.invalidate !== undefined) {
-      authClient.invalidate(request.scopes);
-      response = await this.#send(request, requestId, true);
-      text = await read(response, requestId, request.signal);
+    const response = await this.#call(request, requestId);
+    const text = await read(response, requestId, request.signal);
+    if (text === "") {
+      return undefined as T;
     }
-
-    if (response.status >= 200 && response.status < 300) {
-      if (text === "") {
-        return undefined as T;
-      }
-      try {
-        return JSON.parse(text) as T;
-      } catch (error) {
-        throw new UBIKError("The answer isn't JSON", response.status, requestId, {
-          cause: error,
-        });
-      }
+    try {
+      return JSON.parse(text) as T;
+    } catch (error) {
+      throw new UBIKError("The answer isn't JSON", response.status, requestId, {
+        cause: error,
+      });
     }
-    throw toError(response.status, text, requestId);
+  }
+
+  /**
+   * Sends an API call whose answer is a file, and returns the file as it
+   * comes. Refusals are the same errors as request()'s.
+   */
+  async requestFile(request: ApiRequest): Promise<ReadableStream<Uint8Array>> {
+    const response = await this.#call(request, crypto.randomUUID());
+    return response.body;
   }
 
   /** The host, for the websocket routes. */
@@ -171,6 +169,28 @@ export class Transport {
       );
     }
     return response.body;
+  }
+
+  /**
+   * Sends an API call and returns its 2xx answer, body not read; any other
+   * status is an error. Sends once more with a new token after a 401.
+   */
+  async #call(request: ApiRequest, requestId: string): Promise<HttpClientResponse> {
+    const { authClient } = this.#options;
+    let response = await this.#send(request, requestId, false);
+    if (isSuccess(response)) {
+      return response;
+    }
+    let text = await read(response, requestId, request.signal);
+    if (response.status === 401 && !isStepUp(text) && authClient.invalidate !== undefined) {
+      authClient.invalidate(request.scopes);
+      response = await this.#send(request, requestId, true);
+      if (isSuccess(response)) {
+        return response;
+      }
+      text = await read(response, requestId, request.signal);
+    }
+    throw toError(response.status, text, requestId);
   }
 
   /** retry: the call was already sent once with this request id. */
@@ -284,6 +304,10 @@ export function queryString(query: Record<string, string> | undefined): string {
     ([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`,
   );
   return parts.length === 0 ? "" : `?${parts.join("&")}`;
+}
+
+function isSuccess(response: HttpClientResponse): boolean {
+  return response.status >= 200 && response.status < 300;
 }
 
 function isStepUp(body: string): boolean {
