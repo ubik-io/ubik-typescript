@@ -392,6 +392,10 @@ class ReconnectingSubscription<T> {
     }
     if (this.#missed) {
       this.#callOnReconnect();
+      if (this.#closed) {
+        // onReconnect called close().
+        return;
+      }
     }
     switch (message.type) {
       case "PING":

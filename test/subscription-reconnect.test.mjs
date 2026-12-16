@@ -874,6 +874,7 @@ test("RECONNECT_SOON: the computer's clock being set doesn't change what the old
 
 test("RECONNECT_SOON: close() inside onReconnect: nothing opens or is called after it", async (t) => {
   let calls = 0;
+  const updates = [];
   reconnectWith(t, RENEWAL);
   const made = await server({
     script: (socket, n) => {
@@ -881,13 +882,13 @@ test("RECONNECT_SOON: close() inside onReconnect: nothing opens or is called aft
         reconnectSoon(socket, CLOSE_IN_MS);
         setTimeout(() => socket.close(), CLOSE_IN_MS);
       } else {
-        setTimeout(() => ping(socket), CLOSE_IN_MS + 100);
+        setTimeout(() => socket.sendMessage("DATA", { id: "u" }), CLOSE_IN_MS + 100);
       }
     },
   });
   t.after(() => made.server.close());
   const subscription = await made.ubik.storage().subscribe("f1", {
-    onUpdate() {},
+    onUpdate: (update) => updates.push(update),
     onReconnect: () => {
       calls++;
       subscription.close();
@@ -898,6 +899,7 @@ test("RECONNECT_SOON: close() inside onReconnect: nothing opens or is called aft
   await Promise.all(made.sockets.map((socket) => socket.waitForClose()));
   await sleep(100);
   assert.equal(calls, 1);
+  assert.deepEqual(updates, [], "the update that came with it isn't given after close()");
   assert.equal(made.websockets().length, 2);
 });
 
@@ -930,6 +932,40 @@ test("RECONNECT_SOON: close() while both sockets are open closes both, and nothi
   assert.equal(sockets.length, 2);
   assert.equal(events.includes("onReconnect"), false);
   assert.equal(events.filter((e) => e.startsWith("open")).length, 2);
+});
+
+test("RECONNECT_SOON: the signal aborts, or the reconnection is refused, while the old socket is still open: every socket is closed", async (t) => {
+  for (const end of ["abort", "refusal"]) {
+    await t.test(end, async (t) => {
+      reconnectWith(t, { ...RENEWAL, initialDelayMs: 1, maxDelayMs: 5 });
+      const made = await server({
+        open: (_, n) => (n < 2 ? "open" : 403),
+        ask: () => 403,
+        script: (socket, n) => {
+          if (n === 0) {
+            reconnectSoon(socket);
+          } else if (end === "refusal") {
+            setTimeout(() => socket.close(), 50);
+          }
+        },
+      });
+      t.after(() => made.server.close());
+      const controller = new AbortController();
+      const calls = [];
+      await made.ubik.storage().subscribe("f1", {
+        onUpdate() {},
+        onReconnect: () => calls.push("onReconnect"),
+        onError: (e) => calls.push(e.statusCode),
+        signal: controller.signal,
+      });
+      await until(() => made.sockets.length === 2);
+      await sleep(100);
+      controller.abort();
+      await Promise.all(made.sockets.map((socket) => socket.waitForClose()));
+      await sleep(50);
+      assert.deepEqual(calls, end === "abort" ? [] : [403]);
+    });
+  }
 });
 
 test("RECONNECT_SOON again from the old socket after the next one took over: no other opening", async (t) => {
