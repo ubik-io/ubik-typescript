@@ -959,8 +959,12 @@ test("RECONNECT_SOON: the signal aborts, or the reconnection is refused, while t
         signal: controller.signal,
       });
       await until(() => made.sockets.length === 2);
-      await sleep(100);
-      controller.abort();
+      if (end === "abort") {
+        await sleep(100);
+        controller.abort();
+      } else {
+        await until(() => calls.length === 1);
+      }
       await Promise.all(made.sockets.map((socket) => socket.waitForClose()));
       await sleep(50);
       assert.deepEqual(calls, end === "abort" ? [] : [403]);
