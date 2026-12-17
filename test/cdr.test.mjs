@@ -316,7 +316,7 @@ const PERIOD = [
 ];
 const resourceFilter = (id) => ({ field_name: "resource_id", operator: "=", values: [id] });
 
-test("getTotals for the organization: POST /api/v1/cdr/totals, org_id and list_query only, cdr:r only", async () => {
+test("getTotals for the organization: POST /api/v1/cdr/totals, org_id and list_query only, login and cdr:r", async () => {
   const totals = { wait_band_list_milli: [0], callback_delay_band_list_milli: [0], total_list: [] };
   const { ubik, httpClient, authClient } = client(jsonResponse(200, totals));
   const list_query = { filter: { operation_list: PERIOD } };
@@ -325,7 +325,7 @@ test("getTotals for the organization: POST /api/v1/cdr/totals, org_id and list_q
   assert.equal(request.method, "POST");
   assert.equal(request.url, "https://api.test/api/v1/cdr/totals");
   assert.deepEqual(bodyOf(request), { org_id: ORG, list_query });
-  assert.deepEqual(authClient.calls, [[`cdr:${ORG}:r`]]);
+  assert.deepEqual(authClient.calls, [[`login:${ORG}:rw`, `cdr:${ORG}:r`]]);
 });
 
 test("getTotals for one resource: resource_type and its resource_id filter are sent as given", async () => {
@@ -340,7 +340,7 @@ test("getTotals for one resource: resource_type and its resource_id filter are s
     const list_query = { filter: { operation_list: [...PERIOD, resourceFilter("r-1")] } };
     await ubik.cdrs().getTotals({ resource_type, list_query });
     assert.deepEqual(bodyOf(httpClient.requests[0]), { org_id: ORG, resource_type, list_query });
-    assert.deepEqual(authClient.calls, [[`cdr:${ORG}:r`]]);
+    assert.deepEqual(authClient.calls, [[`login:${ORG}:rw`, `cdr:${ORG}:r`]]);
   }
 });
 
