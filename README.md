@@ -309,8 +309,8 @@ outgoing.user_total_list[0]?.resource.user?.fullname;
 
 Both filters on `start_timestamp_milli` are required. With `resource_type` (incoming:
 `PHONE_NUMBER`, `EXTENSION` or `USER`; outgoing: `USER` or `PHONE`), add a `resource_id` filter
-with its id; the API refuses one without the other with a 400. The incoming totals need the right
-"Call history: Read" only; the outgoing totals need it too, with the login scope every API key has.
+with its id; the API refuses one without the other with a 400. Both totals need the right
+"Call history: Read", with the login scope every API key has.
 Internal calls are never counted, nor emergency calls in the outgoing totals.
 
 ## Extensions

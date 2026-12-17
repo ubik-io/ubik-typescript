@@ -134,16 +134,11 @@ interface OutboundTotalsRequest {
 }
 
 /**
- * The scopes of the CDR, quality, recording and outgoing totals calls: the
- * login scope every API key has, and reading the call history.
+ * The scopes of every call history call (CDRs, quality, recordings, totals):
+ * the login scope every API key has, and reading the call history.
  */
 export function cdrScopes(orgId: string): string[] {
   return [`login:${orgId}:rw`, `cdr:${orgId}:r`];
-}
-
-/** The scope of the incoming totals: reading the call history, and only that. */
-export function cdrReadScopes(orgId: string): string[] {
-  return [`cdr:${orgId}:r`];
 }
 
 /**
@@ -272,7 +267,7 @@ export class Cdrs {
       method: "POST",
       path: "/api/v1/cdr/totals",
       body,
-      scopes: cdrReadScopes(transport.orgId),
+      scopes: cdrScopes(transport.orgId),
     });
   }
 
