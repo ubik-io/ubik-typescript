@@ -124,28 +124,6 @@ test("the SDK calls every route of the file, and only those", () => {
   assert.deepEqual(calls.map(([key]) => key).sort(), [...operations.keys()].sort());
 });
 
-/**
- * The login scope the SDK already asks for on a route whose file doesn't list
- * it yet: the API adds the login check to the incoming totals only after an
- * SDK that asks for it is published. Remove the entry once the file lists it
- * (the test below then fails, as a reminder).
- */
-const LOGIN_BEFORE_FILE = new Set(["POST /api/v1/cdr/totals"]);
-
-/** The scopes the SDK asks for on a route: the file's, and login ahead of it. */
-function expectedScopes(key, operation) {
-  const scopes = operation["x-api-key-scopes"].map((scope) => scope.replace("{org_id}", ORG));
-  if (!LOGIN_BEFORE_FILE.has(key)) {
-    return scopes;
-  }
-  const login = `login:${ORG}:rw`;
-  assert.ok(
-    !scopes.includes(login),
-    `${key}: the file lists ${login}; remove it from LOGIN_BEFORE_FILE`,
-  );
-  return [login, ...scopes];
-}
-
 for (const [key, call] of calls) {
   test(`${key}: method, path, org_id and scopes are the file's; the example comes back as is`, async () => {
     const answer = example(key);
@@ -157,7 +135,9 @@ for (const [key, call] of calls) {
     const [request] = httpClient.requests;
     const { key: called, operation, url } = operationOf(request);
     assert.equal(called, key);
-    assert.deepEqual(authClient.calls, [expectedScopes(key, operation)]);
+    assert.deepEqual(authClient.calls, [
+      operation["x-api-key-scopes"].map((scope) => scope.replace("{org_id}", ORG)),
+    ]);
     const query = parameters(operation).filter((p) => p.in === "query");
     assert.deepEqual(
       [...url.searchParams.keys()],

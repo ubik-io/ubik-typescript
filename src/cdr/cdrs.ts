@@ -250,7 +250,8 @@ export class Cdrs {
    * put on hold, and whether the missed calls were called back. Internal calls
    * are not counted. Every call, or only those of one phone number, extension
    * or user (resource_type and a resource_id filter). Add the half-hours up in
-   * your own time zone. The API key needs the right "Call history: Read".
+   * your own time zone. The API key needs the right "Call history: Read"; the
+   * call also asks login:{org_id}:rw, which every API key has.
    *
    * @throws UBIKError with statusCode 400 when the request is refused, e.g. a
    *   missing start_timestamp_milli >= or < filter, a period longer than 366
