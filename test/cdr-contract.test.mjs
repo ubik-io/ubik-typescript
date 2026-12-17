@@ -126,7 +126,7 @@ test("the SDK calls every route of the file, and only those", () => {
 
 /**
  * The login scope the SDK already asks for on a route whose file doesn't list
- * it yet: ringo-cdr adds the login check to the incoming totals only after an
+ * it yet: the API adds the login check to the incoming totals only after an
  * SDK that asks for it is published. Remove the entry once the file lists it
  * (the test below then fails, as a reminder).
  */
