@@ -1427,14 +1427,19 @@ paths:
       operationId: GetCDRTotals
       security:
         - ubikToken:
+            - login:{org_id}:rw
             - cdr:{org_id}:r
         - ubikToken:
+            - login:{org_id}:rw
             - cdr:{org_id}:rw
         - ubikToken:
+            - login:{org_id}:rw
             - admin:{org_id}:r
         - ubikToken:
+            - login:{org_id}:rw
             - admin:{org_id}:rw
       x-api-key-scopes:
+        - login:{org_id}:rw
         - cdr:{org_id}:r
       x-api-key-rights:
         - en: 'Call history: Read'
