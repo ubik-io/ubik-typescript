@@ -215,7 +215,7 @@ test("both updates the SDK sends match UpdateMeMessageRequest", async () => {
   }
 });
 
-test("the default order the docs give: the SDK's empty sort is newest first", () => {
+test("the file says an empty sort is newest first, the order the SDK's default list relies on", () => {
   const { sort } = site.components.schemas.MeListQuery.properties;
   assert.equal(sort.$ref, "#/components/schemas/MeSort");
   assert.match(

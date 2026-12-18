@@ -22,6 +22,7 @@
     "fax.ts",
     "billing.ts",
     "storage.ts",
-    "contact.ts"
+    "contact.ts",
+    "voicemail.ts"
   ]
 }

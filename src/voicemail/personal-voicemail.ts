@@ -36,7 +36,7 @@ import type {
  * page. Every part is optional: every message of your mailboxes, newest
  * first, 100 per page (the most), page 1.
  */
-interface ListVoicemailQuery {
+interface ListPersonalVoicemailQuery {
   /**
    * Each field at most once, all must match.
    * - is_archived =: "true" or "false".
@@ -89,7 +89,7 @@ export class PersonalVoicemail {
    * @throws NotFoundError when the token's person isn't a user of the
    *   organization
    */
-  list(query: ListVoicemailQuery = {}): PagePromise<GetMeMessageResponse> {
+  list(query: ListPersonalVoicemailQuery = {}): PagePromise<GetMeMessageResponse> {
     const transport = this.#transport;
     return listPages<GetMeMessageResponse>(async (list_query) => {
       const answer = await transport.request<ListMeVoicemailResponse>({
@@ -105,7 +105,8 @@ export class PersonalVoicemail {
   /**
    * One message, with its transcription.
    *
-   * @throws NotFoundError when it isn't in one of your mailboxes
+   * @throws NotFoundError when it isn't in one of your mailboxes, or the
+   *   token's person isn't a user of the organization
    * @throws PermissionDeniedError when the token isn't a person's own
    */
   async get(id: string): Promise<GetMeMessageWithTranscriptionResponse> {
@@ -122,7 +123,8 @@ export class PersonalVoicemail {
    * Archives or unarchives a message, for everyone with the mailbox.
    *
    * @returns the message, as updated
-   * @throws NotFoundError when it isn't in one of your mailboxes
+   * @throws NotFoundError when it isn't in one of your mailboxes, or the
+   *   token's person isn't a user of the organization
    * @throws PermissionDeniedError when the token isn't a person's own
    */
   async update(id: string, update: MeDescriptorUpdate): Promise<GetMeMessageResponse> {
@@ -143,7 +145,8 @@ export class PersonalVoicemail {
    *
    * @throws UBIKError with statusCode 409 when the audio was deleted at the
    *   end of its retention (voicemail_state EXPIRED): don't retry
-   * @throws NotFoundError when it isn't in one of your mailboxes
+   * @throws NotFoundError when it isn't in one of your mailboxes, or the
+   *   token's person isn't a user of the organization
    * @throws PermissionDeniedError when the token isn't a person's own
    */
   async downloadAudio(id: string): Promise<ReadableStream<Uint8Array>> {
@@ -168,6 +171,8 @@ export class PersonalVoicemail {
    *
    * @returns once the websocket is open
    * @throws PermissionDeniedError when the token isn't a person's own
+   * @throws NotFoundError when the token's person isn't a user of the
+   *   organization
    */
   async subscribe(options: SubscribeOptions<ChangeNotice>): Promise<Subscription> {
     const transport = this.#transport;
@@ -188,7 +193,7 @@ export class PersonalVoicemail {
  * give, as the API names them.
  */
 export declare namespace PersonalVoicemail {
-  export type { ListVoicemailQuery };
+  export type { ListPersonalVoicemailQuery };
 }
 
 // generate-types:namespace:start

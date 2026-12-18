@@ -124,6 +124,7 @@ test("downloadAudio sends GET /api/v1/voicemail/me/{id}/audio?org_id= asking aud
   const [request] = httpClient.requests;
   assert.equal(request.url, `https://api.test/api/v1/voicemail/me/m1/audio?org_id=${ORG}`);
   assert.equal(request.headers.Accept, "audio/mpeg");
+  assert.equal(request.timeoutMs, 10 * 60_000);
   assert.deepEqual(authClient.calls, [SCOPES]);
 });
 
