@@ -40,6 +40,7 @@ import { PhoneNumbers } from "./phone-number/phone-numbers.js";
 import { FileStorage } from "./storage/storage.js";
 import { Users } from "./user/users.js";
 import { VERSION } from "./version.js";
+import { PersonalVoicemail } from "./voicemail/personal-voicemail.js";
 import {
   BrowserWebSocketClient,
   NodeWebSocketClient,
@@ -243,6 +244,16 @@ export class UBIK {
    */
   contactViews(): ContactViews {
     return new ContactViews(transportOf(this));
+  }
+
+  /**
+   * The signed-in person's voicemail: the messages of their mailboxes. The
+   * authClient gives the token of a person signed in to a UBIK app (for now,
+   * only UBIK's apps can get one; your apps will be able to soon): an API key
+   * or a client is refused (PermissionDeniedError, 403).
+   */
+  personalVoicemail(): PersonalVoicemail {
+    return new PersonalVoicemail(transportOf(this));
   }
 
   /** The organization itself. */

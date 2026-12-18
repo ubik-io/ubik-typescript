@@ -22,6 +22,7 @@ this library sends, and every webhook it reads, against them.
 | phone-numbers.yaml         | UBIK API phone numbers         | <https://ubik.io/developers/openapi/phone-numbers.yaml>         |
 | phones.yaml                | UBIK API phones                | <https://ubik.io/developers/openapi/phones.yaml>                |
 | virtual-receptionists.yaml | UBIK API virtual receptionists | <https://ubik.io/developers/openapi/virtual-receptionists.yaml> |
+| voicemail.yaml             | UBIK API voicemail             | <https://ubik.io/developers/openapi/voicemail.yaml>             |
 | webhooks.yaml              | UBIK webhooks                  | <https://ubik.io/developers/openapi/webhooks.yaml>              |
 
 The API drift workflow runs `npm run check` against the published files every day. When a file
@@ -36,6 +37,10 @@ built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 `call-history.yaml`, `contacts.yaml`, `extensions.yaml` and `phones.yaml` are the live site's files
 byte for byte (ubik-www 1.28.1, built from ringo-cdr cf82cee, ringo-contact f78582c, ringo-extension
 59851a5 and ringo-phone deaa861).
+
+`voicemail.yaml` is the live site's file byte for byte (ubik-www 1.31.0). Its five routes are
+marked `x-person-token-only: true`, with `login:{org_id}:rw` alone; `test/voicemail-contract.test.mjs`
+requires both.
 
 `contacts.yaml` has the organization contacts, and the personal contacts, contact views and their socket
 (`/api/v1/contact/me`). The public build marks those 12 routes `x-person-token-only: true`;

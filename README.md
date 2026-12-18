@@ -29,7 +29,7 @@ the install to a first call and a verified webhook.
 - Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
 - Calls: [Call history](#call-history)
 - Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones)
-- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views)
+- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal voicemail](#personal-voicemail)
 - Faxes and billing: [Faxes](#faxes), [Billing](#billing)
 - Events: [Webhooks](#webhooks)
 
@@ -826,6 +826,49 @@ the 100, but are not in `member_list`. A new `member_list` replaces the members 
 member sent again that no longer exists is dropped. A member that no longer exists has `extension`
 and `contact` both null, and leaves the view soon. An update that changes nothing returns the item
 and sends no notice.
+
+## Personal voicemail
+
+The messages of the signed-in person's mailboxes: the extensions that ring or notify one of their
+phones, or that they own. Like personal contacts, they take the signed-in person's token, which
+UBIK's apps give through their `authClient`, asked with the scope `login:{org_id}:rw`.
+
+- Accepted: the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
+  your apps will be able to soon.
+- Refused (`PermissionDeniedError`, HTTP 403): an API key or a client, which belongs to the
+  organization, not to a person. An agent impersonating someone is refused too.
+
+Reference: [List your voicemail messages](https://ubik.io/en/developers/reference/list-voicemail-messages).
+
+```ts
+const voicemail = ubik.personalVoicemail();
+
+// Your new messages, newest first: total is the count to show on a badge.
+const unread = await voicemail.list({
+  filter: { operation_list: [{ field_name: "is_archived", operator: "=", values: ["false"] }] },
+});
+unread.total;
+
+const message = await voicemail.get(unread.data[0].id);
+message.transcription.text; // empty when nothing was transcribed
+message.dst_extension.number; // the mailbox
+
+const audio = await voicemail.downloadAudio(message.id); // the MP3
+await voicemail.update(message.id, { is_archived: { value: true } }); // for everyone with the mailbox
+
+// A notice when a message is added (ADD) or archived, unarchived or its audio deleted (UPDATE):
+// read it again with get(). After a reconnection, read the first page and the count again.
+const subscription = await voicemail.subscribe({
+  onUpdate: (notice) => {},
+  onReconnect: () => {},
+});
+subscription.close();
+```
+
+A message stays listed after its audio is deleted at the end of its retention (`voicemail_state`
+`EXPIRED`); its audio is then a `UBIKError` with `statusCode` 409. A `dst_extension_id` filter
+takes only your mailboxes (HTTP 403 otherwise). To page while messages arrive or are archived, ask
+page 1 with `creation_timestamp_milli <=` the oldest message shown, and skip the ids already shown.
 
 ## Faxes
 

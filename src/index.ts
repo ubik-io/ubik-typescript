@@ -64,6 +64,7 @@ export type { SubscribeOptions, Subscription } from "./subscription.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
 export { Users } from "./user/users.js";
 export { VERSION } from "./version.js";
+export { PersonalVoicemail } from "./voicemail/personal-voicemail.js";
 export { cdrAddEvent, type WebhookEvent, type Webhooks } from "./webhook/events.js";
 export { WebhookVerificationError } from "./webhook/webhook-verification-error.js";
 export { type WebhookHeaders, WebhookVerifier } from "./webhook/webhook-verifier.js";

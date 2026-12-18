@@ -1,0 +1,1149 @@
+openapi: 3.0.3
+info:
+  title: UBIK API voicemail
+  x-title-fr: Messagerie vocale de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/voicemail/me/list:
+    post:
+      operationId: ListMeVoicemail
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: List your voicemail messages
+      x-summary-fr: Lister vos messages vocaux
+      description: |
+        List the messages of your mailboxes, one page at a time, newest first.
+        Your mailboxes are the extensions that ring or notify one of your
+        phones, or that you own; an extension your phone only shows as its
+        caller ID is not one of them. A message stays in the list after its
+        audio is deleted at the end of its retention (voicemail_state
+        EXPIRED).
+
+        With is_archived = false and no dst_extension_id filter, total is your
+        number of new messages. To page while messages arrive or are archived,
+        ask page 1 with creation_timestamp_milli <= the oldest message shown,
+        and skip the ids already shown.
+      x-description-fr: |
+        Listez les messages de vos boîtes vocales, une page à la fois, du plus
+        récent au plus ancien. Vos boîtes vocales sont les numéros de poste qui
+        font sonner ou avisent un de vos téléphones, ou dont vous êtes
+        propriétaire ; un poste que votre téléphone affiche seulement comme
+        identifiant de l'appelant n'en fait pas partie. Un message reste dans la
+        liste après la suppression de son audio à la fin de sa conservation
+        (voicemail_state EXPIRED).
+
+        Avec is_archived = false et sans filtre dst_extension_id, total est
+        votre nombre de nouveaux messages. Pour parcourir les pages pendant que
+        des messages arrivent ou sont archivés, demandez la page 1 avec
+        creation_timestamp_milli <= le plus ancien message affiché, et sautez
+        les id déjà affichés.
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListMeVoicemailRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: ''
+                  is_ascending: true
+                limit:
+                  nb_per_page: 100
+                  page: 1
+      responses:
+        '200':
+          description: |
+            The messages of this page, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Les messages de cette page, et le nombre total de résultats.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMeVoicemailResponse'
+              example:
+                data:
+                  - id: 3e9b1d6a-8c2f-4a5e-a7d3-5b1f9c4e2d86
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    creation_timestamp_milli: 2000
+                    caller_id:
+                      name: ''
+                      number: '+15145550103'
+                    dst_extension:
+                      id: 8e4a6d2b-1f9c-4a7e-b3d5-9c2f0a8e4b36
+                      number: 203
+                      description: Reception
+                    is_archived: true
+                    conversation_id: ''
+                    mixdown_duration_milli: 6000
+                    voicemail_state: PROCESSED
+                  - id: 2a7f3c9e-1d5b-4e8a-b6c4-7f0e2d9a1b53
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    creation_timestamp_milli: 2000
+                    caller_id:
+                      name: ''
+                      number: '+15145550102'
+                    dst_extension:
+                      id: 6c1f9a3e-2b7d-4c5a-9e8f-4a0d3b6c1e72
+                      number: 202
+                      description: Support
+                    is_archived: false
+                    conversation_id: ''
+                    mixdown_duration_milli: 6000
+                    voicemail_state: EXPIRED
+                  - id: 1c4e8a2f-6b3d-4f7a-9e15-2d8b6c0a4f31
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    creation_timestamp_milli: 1000
+                    caller_id:
+                      name: Jane Roe
+                      number: '+15145550101'
+                    dst_extension:
+                      id: 5b8e2c4f-9a1d-4e6b-8f3c-2d7a0e5b9c14
+                      number: 201
+                      description: Sales
+                    is_archived: false
+                    conversation_id: 0f6a2d8c-4b9e-4c3a-8e1f-7d5b3a9c2e64
+                    mixdown_duration_milli: 3000
+                    voicemail_state: PROCESSED
+                total: 3
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - list_query has a filter or a sort on a field not listed, an operator the field doesn't
+            take, the same field twice, a filter without a value, more than one value for
+            is_archived or creation_timestamp_milli, an is_archived value that isn't true or false,
+            a creation_timestamp_milli value that isn't a whole number, a page below 1, or
+            nb_per_page outside 1 to 100.
+
+            Body: plain text, naming the problem.
+          x-description-fr: >
+            Requête refusée :
+
+            - Le corps n'est pas du JSON, ou un champ a le mauvais type.
+
+            - org_id est vide.
+
+            - list_query a un filtre ou un tri sur un champ qui n'est pas dans la liste, un
+            opérateur que le champ ne prend pas, deux fois le même champ, un filtre sans valeur,
+            plus d'une valeur pour is_archived ou creation_timestamp_milli, une valeur de
+            is_archived qui n'est pas true ou false, une valeur de creation_timestamp_milli qui
+            n'est pas un nombre entier, une page sous 1, ou un nb_per_page hors de 1 à 100.
+
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_json:
+                  value: unable to parse request body
+                no_org_id:
+                  value: field org_id cannot be empty
+                bad_list_query:
+                  value: filter operator '!=' is not allowed on field 'is_archived'
+                not_true_or_false:
+                  value: >-
+                    field is_archived is boolean and only accepts 'true' or 'false'. Invalid value:
+                    yes
+                not_whole_number:
+                  value: 'field creation_timestamp_milli only accepts whole numbers. Invalid value: 1.5'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenMeList'
+        '404':
+          $ref: '#/components/responses/NotFoundUser'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/voicemail/me/{message_id}:
+    get:
+      operationId: GetMeVoicemail
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: Get a voicemail message
+      x-summary-fr: Lire un message vocal
+      description: |
+        Get one message of your mailboxes, with its transcription. A message
+        whose audio was deleted (voicemail_state EXPIRED) keeps its
+        transcription.
+      x-description-fr: |
+        Lisez un message de vos boîtes vocales, avec sa transcription. Un
+        message dont l'audio a été supprimé (voicemail_state EXPIRED) garde sa
+        transcription.
+      parameters:
+        - $ref: '#/components/parameters/MessageID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      responses:
+        '200':
+          description: |
+            The message, with its transcription.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le message, avec sa transcription.
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMeMessageWithTranscriptionResponse'
+              example:
+                id: 1c4e8a2f-6b3d-4f7a-9e15-2d8b6c0a4f31
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                creation_timestamp_milli: 1000
+                caller_id:
+                  name: Jane Roe
+                  number: '+15145550101'
+                dst_extension:
+                  id: 5b8e2c4f-9a1d-4e6b-8f3c-2d7a0e5b9c14
+                  number: 201
+                  description: Sales
+                is_archived: false
+                conversation_id: 0f6a2d8c-4b9e-4c3a-8e1f-7d5b3a9c2e64
+                mixdown_duration_milli: 3000
+                voicemail_state: PROCESSED
+                transcription:
+                  text: Bonjour, rappelez-moi.
+                  language: fr
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenMe'
+        '404':
+          $ref: '#/components/responses/NotFoundMessage'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    patch:
+      operationId: UpdateMeVoicemail
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: Archive or unarchive a voicemail message
+      x-summary-fr: Archiver ou désarchiver un message vocal
+      description: |
+        Archive or unarchive one message of your mailboxes: is_archived is the
+        only field you can change. Archiving is for the mailbox: everyone who
+        has it sees the change. Sending the value it already has changes
+        nothing.
+      x-description-fr: |
+        Archivez ou désarchivez un message de vos boîtes vocales : is_archived
+        est le seul champ que vous pouvez modifier. L'archivage vaut pour la
+        boîte vocale : tous ceux qui l'ont voient le changement. Envoyer la
+        valeur qu'il a déjà ne change rien.
+      parameters:
+        - $ref: '#/components/parameters/MessageID'
+      requestBody:
+        required: true
+        description: The request, as JSON. A body sent with no Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeMessageRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              update:
+                is_archived:
+                  value: true
+      responses:
+        '200':
+          description: |
+            The message after the change, as the list gives it (without its transcription).
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: |
+            Le message après le changement, comme la liste le donne (sans sa transcription).
+            Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMeMessageResponse'
+              example:
+                id: 1c4e8a2f-6b3d-4f7a-9e15-2d8b6c0a4f31
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                creation_timestamp_milli: 1000
+                caller_id:
+                  name: Jane Roe
+                  number: '+15145550101'
+                dst_extension:
+                  id: 5b8e2c4f-9a1d-4e6b-8f3c-2d7a0e5b9c14
+                  number: 201
+                  description: Sales
+                is_archived: true
+                conversation_id: 0f6a2d8c-4b9e-4c3a-8e1f-7d5b3a9c2e64
+                mixdown_duration_milli: 3000
+                voicemail_state: PROCESSED
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON, a field has the wrong type, or it has a field not listed.
+            - org_id is empty.
+            - update, update.is_archived or update.is_archived.value is missing or null.
+            Body: plain text, naming the problem.
+          x-description-fr: >
+            Requête refusée :
+
+            - Le corps n'est pas du JSON, un champ a le mauvais type, ou il a un champ qui n'est pas
+            dans la liste.
+
+            - org_id est vide.
+
+            - update, update.is_archived ou update.is_archived.value est absent ou null.
+
+            Corps : texte brut, qui nomme le problème.
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                unknown_field:
+                  value: 'unable to parse request body: json: unknown field "x"'
+                no_org_id:
+                  value: field org_id cannot be empty
+                no_is_archived:
+                  value: field update.is_archived is mandatory
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenMe'
+        '404':
+          $ref: '#/components/responses/NotFoundMessage'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/voicemail/me/{message_id}/audio:
+    get:
+      operationId: GetMeVoicemailAudio
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: Download a voicemail message's audio
+      x-summary-fr: Télécharger l'audio d'un message vocal
+      description: |
+        Download the audio of one message of your mailboxes. The answer is the
+        MP3 file itself.
+      x-description-fr: |
+        Téléchargez l'audio d'un message de vos boîtes vocales. La réponse est
+        le fichier MP3 lui-même.
+      parameters:
+        - $ref: '#/components/parameters/MessageID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      responses:
+        '200':
+          description: |
+            The audio.
+            Body: the MP3 file, sent with the header Content-Type: audio/mpeg.
+          x-description-fr: |
+            L'audio.
+            Corps : le fichier MP3, envoyé avec l'en-tête Content-Type: audio/mpeg.
+          headers:
+            Content-Length:
+              description: The file's size in bytes.
+              x-description-fr: La taille du fichier en octets.
+              required: true
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenMe'
+        '404':
+          $ref: '#/components/responses/NotFoundMessage'
+        '409':
+          description: >
+            No audio:
+
+            - The audio was deleted at the end of its retention (the message's voicemail_state is,
+            or will soon be, EXPIRED).
+
+            Body: plain text.
+          x-description-fr: >
+            Aucun audio :
+
+            - L'audio a été supprimé à la fin de sa conservation (le voicemail_state du message est
+            EXPIRED, ou le sera bientôt).
+
+            Corps : texte brut.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: voicemail is EXPIRED
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/voicemail/me/subscribe:
+    get:
+      operationId: SubscribeMeVoicemail
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: Follow your voicemail messages
+      x-summary-fr: Suivre vos messages vocaux
+      description: |
+        Get a notice when a message of your mailboxes arrives, or is archived,
+        unarchived or has its audio deleted. A websocket: send your token in
+        the Authorization header; a page of UBIK's site, which cannot set
+        headers on a websocket, sends it in access_token instead.
+
+        Each DATA message says which message changed and how (the 101 answer
+        shows its fields): re-read it with Get a voicemail message.
+        RECONNECT_SOON says the websocket closes in close_in_ms milliseconds (the time left):
+        open the next one now, re-read your list, and keep reading this one
+        until it closes. The same change can then come twice. It comes 30
+        seconds before the websocket's 10 minutes end, and when your mailboxes
+        may have changed (an extension or a phone assigned or removed). After a
+        dropped connection, open a new websocket and re-read your list, since
+        changes made in between are not sent again.
+
+        Every 20 seconds the websocket sends a PING message. You may answer it
+        with a PONG message holding the same data_base64; the websocket stays
+        open whether you answer or not. PONG is the only message to send: a
+        message that isn't JSON, whose data_base64 isn't base64 or JSON, or
+        whose type isn't PONG closes the websocket.
+      x-description-fr: |
+        Recevez un avis quand un message de vos boîtes vocales arrive, ou est
+        archivé, désarchivé ou voit son audio supprimé. Un websocket : envoyez
+        votre jeton dans l'en-tête Authorization ; une page du site d'UBIK, qui
+        ne peut pas mettre d'en-tête sur un websocket, l'envoie plutôt dans
+        access_token.
+
+        Chaque message DATA dit quel message a changé et comment (la réponse
+        101 montre ses champs) : relisez-le avec Lire un message vocal.
+        RECONNECT_SOON dit que le websocket se ferme dans close_in_ms
+        millisecondes (le temps qui reste) : ouvrez le prochain maintenant, relisez votre liste, et
+        continuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même
+        changement peut alors arriver deux fois. Il arrive 30 secondes avant la
+        fin des 10 minutes du websocket, et quand vos boîtes vocales ont pu
+        changer (un poste ou un téléphone attribué ou retiré). Après une connexion
+        perdue, ouvrez un nouveau websocket et relisez votre liste, car les
+        changements faits entre-temps ne sont pas renvoyés.
+
+        Toutes les 20 secondes, le websocket envoie un message PING. Vous
+        pouvez y répondre par un message PONG qui porte le même data_base64 ;
+        le websocket reste ouvert que vous répondiez ou non. Le PONG est le
+        seul message à envoyer : un message qui n'est pas du JSON, dont le
+        data_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas
+        PONG ferme le websocket.
+      parameters:
+        - $ref: '#/components/parameters/AccessTokenQuery'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      responses:
+        '101':
+          $ref: '#/components/responses/SwitchingProtocols'
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenSocketMe'
+        '404':
+          $ref: '#/components/responses/NotFoundUser'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        The routes under /api/v1/voicemail/me need a person's own token, never
+        an API key's: they read the voicemail of the person who signed in.
+      x-description-fr: |
+        Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.
+        Les routes sous /api/v1/voicemail/me demandent le jeton d'une personne,
+        jamais celui d'une clé d'API : elles lisent la messagerie vocale de la
+        personne connectée.
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: Member of the organization.
+          x-scopes-fr:
+            login:{org_id}:rw: Membre de l'organisation.
+  parameters:
+    MessageID:
+      name: message_id
+      in: path
+      required: true
+      description: The message's id.
+      x-description-fr: L'id du message.
+      schema:
+        type: string
+    OrgIDQuery:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+        minLength: 1
+    AccessTokenQuery:
+      name: access_token
+      in: query
+      required: false
+      description: >-
+        Your token, only for a page of UBIK's site, which cannot set headers on a websocket. Read
+        only when no Authorization header is sent; a request with an Authorization header that isn't
+        a valid token is refused, whatever access_token holds. Never written to a log.
+      x-description-fr: >-
+        Votre jeton, seulement pour une page du site d'UBIK, qui ne peut pas mettre d'en-tête sur un
+        websocket. Lu seulement quand aucun en-tête Authorization n'est envoyé ; une requête avec un
+        en-tête Authorization qui n'est pas un jeton valide est refusée, quoi que contienne
+        access_token. Jamais écrit dans un journal.
+      schema:
+        type: string
+  responses:
+    SwitchingProtocols:
+      description: >
+        The websocket is open. The answer has no body; the content below is the JSON of each message
+        the websocket then sends.
+      x-description-fr: >
+        Le websocket est ouvert. La réponse n'a pas de corps ; le contenu ci-dessous est le JSON de
+        chaque message que le websocket envoie ensuite.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SocketMessage'
+          example:
+            type: DATA
+            data_base64: >-
+              eyJyZXNvdXJjZV90eXBlIjoiVk9JQ0VNQUlMX01FU1NBR0UiLCJhY3Rpb24iOiJVUERBVEUiLCJvcmdfaWQiOiI3ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQiLCJpZCI6IjFjNGU4YTJmLTZiM2QtNGY3YS05ZTE1LTJkOGI2YzBhNGYzMSJ9
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: |
+        Requête refusée :
+        - org_id est vide.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: |
+        Jeton d'accès refusé :
+        - Le jeton d'accès est absent.
+        - Le jeton d'accès a expiré.
+        - Le jeton d'accès est invalide.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenMe:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The token is an API key's or a client's.
+        - The token is an agent's impersonating someone.
+        - The token names no person.
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).
+        - Le jeton est celui d'une clé d'API ou d'un client.
+        - Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.
+        - Le jeton ne nomme aucune personne.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+            api_key:
+              value: A service account cannot use personal voicemail
+            impersonating:
+              value: You cannot use personal voicemail while impersonating
+            no_person:
+              value: access token has no identity
+    ForbiddenMeList:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The token is an API key's or a client's.
+        - The token is an agent's impersonating someone.
+        - The token names no person.
+        - A dst_extension_id value isn't one of your mailboxes.
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).
+        - Le jeton est celui d'une clé d'API ou d'un client.
+        - Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.
+        - Le jeton ne nomme aucune personne.
+        - Une valeur de dst_extension_id n'est pas une de vos boîtes vocales.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+            api_key:
+              value: A service account cannot use personal voicemail
+            impersonating:
+              value: You cannot use personal voicemail while impersonating
+            no_person:
+              value: access token has no identity
+            not_your_mailbox:
+              value: extension '9f3b7a5d-8e2c-4d1f-a6b9-3e7c1a5d8f40' is not one of your mailboxes
+    ForbiddenSocketMe:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The token is an API key's or a client's.
+        - The token is an agent's impersonating someone.
+        - The token names no person.
+        - The request comes from a web page of another site.
+        Body: plain text.
+      x-description-fr: |
+        Refusé :
+        - Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).
+        - Le jeton est celui d'une clé d'API ou d'un client.
+        - Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.
+        - Le jeton ne nomme aucune personne.
+        - La requête vient d'une page web d'un autre site.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
+            api_key:
+              value: A service account cannot use personal voicemail
+            impersonating:
+              value: You cannot use personal voicemail while impersonating
+            no_person:
+              value: access token has no identity
+            other_site:
+              value: |
+                Forbidden
+    NotFoundUser:
+      description: |
+        Not found:
+        - The token's person isn't a user of this organization.
+        Body: plain text.
+      x-description-fr: |
+        Introuvable :
+        - La personne du jeton n'est pas un utilisateur de cette organisation.
+        Corps : texte brut.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: no user found for this account in this org
+    NotFoundMessage:
+      description: |
+        Not found:
+        - The token's person isn't a user of this organization.
+        - No such message is in one of your mailboxes.
+        Body: plain text, empty for a message.
+      x-description-fr: |
+        Introuvable :
+        - La personne du jeton n'est pas un utilisateur de cette organisation.
+        - Ce message n'est dans aucune de vos boîtes vocales.
+        Corps : texte brut, vide pour un message.
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            no_user:
+              value: no user found for this account in this org
+            not_found:
+              value: ''
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: |
+        Erreur du serveur :
+        - Réessayez plus tard.
+        Corps : vide.
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
+          example: ''
+  schemas:
+    Limit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Items per page.
+          x-description-fr: Éléments par page.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.
+    CallerID:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - number
+      description: Who left the message, as the call showed them.
+      x-description-fr: Qui a laissé le message, tel que l'appel l'a montré.
+      properties:
+        name:
+          type: string
+          description: The caller's name. May be empty.
+          x-description-fr: Le nom de l'appelant. Peut être vide.
+        number:
+          type: string
+          description: The caller's number.
+          x-description-fr: Le numéro de l'appelant.
+    ListMeVoicemailRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          $ref: '#/components/schemas/MeListQuery'
+    MeListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          $ref: '#/components/schemas/MeFilter'
+        sort:
+          $ref: '#/components/schemas/MeSort'
+        limit:
+          $ref: '#/components/schemas/Limit'
+    MeFilter:
+      type: object
+      additionalProperties: false
+      description: The filters. Left out, every message of every mailbox.
+      x-description-fr: Les filtres. Absents, tous les messages de toutes vos boîtes vocales.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: All must match; each field at most once.
+          x-description-fr: Toutes doivent correspondre ; chaque champ au plus une fois.
+          items:
+            $ref: '#/components/schemas/MeOperation'
+    MeOperation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. is_archived takes = and one value, "true" or "false";
+        dst_extension_id takes = and one or more of your mailboxes (any of
+        them matches); creation_timestamp_milli takes <, <=, > or >= and one
+        whole number.
+      x-description-fr: |
+        Un filtre. is_archived prend = et une valeur, « true » ou « false » ;
+        dst_extension_id prend = et une ou plusieurs de vos boîtes vocales
+        (n'importe laquelle correspond) ; creation_timestamp_milli prend <, <=,
+        > ou >= et un nombre entier.
+      properties:
+        field_name:
+          type: string
+          enum:
+            - is_archived
+            - dst_extension_id
+            - creation_timestamp_milli
+          description: The field compared.
+          x-description-fr: Le champ comparé.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          minItems: 1
+          description: The values, as strings.
+          x-description-fr: Les valeurs, en chaînes.
+          items:
+            type: string
+    MeSort:
+      type: object
+      additionalProperties: false
+      description: The order. Left out, newest first.
+      x-description-fr: L'ordre. Absent, du plus récent au plus ancien.
+      properties:
+        field_name:
+          type: string
+          enum:
+            - ''
+            - creation_timestamp_milli
+          description: >-
+            The field to sort by. Empty sorts newest first, whatever is_ascending says. Messages
+            left in the same millisecond keep their order from one page to the next.
+          x-description-fr: >-
+            Le champ de tri. Vide trie du plus récent au plus ancien, quoi que dise is_ascending.
+            Les messages laissés dans la même milliseconde gardent leur ordre d'une page à l'autre.
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false (or left out) sorts descending.
+          x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+    ListMeVoicemailResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The messages.
+          x-description-fr: Les messages.
+          items:
+            $ref: '#/components/schemas/GetMeMessageResponse'
+        total:
+          type: integer
+          minimum: 0
+          description: How many messages match, all pages together.
+          x-description-fr: Le nombre de messages correspondants, toutes pages confondues.
+    GetMeMessageResponse:
+      type: object
+      additionalProperties: false
+      description: A message of one of your mailboxes.
+      x-description-fr: Un message d'une de vos boîtes vocales.
+      required:
+        - id
+        - org_id
+        - creation_timestamp_milli
+        - caller_id
+        - dst_extension
+        - is_archived
+        - conversation_id
+        - mixdown_duration_milli
+        - voicemail_state
+      properties:
+        id:
+          type: string
+          description: The message's id.
+          x-description-fr: L'id du message.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the message was left, in Unix milliseconds.
+          x-description-fr: Quand le message a été laissé, en millisecondes Unix.
+        caller_id:
+          $ref: '#/components/schemas/CallerID'
+        dst_extension:
+          $ref: '#/components/schemas/DstExtension'
+        is_archived:
+          type: boolean
+          description: true once someone with the mailbox archived it.
+          x-description-fr: true une fois qu'une personne qui a la boîte vocale l'a archivé.
+        conversation_id:
+          type: string
+          description: The call's conversation, empty when the message has none.
+          x-description-fr: La conversation de l'appel, vide quand le message n'en a pas.
+        mixdown_duration_milli:
+          type: integer
+          format: int64
+          description: The audio's length, in milliseconds.
+          x-description-fr: La durée de l'audio, en millisecondes.
+        voicemail_state:
+          type: string
+          enum:
+            - PROCESSED
+            - EXPIRED
+          description: >-
+            PROCESSED, its audio can be downloaded; EXPIRED, its audio was deleted at the end of its
+            retention.
+          x-description-fr: >-
+            PROCESSED, son audio peut être téléchargé ; EXPIRED, son audio a été supprimé à la fin
+            de sa conservation.
+    GetMeMessageWithTranscriptionResponse:
+      type: object
+      additionalProperties: false
+      description: A message of one of your mailboxes, with its transcription.
+      x-description-fr: Un message d'une de vos boîtes vocales, avec sa transcription.
+      required:
+        - id
+        - org_id
+        - creation_timestamp_milli
+        - caller_id
+        - dst_extension
+        - is_archived
+        - conversation_id
+        - mixdown_duration_milli
+        - voicemail_state
+        - transcription
+      properties:
+        id:
+          type: string
+          description: The message's id.
+          x-description-fr: L'id du message.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the message was left, in Unix milliseconds.
+          x-description-fr: Quand le message a été laissé, en millisecondes Unix.
+        caller_id:
+          $ref: '#/components/schemas/CallerID'
+        dst_extension:
+          $ref: '#/components/schemas/DstExtension'
+        is_archived:
+          type: boolean
+          description: true once someone with the mailbox archived it.
+          x-description-fr: true une fois qu'une personne qui a la boîte vocale l'a archivé.
+        conversation_id:
+          type: string
+          description: The call's conversation, empty when the message has none.
+          x-description-fr: La conversation de l'appel, vide quand le message n'en a pas.
+        mixdown_duration_milli:
+          type: integer
+          format: int64
+          description: The audio's length, in milliseconds.
+          x-description-fr: La durée de l'audio, en millisecondes.
+        voicemail_state:
+          type: string
+          enum:
+            - PROCESSED
+            - EXPIRED
+          description: >-
+            PROCESSED, its audio can be downloaded; EXPIRED, its audio was deleted at the end of its
+            retention.
+          x-description-fr: >-
+            PROCESSED, son audio peut être téléchargé ; EXPIRED, son audio a été supprimé à la fin
+            de sa conservation.
+        transcription:
+          $ref: '#/components/schemas/Transcription'
+    DstExtension:
+      type: object
+      additionalProperties: false
+      description: The mailbox, with its number and description as they are now.
+      x-description-fr: La boîte vocale, avec son numéro et sa description tels qu'ils sont maintenant.
+      required:
+        - id
+        - number
+        - description
+      properties:
+        id:
+          type: string
+          description: The extension's id.
+          x-description-fr: L'id du numéro de poste.
+        number:
+          type: integer
+          description: The extension's number.
+          x-description-fr: Le numéro du poste.
+        description:
+          type: string
+          description: The extension's description. May be empty.
+          x-description-fr: La description du poste. Peut être vide.
+    Transcription:
+      type: object
+      additionalProperties: false
+      description: What the caller said, as text.
+      x-description-fr: Ce que l'appelant a dit, en texte.
+      required:
+        - text
+        - language
+      properties:
+        text:
+          type: string
+          description: Empty when nothing was transcribed (too short, or nothing heard).
+          x-description-fr: Vide quand rien n'a été transcrit (trop court, ou rien d'entendu).
+        language:
+          type: string
+          description: The language the speech was transcribed in, e.g. fr or en.
+          x-description-fr: La langue dans laquelle la parole a été transcrite, p. ex. fr ou en.
+    UpdateMeMessageRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - update
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        update:
+          $ref: '#/components/schemas/MeDescriptorUpdate'
+    MeDescriptorUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - is_archived
+      description: The change.
+      x-description-fr: Le changement.
+      properties:
+        is_archived:
+          type: object
+          additionalProperties: false
+          required:
+            - value
+          description: Archive or unarchive the message.
+          x-description-fr: Archiver ou désarchiver le message.
+          properties:
+            value:
+              type: boolean
+              description: true archives the message; false unarchives it.
+              x-description-fr: true archive le message ; false le désarchive.
+    SocketMessage:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - data_base64
+      description: A websocket message.
+      x-description-fr: Un message du websocket.
+      properties:
+        type:
+          type: string
+          enum:
+            - PING
+            - PONG
+            - DATA
+            - RECONNECT_SOON
+          description: >-
+            DATA, a change to re-read; PING, a check that the websocket is alive; RECONNECT_SOON,
+            the websocket closes soon; PONG, your answer to a PING.
+          x-description-fr: >-
+            DATA, un changement à relire ; PING, une vérification que le websocket est actif ;
+            RECONNECT_SOON, le websocket se ferme bientôt ; PONG, votre réponse à un PING.
+        data_base64:
+          type: string
+          format: byte
+          x-content-schema:
+            $ref: '#/components/schemas/ChangeNotice'
+          description: >-
+            The message's data, JSON in base64. DATA: a change, its fields below. PING:
+            {"id":"..."}, to send back unchanged in your PONG. RECONNECT_SOON:
+            {"close_in_ms":30000}, the time left before this websocket closes, in milliseconds:
+            30000 at the end of its life, up to about 10 minutes when your mailboxes change; open
+            the next one now. PONG: the PING's data_base64.
+          x-description-fr: >-
+            Les données du message, du JSON en base64. DATA : un changement, ses champs ci-dessous.
+            PING : {"id":"..."}, à renvoyer tel quel dans votre PONG. RECONNECT_SOON :
+            {"close_in_ms":30000}, le temps qui reste avant que ce websocket se ferme, en
+            millisecondes : 30000 à la fin de sa vie, jusqu'à environ 10 minutes quand vos boîtes
+            vocales changent ; ouvrez le prochain maintenant. PONG : le data_base64 du PING.
+      example:
+        type: DATA
+        data_base64: >-
+          eyJyZXNvdXJjZV90eXBlIjoiVk9JQ0VNQUlMX01FU1NBR0UiLCJhY3Rpb24iOiJVUERBVEUiLCJvcmdfaWQiOiI3ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQiLCJpZCI6IjFjNGU4YTJmLTZiM2QtNGY3YS05ZTE1LTJkOGI2YzBhNGYzMSJ9
+    ChangeNotice:
+      type: object
+      additionalProperties: false
+      required:
+        - resource_type
+        - action
+        - org_id
+        - id
+      description: A message changed, the data of a DATA message; re-read it with Get a voicemail message.
+      x-description-fr: Un message a changé, les données d'un message DATA ; relisez-le avec Lire un message vocal.
+      properties:
+        resource_type:
+          type: string
+          enum:
+            - VOICEMAIL_MESSAGE
+          description: What changed. VOICEMAIL_MESSAGE, a message of one of your mailboxes.
+          x-description-fr: Ce qui a changé. VOICEMAIL_MESSAGE, un message d'une de vos boîtes vocales.
+        action:
+          type: string
+          enum:
+            - ADD
+            - UPDATE
+          description: How it changed. ADD, a new message; UPDATE, archived, unarchived, or its audio deleted.
+          x-description-fr: >-
+            Comment il a changé. ADD, un nouveau message ; UPDATE, archivé, désarchivé, ou son audio
+            supprimé.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        id:
+          type: string
+          description: The message's id.
+          x-description-fr: L'id du message.
+      example:
+        resource_type: VOICEMAIL_MESSAGE
+        action: UPDATE
+        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+        id: 1c4e8a2f-6b3d-4f7a-9e15-2d8b6c0a4f31
