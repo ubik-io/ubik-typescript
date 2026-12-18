@@ -1,0 +1,214 @@
+/*
+ * Copyright 2026 UBIK inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { listPages } from "../internal/pages.js";
+import { segment } from "../internal/segment.js";
+import { subscribe } from "../internal/subscription.js";
+import { FILE_TIMEOUT_MS, type Transport } from "../internal/transport.js";
+import type { Limit, PagePromise, Sort } from "../list.js";
+import type { SubscribeOptions, Subscription } from "../subscription.js";
+import type * as Types from "./types.js";
+import type {
+  ChangeNotice,
+  GetMeMessageResponse,
+  GetMeMessageWithTranscriptionResponse,
+  ListMeVoicemailResponse,
+  MeDescriptorUpdate,
+  MeOperation,
+  VoicemailSortFieldName,
+} from "./types.js";
+
+/**
+ * What ubik.personalVoicemail().list() takes: the filters, the order and the
+ * page. Every part is optional: every message of your mailboxes, newest
+ * first, 100 per page (the most), page 1.
+ */
+interface ListVoicemailQuery {
+  /**
+   * Each field at most once, all must match.
+   * - is_archived =: "true" or "false".
+   * - dst_extension_id =: one or more of your mailboxes; any of them matches.
+   * - creation_timestamp_milli <, <=, > or >=: one whole number, in Unix milliseconds.
+   */
+  filter?: { operation_list: MeOperation[] };
+  /** Empty (newest first, whatever is_ascending says), or by creation_timestamp_milli. */
+  sort?: Sort<VoicemailSortFieldName>;
+  /** Default: 100 per page (the most), page 1. */
+  limit?: Limit;
+}
+
+/**
+ * The scopes of the voicemail routes: the file's security for them. The
+ * token must also be a person's own (x-person-token-only).
+ */
+function voicemailScopes(orgId: string): string[] {
+  return [`login:${orgId}:rw`];
+}
+
+/**
+ * The messages of your mailboxes: the extensions that ring or notify one of
+ * your phones, or that you own. Get it with ubik.personalVoicemail().
+ *
+ * They take the signed-in person's token, which UBIK's apps give through
+ * their authClient, asked with the scope login:{org_id}:rw. Accepted: the
+ * token of a person signed in to a UBIK app. For now, only UBIK's apps can
+ * get one; your apps will be able to soon. Refused (PermissionDeniedError,
+ * 403): an API key or a client, which belongs to the organization, not to a
+ * person; an agent impersonating someone is refused too.
+ */
+export class PersonalVoicemail {
+  readonly #transport: Transport;
+
+  /** Internal: use ubik.personalVoicemail(). */
+  constructor(transport: Transport) {
+    this.#transport = transport;
+  }
+
+  /**
+   * The messages of your mailboxes, newest first unless query.sort says
+   * otherwise. Returns the first page; `for await` walks every page. A
+   * message stays listed after its audio is deleted (voicemail_state
+   * EXPIRED). With an is_archived = "false" filter alone, total is your
+   * number of new messages.
+   *
+   * @throws PermissionDeniedError when the token isn't a person's own, or a
+   *   dst_extension_id isn't one of your mailboxes
+   * @throws NotFoundError when the token's person isn't a user of the
+   *   organization
+   */
+  list(query: ListVoicemailQuery = {}): PagePromise<GetMeMessageResponse> {
+    const transport = this.#transport;
+    return listPages<GetMeMessageResponse>(async (list_query) => {
+      const answer = await transport.request<ListMeVoicemailResponse>({
+        method: "POST",
+        path: "/api/v1/voicemail/me/list",
+        body: { org_id: transport.orgId, list_query },
+        scopes: voicemailScopes(transport.orgId),
+      });
+      return { data: answer.data, total: answer.total };
+    }, query);
+  }
+
+  /**
+   * One message, with its transcription.
+   *
+   * @throws NotFoundError when it isn't in one of your mailboxes
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async get(id: string): Promise<GetMeMessageWithTranscriptionResponse> {
+    const transport = this.#transport;
+    return transport.request<GetMeMessageWithTranscriptionResponse>({
+      method: "GET",
+      path: `/api/v1/voicemail/me/${segment(id, "id")}`,
+      query: { org_id: transport.orgId },
+      scopes: voicemailScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * Archives or unarchives a message, for everyone with the mailbox.
+   *
+   * @returns the message, as updated
+   * @throws NotFoundError when it isn't in one of your mailboxes
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async update(id: string, update: MeDescriptorUpdate): Promise<GetMeMessageResponse> {
+    const transport = this.#transport;
+    return transport.request<GetMeMessageResponse>({
+      method: "PATCH",
+      path: `/api/v1/voicemail/me/${segment(id, "id")}`,
+      body: { org_id: transport.orgId, update },
+      scopes: voicemailScopes(transport.orgId),
+    });
+  }
+
+  /**
+   * A message's audio, an MP3. In Node, save it with
+   * `pipeline(Readable.fromWeb(stream), createWriteStream(path))`. If the
+   * connection drops while you read it, the stream fails with the
+   * connection's error, not a UBIKError.
+   *
+   * @throws UBIKError with statusCode 409 when the audio was deleted at the
+   *   end of its retention (voicemail_state EXPIRED): don't retry
+   * @throws NotFoundError when it isn't in one of your mailboxes
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async downloadAudio(id: string): Promise<ReadableStream<Uint8Array>> {
+    const transport = this.#transport;
+    return transport.requestFile({
+      method: "GET",
+      path: `/api/v1/voicemail/me/${segment(id, "id")}/audio`,
+      query: { org_id: transport.orgId },
+      headers: { Accept: "audio/mpeg" },
+      scopes: voicemailScopes(transport.orgId),
+      timeoutMs: FILE_TIMEOUT_MS,
+    });
+  }
+
+  /**
+   * Follows the messages of your mailboxes: onUpdate gets a notice each time
+   * one is added (ADD) or archived, unarchived or its audio deleted
+   * (UPDATE). A notice holds the id, never the message: read it again with
+   * get(). The subscription reconnects on its own (onReconnect: notices sent
+   * while it was down are lost, read the first page and the count of new
+   * messages again) until you close it.
+   *
+   * @returns once the websocket is open
+   * @throws PermissionDeniedError when the token isn't a person's own
+   */
+  async subscribe(options: SubscribeOptions<ChangeNotice>): Promise<Subscription> {
+    const transport = this.#transport;
+    return subscribe<ChangeNotice>(
+      transport,
+      {
+        path: "/api/v1/voicemail/me/subscribe",
+        query: { org_id: transport.orgId },
+        scopes: voicemailScopes(transport.orgId),
+      },
+      options,
+    );
+  }
+}
+
+/**
+ * The voicemail types, as PersonalVoicemail.<type>: what the methods take and
+ * give, as the API names them.
+ */
+export declare namespace PersonalVoicemail {
+  export type { ListVoicemailQuery };
+}
+
+// generate-types:namespace:start
+// Generated by scripts/generate-types.js from test/openapi/voicemail.yaml: its types,
+// as PersonalVoicemail.<type>. Do not edit: run `npm run generate`.
+export declare namespace PersonalVoicemail {
+  export type VoicemailFieldName = Types.VoicemailFieldName;
+  export type VoicemailOperator = Types.VoicemailOperator;
+  export type VoicemailSortFieldName = Types.VoicemailSortFieldName;
+  export type VoicemailState = Types.VoicemailState;
+  export type ChangeNoticeResourceType = Types.ChangeNoticeResourceType;
+  export type Action = Types.Action;
+  export type CallerID = Types.CallerID;
+  export type MeOperation = Types.MeOperation;
+  export type ListMeVoicemailResponse = Types.ListMeVoicemailResponse;
+  export type GetMeMessageResponse = Types.GetMeMessageResponse;
+  export type GetMeMessageWithTranscriptionResponse = Types.GetMeMessageWithTranscriptionResponse;
+  export type DstExtension = Types.DstExtension;
+  export type Transcription = Types.Transcription;
+  export type MeDescriptorUpdate = Types.MeDescriptorUpdate;
+  export type ChangeNotice = Types.ChangeNotice;
+}
+// generate-types:namespace:end

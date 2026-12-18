@@ -29,7 +29,7 @@ jobs:
         run: npm ci
       - name: Download the published OpenAPI files
         run: |
-          for name in audio-files authentication billing-account billing-contacts billing-invoices billing-payments call-history contacts extensions fax files music-on-hold organization phone-numbers phones virtual-receptionists webhooks; do
+          for name in audio-files authentication billing-account billing-contacts billing-invoices billing-payments call-history contacts extensions fax files music-on-hold organization phone-numbers phones virtual-receptionists voicemail webhooks; do
             curl --fail --silent --show-error --location \
               --output "test/openapi/$name.yaml" \
               "https://ubik.io/developers/openapi/$name.yaml"

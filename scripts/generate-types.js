@@ -216,6 +216,38 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/voicemail.yaml",
+    types: "src/voicemail/types.ts",
+    namespace: { file: "src/voicemail/personal-voicemail.ts", name: "PersonalVoicemail" },
+    // The requests that carry org_id or wrap update and list_query are
+    // written by hand (MeOperation is generated: the list's Operation has
+    // !=, which this list refuses); the socket messages are the subscription
+    // engine's.
+    skip: [
+      "ListMeVoicemailRequest",
+      "UpdateMeMessageRequest",
+      "MeListQuery",
+      "MeFilter",
+      "MeSort",
+      "Limit",
+      "SocketMessage",
+    ],
+    enums: {
+      "MeOperation.field_name": { name: "VoicemailFieldName", request: true },
+      // No != (the list's Operator has it): named as CDR totals' TotalsOperator.
+      "MeOperation.operator": { name: "VoicemailOperator", request: true },
+      // The sort takes only the creation time (named as InvoiceSortFieldName).
+      "MeSort.field_name": { name: "VoicemailSortFieldName", request: true, allow: [""] },
+      // The message's voicemail_state, the same in the list and the message.
+      "GetMeMessageResponse.voicemail_state": { name: "VoicemailState" },
+      "GetMeMessageWithTranscriptionResponse.voicemail_state": { name: "VoicemailState" },
+      // Named as contacts' notice: ChangeNotice's resource_type, and action.
+      "ChangeNotice.resource_type": { name: "ChangeNoticeResourceType" },
+      "ChangeNotice.action": { name: "Action" },
+      "SocketMessage.type": { plain: true },
+    },
+  },
+  {
     openapi: "test/openapi/files.yaml",
     types: "src/storage/types.ts",
     namespace: { file: "src/storage/storage.ts", name: "FileStorage" },
