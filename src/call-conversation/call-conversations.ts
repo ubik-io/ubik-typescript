@@ -107,7 +107,8 @@ export class CallConversations {
    * The order is the change's: a call's step can arrive late and take its
    * place among older messages. Show one message per payload.message_key.
    *
-   * @param cursor the next_cursor of the previous page. Default: the first page.
+   * @param cursor the next_cursor of the previous page. Default, or empty: the
+   *   first page. An empty next_cursor means no page follows: stop there.
    * @throws NotFoundError when the conversation doesn't exist, or you can't
    *   open it
    * @throws PermissionDeniedError when the token isn't from a member of the
@@ -175,20 +176,23 @@ export class CallConversations {
    * Invites a user of the organization: they can then open the conversation.
    * Inviting someone already invited changes nothing.
    *
-   * @param userId the id of the user, as ubik.users() gives it
+   * @param userId the id of the user, such as a phone's user_id
+   *   (ubik.phones()); not their email
    * @returns the conversation, with its invitations
    * @throws NotFoundError when the conversation doesn't exist, you can't open
    *   it, or the call's first step isn't stored yet
+   * @throws UBIKError with statusCode 400 when userId isn't a user of the
+   *   organization
    * @throws PermissionDeniedError when the token isn't a person's own, or the
-   *   person isn't a user of the organization
+   *   signed-in person isn't a user of the organization
    */
   async addInvitation(id: string, userId: string): Promise<CallConversation> {
     return this.#write<CallConversation>(`${route(id)}/invitation`, { user_id: userId });
   }
 
   /**
-   * Follows a conversation: onUpdate gets a notice each time a message or a
-   * reaction is added. A notice holds the conversation's id, never the
+   * Follows a conversation: onUpdate gets a notice each time a message is
+   * added, or a reaction added or removed. A notice holds the conversation's id, never the
    * message: list the messages again. It can open before the call's first
    * step is stored. The subscription reconnects on its own (onReconnect:
    * notices sent while it was down are lost, list the messages again) until

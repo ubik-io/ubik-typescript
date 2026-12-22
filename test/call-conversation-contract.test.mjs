@@ -162,9 +162,15 @@ for (const [key, call] of calls) {
   });
 }
 
-test("the cursor listMessages sends is the file's query parameter, and an empty next_cursor ends the list", () => {
+test("the cursor listMessages sends is the file's query parameter, and the file says an empty next_cursor is the last page", async () => {
   const { operation } = operations.get(`GET ${ROUTE}/messages/list`);
   const cursor = parameters(operation).find((p) => p.name === "cursor");
+  const httpClient = new FakeHttpClient(
+    response(200, JSON.stringify({ messages: [], next_cursor: "", read_status_list: [] })),
+  );
+  const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
+  await ubik.callConversations().listMessages(ID, "k1");
+  assert.equal(new URL(httpClient.requests[0].url).searchParams.get(cursor.name), "k1");
   assert.equal(cursor.in, "query");
   assert.equal(cursor.required, false);
   assert.match(

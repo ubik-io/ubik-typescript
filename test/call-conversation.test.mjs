@@ -122,6 +122,22 @@ test("listMessages with for await walks every page by next_cursor, an empty page
   );
 });
 
+test("listMessages from a cursor with for await starts at that page, not at the first", async () => {
+  const { conversations, httpClient } = client(
+    bare(200, page(["m2"], "k2")),
+    bare(200, page(["m1"], "")),
+  );
+  const ids = [];
+  for await (const message of conversations.listMessages("c1", "k1")) {
+    ids.push(message.id);
+  }
+  assert.deepEqual(ids, ["m2", "m1"]);
+  assert.deepEqual(
+    httpClient.requests.map((r) => new URL(r.url).searchParams.get("cursor")),
+    ["k1", "k2"],
+  );
+});
+
 test("listMessages with for await requests no further page than the loop reaches, and rejects with a later page's error", async () => {
   const stopped = client(bare(200, page(["m2"], "k1")));
   for await (const _ of stopped.conversations.listMessages("c1")) {
@@ -259,6 +275,26 @@ test("subscribe: an API key's token is asked with login and the call history rig
   (await ubik.callConversations().subscribe("c1", { onUpdate() {} })).close();
   assert.equal(new URLSearchParams(httpClient.requests[0].body).get("scope"), `${CDR} ${LOGIN}`);
   assert.equal(server.requests[0].headers.authorization, "Bearer key-token");
+});
+
+test("subscribe: the options reach the subscription: a reconnection refused with 404 goes to onError", async (t) => {
+  reconnectWith(t);
+  let openings = 0;
+  const server = await startServer({
+    onRequest: () => ({ status: 404, body: "" }),
+    onUpgrade: () => (openings++ === 0 ? "open" : 404),
+    onSocket: (socket) => socket.close(),
+  });
+  t.after(() => server.close());
+  const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), host: server.host });
+  const error = await new Promise((resolve, reject) => {
+    ubik
+      .callConversations()
+      .subscribe("c1", { onUpdate() {}, onError: resolve })
+      .catch(reject);
+  });
+  assert.ok(error instanceof NotFoundError);
+  assert.equal(openings, 2);
 });
 
 test("subscribe: a 404 is a NotFoundError, never retried", async (t) => {

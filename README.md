@@ -204,7 +204,8 @@ const page = await ubik.cdrs().list({
 
 CDRs are sorted by the call's start time, newest first unless `sort.is_ascending` is true. Without a lower bound on `start_timestamp_milli`, the
 API gives the 31 days before the upper bound (or now); a window is at most 93 days, and a page at
-most 100 calls.
+most 100 calls. A `call_conversation_id` filter (`=` only) gives the calls of one
+[conversation](#call-conversations), with no window.
 
 A recording has a mixdown (every party in one MP3 file) and one file per channel:
 
@@ -323,13 +324,16 @@ people write about it. Its id is the `conversation_id` of a voicemail, or the
 const conversations = ubik.callConversations();
 
 const call = await ubik.cdrs().get(cdrId);
+if (call.call_conversation_id === "") return; // the call has no conversation
 const conversation = await conversations.get(call.call_conversation_id);
 conversation.invitation_list; // the people invited to it
 
 // One page: up to 50 messages, newest first, and how far each reader has read.
 const page = await conversations.listMessages(conversation.id);
 page.read_status_list;
-const older = await conversations.listMessages(conversation.id, page.next_cursor); // "" on the last page
+if (page.next_cursor !== "") {
+  const older = await conversations.listMessages(conversation.id, page.next_cursor);
+}
 
 // Or every message.
 for await (const message of conversations.listMessages(conversation.id)) {
@@ -337,7 +341,8 @@ for await (const message of conversations.listMessages(conversation.id)) {
   message.payload.markdown; // the text of a MARKDOWN message
 }
 
-// A notice when a message or a reaction is added: list the messages again, after a reconnection too.
+// A notice when a message is added, or a reaction added or removed: list the messages again,
+// after a reconnection too.
 const subscription = await conversations.subscribe(conversation.id, {
   onUpdate: (notice) => {},
   onReconnect: () => {},
@@ -364,7 +369,7 @@ const added = await conversations.addMessage(conversation.id, {
 });
 await conversations.markRead(conversation.id, added.sequence_id);
 await conversations.react(conversation.id, added.id, "👍"); // again to remove it
-await conversations.addInvitation(conversation.id, userId); // a user of the organization
+await conversations.addInvitation(conversation.id, userId); // a user's id, such as a phone's user_id
 ```
 
 ## Extensions
