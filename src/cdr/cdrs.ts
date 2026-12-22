@@ -54,7 +54,8 @@ interface ListCDRRequest {
   /**
    * Filter, order and page. Without a lower bound on start_timestamp_milli,
    * the API gives the 31 days before the upper bound (or now); a window is at
-   * most 93 days.
+   * most 93 days. A call_conversation_id filter (= only) gives the calls of
+   * one conversation, with no window.
    */
   list_query?: ListCDRQuery;
 }

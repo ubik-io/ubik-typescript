@@ -12,6 +12,7 @@ this library sends, and every webhook it reads, against them.
 | billing-contacts.yaml      | UBIK API billing contacts      | <https://ubik.io/developers/openapi/billing-contacts.yaml>      |
 | billing-invoices.yaml      | UBIK API invoices              | <https://ubik.io/developers/openapi/billing-invoices.yaml>      |
 | billing-payments.yaml      | UBIK API payments              | <https://ubik.io/developers/openapi/billing-payments.yaml>      |
+| call-conversations.yaml    | UBIK API call conversations    | <https://ubik.io/developers/openapi/call-conversations.yaml>    |
 | contacts.yaml              | UBIK API contacts              | <https://ubik.io/developers/openapi/contacts.yaml>              |
 | call-history.yaml          | UBIK API call history          | <https://ubik.io/developers/openapi/call-history.yaml>          |
 | extensions.yaml            | UBIK API extensions            | <https://ubik.io/developers/openapi/extensions.yaml>            |

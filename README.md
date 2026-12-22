@@ -27,7 +27,7 @@ the install to a first call and a verified webhook.
 ## Contents
 
 - Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
-- Calls: [Call history](#call-history)
+- Calls: [Call history](#call-history), [Call conversations](#call-conversations)
 - Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones)
 - Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal voicemail](#personal-voicemail)
 - Faxes and billing: [Faxes](#faxes), [Billing](#billing)
@@ -312,6 +312,60 @@ Both filters on `start_timestamp_milli` are required. With `resource_type` (inco
 with its id; the API refuses one without the other with a 400. Both totals need the right
 "Call history: Read", with the login scope every API key has.
 Internal calls are never counted, nor emergency calls in the outgoing totals.
+
+## Call conversations
+
+The conversation of a call: its steps, voicemail and recordings as they happen, and the messages
+people write about it. Its id is the `conversation_id` of a voicemail, or the
+`call_conversation_id` of a call in the call history (empty when the call has none).
+
+```ts
+const conversations = ubik.callConversations();
+
+const call = await ubik.cdrs().get(cdrId);
+const conversation = await conversations.get(call.call_conversation_id);
+conversation.invitation_list; // the people invited to it
+
+// One page: up to 50 messages, newest first, and how far each reader has read.
+const page = await conversations.listMessages(conversation.id);
+page.read_status_list;
+const older = await conversations.listMessages(conversation.id, page.next_cursor); // "" on the last page
+
+// Or every message.
+for await (const message of conversations.listMessages(conversation.id)) {
+  message.message_type; // MARKDOWN (written by a person), CALL_EVENT, VOICEMAIL, CALL_RECORDING...
+  message.payload.markdown; // the text of a MARKDOWN message
+}
+
+// A notice when a message or a reaction is added: list the messages again, after a reconnection too.
+const subscription = await conversations.subscribe(conversation.id, {
+  onUpdate: (notice) => {},
+  onReconnect: () => {},
+});
+subscription.close();
+```
+
+Who can read a conversation:
+
+- An API key, with the right "Call history: Read".
+- With your own `authClient`, a signed-in person who was on the call, was invited to its
+  conversation, or has its voicemail. Any other conversation is a `NotFoundError`. The library asks
+  for `login:{org_id}:rw` only. When the person has the call history right, have your `authClient`
+  add `cdr:{org_id}:r` to those scopes: they can then read every conversation. Don't add it for a
+  person without the right: the token would be refused.
+
+Writing takes the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
+your apps will be able to soon. An API key or a client gets a `PermissionDeniedError` (HTTP 403).
+
+```ts
+const added = await conversations.addMessage(conversation.id, {
+  message_type: "MARKDOWN",
+  payload: { markdown: "Called back, all good." },
+});
+await conversations.markRead(conversation.id, added.sequence_id);
+await conversations.react(conversation.id, added.id, "👍"); // again to remove it
+await conversations.addInvitation(conversation.id, userId); // a user of the organization
+```
 
 ## Extensions
 

@@ -23,6 +23,7 @@
     "billing.ts",
     "storage.ts",
     "contact.ts",
-    "voicemail.ts"
+    "voicemail.ts",
+    "call-conversation.ts"
   ]
 }

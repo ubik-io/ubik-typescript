@@ -19,6 +19,7 @@ import { AudioFiles } from "./audio/audio.js";
 import type { AuthClient } from "./auth-client.js";
 import { BillingAccount } from "./billing-account/billing-account.js";
 import { BillingContacts } from "./billing-contact/billing-contacts.js";
+import { CallConversations } from "./call-conversation/call-conversations.js";
 import { Cdrs } from "./cdr/cdrs.js";
 import { Recordings } from "./cdr/recordings.js";
 import { ContactViews } from "./contact/contact-views.js";
@@ -135,6 +136,7 @@ export class UBIK {
         httpClient,
         webSocketClient,
         authClient,
+        usesApiKey: options.authClient === undefined,
         timeoutMs,
         userAgent,
       }),
@@ -144,6 +146,17 @@ export class UBIK {
   /** The organization's call history (CDRs). */
   cdrs(): Cdrs {
     return new Cdrs(transportOf(this));
+  }
+
+  /**
+   * The conversations of the organization's calls: each call's steps,
+   * voicemail and recordings, and the messages people write about it. An API
+   * key reads them; writing takes the token of a person signed in to a UBIK
+   * app (for now, only UBIK's apps can get one; your apps will be able to
+   * soon).
+   */
+  callConversations(): CallConversations {
+    return new CallConversations(transportOf(this));
   }
 
   /** The files of the CDRs' recordings. */

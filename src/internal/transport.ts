@@ -39,6 +39,8 @@ export interface TransportOptions {
   /** Opens the websockets; undefined in a browser without one. */
   webSocketClient: WebSocketClient | undefined;
   authClient: AuthClient;
+  /** True when the client signs in with an API key, false with the app's own authClient. */
+  usesApiKey: boolean;
   /** Timeout of each API call. */
   timeoutMs: number;
   /** Sent in Node only: browsers set their own. */
@@ -108,6 +110,14 @@ export class Transport {
   /** The host, for the websocket routes. */
   get host(): string {
     return this.#options.host;
+  }
+
+  /**
+   * True when the client signs in with an API key: the call conversation
+   * reads ask it for a scope a person may not have.
+   */
+  get usesApiKey(): boolean {
+    return this.#options.usesApiKey;
   }
 
   /** Opens the websockets; undefined in a browser without one. */

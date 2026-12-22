@@ -25,6 +25,7 @@ const STEP_UP_BODY =
 function newTransport(httpClient, authClient = new FakeAuthClient(), ...rest) {
   const userAgent = rest.length === 0 ? "test-agent" : rest[0];
   return new Transport({
+    usesApiKey: false,
     host: "https://api.example.test",
     orgId: "org-1",
     httpClient,
