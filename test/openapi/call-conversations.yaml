@@ -663,10 +663,10 @@ paths:
       summary: Follow a conversation
       x-summary-fr: Suivre une conversation
       description: |
-        Open a websocket that tells you when a message or a reaction is added
-        to a call's conversation. It opens before the call's first step is
-        stored too. Send your token in the Authorization header; a page of
-        UBIK's site sends it in access_token instead.
+        Open a websocket that tells you when a message is added to a call's
+        conversation, or a reaction added or removed. It opens before the
+        call's first step is stored too. Send your token in the Authorization
+        header; a page of UBIK's site sends it in access_token instead.
 
         Each DATA message names the conversation: list its messages again.
         RECONNECT_SOON says the websocket closes soon: open the next one now.
@@ -677,7 +677,7 @@ paths:
         Every 20 seconds the websocket sends a PING message. You may answer
         it with a PONG message holding the same data_base64. PONG is the only
         message to send: anything else closes the websocket.
-      x-description-fr: "Ouvrez un websocket qui vous dit quand un message ou une réaction est\najouté à la conversation d'un appel. Il s'ouvre aussi avant que la\npremière étape de l'appel soit enregistrée. Envoyez votre jeton dans\nl'en-tête Authorization ; une page du site d'UBIK l'envoie plutôt\ndans access_token.\n\nChaque message DATA nomme la conversation\_: listez de nouveau ses\nmessages. RECONNECT_SOON dit que le websocket se ferme bientôt\_:\nouvrez le prochain maintenant. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau et listez de nouveau\nles messages, car les avis envoyés entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64.\nLe PONG est le seul message à envoyer\_: tout autre message ferme le\nwebsocket.\n"
+      x-description-fr: "Ouvrez un websocket qui vous dit quand un message est ajouté à la\nconversation d'un appel, ou une réaction ajoutée ou retirée. Il\ns'ouvre aussi avant que la première étape de l'appel soit enregistrée.\nEnvoyez votre jeton dans l'en-tête Authorization ; une page du site\nd'UBIK l'envoie plutôt dans access_token.\n\nChaque message DATA nomme la conversation\_: listez de nouveau ses\nmessages. RECONNECT_SOON dit que le websocket se ferme bientôt\_:\nouvrez le prochain maintenant. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau et listez de nouveau\nles messages, car les avis envoyés entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64.\nLe PONG est le seul message à envoyer\_: tout autre message ferme le\nwebsocket.\n"
       parameters:
         - $ref: '#/components/parameters/CallConversationID'
         - $ref: '#/components/parameters/OrgIDQuery'
@@ -1506,11 +1506,11 @@ components:
         - org_id
         - id
       description: >-
-        A message or a reaction was added to a conversation, the data of a DATA message; list its
-        messages again.
+        A message was added to a conversation, or a reaction added or removed, the data of a DATA
+        message; list its messages again.
       x-description-fr: >-
-        Un message ou une réaction a été ajouté à une conversation, les données d'un message DATA ;
-        listez de nouveau ses messages.
+        Un message a été ajouté à une conversation, ou une réaction ajoutée ou retirée, les données
+        d'un message DATA ; listez de nouveau ses messages.
       properties:
         resource_type:
           type: string
@@ -1522,8 +1522,8 @@ components:
           type: string
           enum:
             - ADD
-          description: How it changed, always ADD (a message or a reaction was added).
-          x-description-fr: Comment il a changé, toujours ADD (un message ou une réaction a été ajouté).
+          description: How it changed, always ADD, even for a removed reaction.
+          x-description-fr: Comment il a changé, toujours ADD, même pour une réaction retirée.
         org_id:
           type: string
           description: Your organization's id.

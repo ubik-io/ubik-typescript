@@ -377,7 +377,7 @@ export interface UserView {
 }
 
 /**
- * A message or a reaction was added to a conversation, the data of a DATA message; list its messages again.
+ * A message was added to a conversation, or a reaction added or removed, the data of a DATA message; list its messages again.
  */
 export interface ChangeNotice {
   /**
@@ -385,7 +385,7 @@ export interface ChangeNotice {
    */
   resource_type: ChangeNoticeResourceType;
   /**
-   * How it changed, always ADD (a message or a reaction was added).
+   * How it changed, always ADD, even for a removed reaction.
    */
   action: Action;
   /**
