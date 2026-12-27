@@ -184,6 +184,7 @@ paths:
                       - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
                       - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
                     picture_url: ''
+                    picture_source: ''
                     last_activity_timestamp_milli: 1793620000000
                     mfa_config_list:
                       - id: 3e8a1c5f-9b2d-4f7e-a6c1-8d4b2e9f7a31
@@ -279,6 +280,7 @@ paths:
                       - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
                       - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
                     picture_url: ''
+                    picture_source: ''
                     last_activity_timestamp_milli: 1793620000000
                     mfa_config_list:
                       - id: 3e8a1c5f-9b2d-4f7e-a6c1-8d4b2e9f7a31
@@ -369,6 +371,7 @@ paths:
                   - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
                   - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
                 picture_url: ''
+                picture_source: ''
                 last_activity_timestamp_milli: 1793620000000
                 mfa_config_list:
                   - id: 3e8a1c5f-9b2d-4f7e-a6c1-8d4b2e9f7a31
@@ -677,6 +680,7 @@ components:
         - timezone
         - scope_list
         - picture_url
+        - picture_source
         - last_activity_timestamp_milli
         - mfa_config_list
       properties:
@@ -708,8 +712,26 @@ components:
             type: string
         picture_url:
           type: string
-          description: The URL of the user's picture; empty when none.
-          x-description-fr: L'URL de la photo de l'utilisateur ; vide s'il n'en a pas.
+          description: >-
+            The address of the user's picture, `https://ubik.io/api/v1/auth/picture/{id}`; empty
+            when none. A new picture gets a new address, so an address always shows the same picture
+            and can be kept in a cache.
+          x-description-fr: >-
+            L'adresse de la photo de l'utilisateur, `https://ubik.io/api/v1/auth/picture/{id}` ;
+            vide s'il n'en a pas. Une nouvelle photo a une nouvelle adresse, donc une adresse montre
+            toujours la même photo et peut être gardée en cache.
+        picture_source:
+          type: string
+          enum:
+            - ''
+            - UPLOAD
+            - OAUTH2_GOOGLE
+            - OAUTH2_MICROSOFT
+          description: >-
+            Where the picture comes from: empty when there is none, UPLOAD when it was uploaded in
+            UBIK, OAUTH2_GOOGLE or OAUTH2_MICROSOFT when it comes from the Google or Microsoft
+            account the user signs in with.
+          x-description-fr: "La provenance de la photo\_: vide s'il n'y en a pas, UPLOAD si elle a été téléversée dans UBIK, OAUTH2_GOOGLE ou OAUTH2_MICROSOFT si elle vient du compte Google ou Microsoft avec lequel l'utilisateur se connecte."
         last_activity_timestamp_milli:
           type: integer
           format: int64
