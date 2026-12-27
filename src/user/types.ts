@@ -18,6 +18,9 @@
 // change the OpenAPI file, then run `npm run generate`.
 
 /** The values known to this library; new values can come, as they are. */
+export type PictureSource = "" | "UPLOAD" | "OAUTH2_GOOGLE" | "OAUTH2_MICROSOFT" | (string & {});
+
+/** The values known to this library; new values can come, as they are. */
 export type MFAMethod = "EMAIL" | "TOTP" | "PASSKEY" | (string & {});
 
 /** The values the API accepts. */
@@ -56,9 +59,13 @@ export interface GetUserResponse {
    */
   scope_list: string[];
   /**
-   * The URL of the user's picture; empty when none.
+   * The address of the user's picture, `https://ubik.io/api/v1/auth/picture/{id}`; empty when none. A new picture gets a new address, so an address always shows the same picture and can be kept in a cache.
    */
   picture_url: string;
+  /**
+   * Where the picture comes from: empty when there is none, UPLOAD when it was uploaded in UBIK, OAUTH2_GOOGLE or OAUTH2_MICROSOFT when it comes from the Google or Microsoft account the user signs in with.
+   */
+  picture_source: PictureSource;
   /**
    * When the user last signed in or refreshed a session, in Unix milliseconds; 0 if never.
    */

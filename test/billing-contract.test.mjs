@@ -119,6 +119,8 @@ function queryValue(schema, value) {
 function checkRequest(request) {
   const { key, entry, url } = operationOf(request);
   const params = parameters(entry);
+  // X-Flatten-Response is never sent: answers are always filled in.
+  assert.ok(Object.keys(request.headers).every((h) => h.toLowerCase() !== "x-flatten-response"));
   const query = params.filter((p) => p.in === "query");
   for (const p of query.filter((p) => p.required)) {
     assert.ok(url.searchParams.has(p.name), `${key}: ${p.name} is required`);

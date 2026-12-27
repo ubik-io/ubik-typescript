@@ -31,9 +31,11 @@ export async function app(ubik: UBIK): Promise<number> {
   // A response enum is open: a new factor reads as a string.
   const method: Users.MFAMethod = factors[0]?.method ?? "TOTP";
   const known: string = method;
+  const source: Users.PictureSource = user.picture_source;
+  const uploaded: boolean = source === "UPLOAD";
   // @ts-expect-error: get takes the email as is, a string
   await users.get({ email: "julie.gagnon@example.com" });
 
-  void [first, badFilter, known];
+  void [first, badFilter, known, uploaded];
   return count;
 }

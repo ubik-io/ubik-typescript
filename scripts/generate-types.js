@@ -525,6 +525,7 @@ const MODULES = [
       "Operation.field_name": { name: "UserFieldName", request: true },
       "Operation.operator": { core: "Operator" },
       "Sort.field_name": { name: "UserFieldName", request: true, allow: [""] },
+      "GetUserResponse.picture_source": { name: "PictureSource" },
       "MFAConfig.method": { name: "MFAMethod" },
       // The token schemas' enums: checked, not written (the AuthClient's).
       "GetTokenRequest.grant_type": { plain: true },

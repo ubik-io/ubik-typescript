@@ -94,6 +94,8 @@ paths:
         as it stood at a moment, filter on created_timestamp_milli <= that
         moment.
       x-description-fr: "Listez les écritures du compte de votre organisation, une page à la\nfois\_: ce qui lui a été facturé (factures), ce qu'elle a payé\n(paiements par carte, virements bancaires, chèques), les crédits, les\nnotes de crédit et les annulations, chacune avec le solde après elle.\nLa plus récente en premier sauf si vous triez autrement. Les\npaiements viennent avec leur reçu et, pour un virement bancaire ou un\nchèque, leur preuve (Lien de la preuve d'un paiement). Pour voir le\ncompte tel qu'il était à un moment, filtrez sur\ncreated_timestamp_milli <= ce moment.\n"
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
       requestBody:
         required: true
         content:
@@ -535,6 +537,17 @@ components:
               Lire et modifier la facturation de l'organisation. Comme billing:{org_id}:r sur ces
               routes.
   parameters:
+    FlattenResponse:
+      name: X-Flatten-Response
+      in: header
+      required: false
+      description: |
+        true: each payment's receipt is not looked up (faster): receipt is
+        always null. The proof and line_type stay.
+        Any other value, or absent: receipts are looked up and described.
+      x-description-fr: "true\_: le reçu de chaque paiement n'est pas cherché (plus\nrapide)\_: receipt est toujours null. La preuve et line_type restent.\nToute autre valeur, ou absent\_: les reçus sont cherchés et décrits.\n"
+      schema:
+        type: string
     CustomerOrgID:
       name: org_id
       in: query
