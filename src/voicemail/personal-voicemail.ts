@@ -64,7 +64,8 @@ interface PersonalVoicemailPage extends Page<GetMeMessageResponse> {
 
 /**
  * The first page of your messages. Used with `for await`, it gives every
- * message, requesting each further page as the loop reaches it.
+ * message, requesting each further page as the loop reaches it: a message
+ * added or archived during the loop can shift the pages.
  */
 interface PersonalVoicemailPagePromise
   extends Promise<PersonalVoicemailPage>,
