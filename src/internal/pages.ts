@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Filter, Limit, ListQuery, Page, PagePromise, Sort } from "../list.js";
+import type { Filter, Limit, ListQuery, Page, Sort } from "../list.js";
 
 /** The list_query sent: every part filled in. */
 export interface FullListQuery {
@@ -23,14 +23,19 @@ export interface FullListQuery {
   limit: Limit;
 }
 
+/** What a list's page P has besides the items, the total and the paging. */
+type OwnFields<T, P extends Page<T>> = Omit<P, keyof Page<T>>;
+
 /** A list route's answer. */
-export interface ListAnswer<T> {
+export type ListAnswer<T, P extends Page<T> = Page<T>> = {
   data: T[] | null;
   total: number;
-}
+} & OwnFields<T, P>;
 
 /** Requests one page. */
-export type FetchPage<T> = (query: FullListQuery) => Promise<ListAnswer<T>>;
+export type FetchPage<T, P extends Page<T> = Page<T>> = (
+  query: FullListQuery,
+) => Promise<ListAnswer<T, P>>;
 
 /** The defaults of the UBIK web app's list queries. */
 export function fullListQuery(query: ListQuery | undefined): FullListQuery {
@@ -42,10 +47,10 @@ export function fullListQuery(query: ListQuery | undefined): FullListQuery {
 }
 
 /** The first page of a list, also usable with `for await`. */
-export function listPages<T>(
-  fetchPage: FetchPage<T>,
+export function listPages<T, P extends Page<T> = Page<T>>(
+  fetchPage: FetchPage<T, P>,
   query: ListQuery | undefined,
-): PagePromise<T> {
+): Promise<P> & AsyncIterable<T> {
   const first = loadPage(fetchPage, fullListQuery(query));
   return Object.assign(first, {
     async *[Symbol.asyncIterator](): AsyncIterator<T> {
@@ -58,13 +63,16 @@ export function listPages<T>(
   });
 }
 
-async function loadPage<T>(fetchPage: FetchPage<T>, query: FullListQuery): Promise<Page<T>> {
+async function loadPage<T, P extends Page<T>>(
+  fetchPage: FetchPage<T, P>,
+  query: FullListQuery,
+): Promise<P> {
   const answer = await fetchPage(query);
   const data = answer.data ?? [];
   const total = answer.total;
   const hasNextPage = (): boolean =>
     data.length > 0 && query.limit.page * query.limit.nb_per_page < total;
-  return {
+  const page: Page<T> = {
     data,
     total,
     hasNextPage,
@@ -73,4 +81,5 @@ async function loadPage<T>(fetchPage: FetchPage<T>, query: FullListQuery): Promi
         ? loadPage(fetchPage, { ...query, limit: { ...query.limit, page: query.limit.page + 1 } })
         : Promise.resolve(null),
   };
+  return { ...answer, ...page } as P;
 }

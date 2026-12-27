@@ -907,6 +907,7 @@ const unread = await voicemail.list({
   filter: { operation_list: [{ field_name: "is_archived", operator: "=", values: ["false"] }] },
 });
 unread.total;
+unread.dst_extension_list; // all your mailboxes, by number, even when no message matches
 
 const message = await voicemail.get(unread.data[0].id);
 message.transcription.text; // empty when nothing was transcribed

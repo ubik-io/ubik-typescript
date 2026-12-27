@@ -164,6 +164,7 @@ for (const [key, call] of calls) {
     if (key === "POST /api/v1/voicemail/me/list") {
       assert.deepEqual(result.data, json.example.data);
       assert.equal(result.total, json.example.total);
+      assert.deepEqual(result.dst_extension_list, json.example.dst_extension_list);
     } else {
       assert.deepEqual(result, json.example);
     }

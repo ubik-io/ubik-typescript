@@ -42,7 +42,7 @@ built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 published on 2026-12-27. The four routes that write in a call conversation are marked
 `x-person-token-only: true`; `test/call-conversation-contract.test.mjs` checks them.
 
-`voicemail.yaml` is the live site's file byte for byte (ubik-www 1.31.0). Its five routes are
+`voicemail.yaml` is the developer site's build of ringo-voicemail 21f1900. Its five routes are
 marked `x-person-token-only: true`, with `login:{org_id}:rw` alone; `test/voicemail-contract.test.mjs`
 requires both.
 

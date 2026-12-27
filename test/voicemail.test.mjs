@@ -55,6 +55,29 @@ test("ubik.personalVoicemail() gives a PersonalVoicemail", () => {
   assert.ok(ubik.personalVoicemail() instanceof PersonalVoicemail);
 });
 
+const MAILBOXES = [
+  { id: "ext-1", number: 201, description: "Reception" },
+  { id: "ext-2", number: 202, description: "" },
+];
+
+test("list: every page has all the mailboxes, a page with no message too", async () => {
+  const { ubik } = client(
+    bare(200, { data: [message("m1")], total: 2, dst_extension_list: MAILBOXES }),
+    bare(200, { data: [message("m2")], total: 2, dst_extension_list: MAILBOXES }),
+    bare(200, { data: [], total: 0, dst_extension_list: MAILBOXES }),
+    bare(200, { data: [], total: 0, dst_extension_list: [] }),
+  );
+  const voicemail = ubik.personalVoicemail();
+  const first = await voicemail.list({ limit: { nb_per_page: 1, page: 1 } });
+  assert.deepEqual(first.dst_extension_list, MAILBOXES);
+  const second = await first.getNextPage();
+  assert.deepEqual(second.data, [message("m2")]);
+  assert.deepEqual(second.dst_extension_list, MAILBOXES);
+  assert.equal(await second.getNextPage(), null);
+  assert.deepEqual((await voicemail.list()).dst_extension_list, MAILBOXES);
+  assert.deepEqual((await voicemail.list()).dst_extension_list, []);
+});
+
 test("list without arguments: POST /api/v1/voicemail/me/list, the default list_query, org_id in the body, login rw; JSON sent as text/plain is read", async () => {
   const { ubik, httpClient, authClient } = client(bare(200, { data: [message("m1")], total: 1 }));
   const page = await ubik.personalVoicemail().list();

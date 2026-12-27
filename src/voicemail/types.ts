@@ -79,6 +79,10 @@ export interface ListMeVoicemailResponse {
    * How many messages match, all pages together.
    */
   total: number;
+  /**
+   * All your mailboxes, sorted by number, whatever the filter and the page. Empty when you have none.
+   */
+  dst_extension_list: DstExtension[];
 }
 
 /**
@@ -102,7 +106,7 @@ export interface GetMeMessageResponse {
    */
   caller_id: CallerID;
   /**
-   * The mailbox, with its number and description as they are now.
+   * A mailbox, which is an extension, with its number and description as they are now.
    */
   dst_extension: DstExtension;
   /**
@@ -144,7 +148,7 @@ export interface GetMeMessageWithTranscriptionResponse {
    */
   caller_id: CallerID;
   /**
-   * The mailbox, with its number and description as they are now.
+   * A mailbox, which is an extension, with its number and description as they are now.
    */
   dst_extension: DstExtension;
   /**
@@ -170,7 +174,7 @@ export interface GetMeMessageWithTranscriptionResponse {
 }
 
 /**
- * The mailbox, with its number and description as they are now.
+ * A mailbox, which is an extension, with its number and description as they are now.
  */
 export interface DstExtension {
   /**
@@ -178,7 +182,7 @@ export interface DstExtension {
    */
   id: string;
   /**
-   * The extension's number.
+   * The extension's number, 0 while it isn't known yet.
    */
   number: number;
   /**
