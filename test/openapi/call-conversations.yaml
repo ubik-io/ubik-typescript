@@ -1,0 +1,1539 @@
+openapi: 3.0.3
+info:
+  title: UBIK API call conversations
+  x-title-fr: Conversations d'appel de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/call-conversation/{call_conversation_id}:
+    get:
+      operationId: GetCallConversation
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: Get a conversation
+      x-summary-fr: Lire une conversation
+      description: |
+        Read a call's conversation and the people invited to it. The people
+        who were on the call are in its CALL_EVENT messages. Before the
+        call's first step is stored, call_id is empty,
+        creation_timestamp_milli is 0 and invitation_list is empty: ask
+        again.
+
+        Who opens it: a member of your organization who was on the call, was
+        invited to it, or has its voicemail in one of their mailboxes, and
+        anyone who can read your organization's call history (cdr:{org_id}:r,
+        or the organization's administrator). An API key opens it only with
+        the call history right.
+      x-description-fr: "Lisez la conversation d'un appel et les personnes qui y sont invitées.\nLes personnes qui étaient dans l'appel sont dans ses messages\nCALL_EVENT. Avant que la première étape de l'appel soit enregistrée,\ncall_id est vide, creation_timestamp_milli vaut 0 et invitation_list\nest vide\_: redemandez plus tard.\n\nQui l'ouvre\_: un membre de votre organisation qui était dans l'appel,\ny a été invité, ou a sa messagerie vocale dans une de ses boîtes\nvocales, et quiconque peut lire l'historique d'appel de votre\norganisation (cdr:{org_id}:r, ou l'administrateur de\nl'organisation). Une clé d'API ne l'ouvre qu'avec le droit sur\nl'historique d'appel.\n"
+      parameters:
+        - $ref: '#/components/parameters/CallConversationID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      responses:
+        '200':
+          description: |
+            The conversation and its invitations.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La conversation et ses invitations.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallConversation'
+              example:
+                id: 0f6a2d8c-4b9e-4c3a-8e1f-7d5b3a9c2e64
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                call_id: 9d2b7e4a-3c1f-4a8e-b6d5-2e8c4f1a7b93
+                creation_timestamp_milli: 1793628900000
+                invitation_list:
+                  - user:
+                      id: 3a9d5f1c-7e2b-4c8a-9f4d-1b6e8c3a5d72
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Marc Tremblay
+                      language: fr
+                      creation_timestamp_milli: 1793542500000
+                      auth_user:
+                        email: marc.tremblay@example.com
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        fullname: Marc Tremblay
+                        picture_url: ''
+                        is_confirmed: true
+                        last_activity_timestamp_milli: 1793628900000
+                    invited_by_user:
+                      id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Julie Gagnon
+                      language: fr
+                      creation_timestamp_milli: 1793542500000
+                      auth_user:
+                        email: julie.gagnon@example.com
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                        is_confirmed: true
+                        last_activity_timestamp_milli: 1793628900000
+                    creation_timestamp_milli: 1793628960000
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenRead'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/call-conversation/{call_conversation_id}/messages/list:
+    get:
+      operationId: ListCallConversationMessages
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: List messages
+      x-summary-fr: Lister les messages
+      description: |
+        Read a page of up to 50 messages, newest first, in the order of the
+        change (a call step's state_timestamp_nano, else the time the
+        message was added), not of arrival: a step can arrive late. Send
+        next_cursor in cursor for the next page; an empty next_cursor is the
+        last page. Empty before the call's first step is stored. The same
+        people open it as the conversation.
+      x-description-fr: "Lisez une page d'au plus 50 messages, les plus récents d'abord, dans\nl'ordre du changement (le state_timestamp_nano d'une étape de\nl'appel, sinon le moment de l'ajout du message), pas de l'arrivée\_:\nune étape peut arriver en retard. Envoyez next_cursor dans cursor\npour la page suivante ; un next_cursor vide est la dernière page.\nVide avant que la première étape de l'appel soit enregistrée. Les\nmêmes personnes l'ouvrent que la conversation.\n"
+      parameters:
+        - $ref: '#/components/parameters/CallConversationID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+        - name: cursor
+          in: query
+          required: false
+          description: The next_cursor of the previous page (opaque); empty for the first page.
+          x-description-fr: Le next_cursor de la page précédente (opaque) ; vide pour la première page.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: |
+            A page of messages, and how far each reader has read.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de messages, et jusqu'où chaque lecteur a lu.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+              example:
+                messages:
+                  - id: a4c7e2f9-8b3d-4a6e-b1f5-3d9c7a2e8b46
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    thread_id: b7e2c9a4-5d1f-4e8b-a3c6-8f2d4b9e1a57
+                    creation_timestamp_nano: 1793629080000000000
+                    author:
+                      email: marc.tremblay@example.com
+                      fullname: Marc Tremblay
+                      picture_url: ''
+                    message_type: MARKDOWN
+                    payload:
+                      markdown: Je m'en occupe.
+                    sequence_id: 3
+                    reactions: []
+                    mention_user_list: []
+                    in_reply_to: null
+                    updated_by_user: null
+                    cdr_id: null
+                    resource_list: []
+                  - id: 6e1b4d8f-2c7a-4f3e-9b5d-8a1c6e4f2b90
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    thread_id: b7e2c9a4-5d1f-4e8b-a3c6-8f2d4b9e1a57
+                    creation_timestamp_nano: 1793629020000000000
+                    author:
+                      email: julie.gagnon@example.com
+                      fullname: Julie Gagnon
+                      picture_url: ''
+                    message_type: MARKDOWN
+                    payload:
+                      markdown: Le client veut un rappel avant 16 h.
+                    sequence_id: 2
+                    reactions:
+                      - emoji: 👍
+                        user_list:
+                          - email: marc.tremblay@example.com
+                            fullname: Marc Tremblay
+                            picture_url: ''
+                        count: 1
+                    mention_user_list: []
+                    in_reply_to: null
+                    updated_by_user: null
+                    cdr_id: null
+                    resource_list: []
+                  - id: 8b3f6d2a-9c4e-4a7b-b5d1-6e2a8f4c9d07
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    thread_id: b7e2c9a4-5d1f-4e8b-a3c6-8f2d4b9e1a57
+                    creation_timestamp_nano: 1793628960000000000
+                    author:
+                      email: ''
+                      fullname: UBIK
+                      picture_url: ''
+                    message_type: VOICEMAIL
+                    payload:
+                      message_id: 1c4e8a2f-6b3d-4f7a-9e15-2d8b6c0a4f31
+                      message_key: VOICEMAIL:1c4e8a2f-6b3d-4f7a-9e15-2d8b6c0a4f31
+                    sequence_id: 1
+                    reactions: []
+                    mention_user_list: []
+                    in_reply_to: null
+                    updated_by_user: null
+                    cdr_id: null
+                    resource_list: []
+                next_cursor: ''
+                read_status_list:
+                  - user:
+                      email: julie.gagnon@example.com
+                      fullname: Julie Gagnon
+                      picture_url: ''
+                    last_read_timestamp_nano: 1793629110000000000
+                    last_read_sequence_id: 3
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - cursor isn't a next_cursor this route gave.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- cursor n'est pas un next_cursor donné par cette route.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                bad_cursor:
+                  value: invalid cursor
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenRead'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/call-conversation/{call_conversation_id}/message:
+    post:
+      operationId: AddCallConversationMessage
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: Write a message
+      x-summary-fr: Écrire un message
+      description: |
+        Add a message (MARKDOWN) to a call's conversation you can open. Every
+        reader of the conversation's websocket is told.
+      x-description-fr: |
+        Ajoutez un message (MARKDOWN) à la conversation d'un appel que vous
+        pouvez ouvrir. Chaque lecteur du websocket de la conversation est
+        averti.
+      parameters:
+        - $ref: '#/components/parameters/CallConversationID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - message_type
+                - payload
+              properties:
+                message_type:
+                  type: string
+                  enum:
+                    - MARKDOWN
+                  description: Always MARKDOWN.
+                  x-description-fr: Toujours MARKDOWN.
+                payload:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - markdown
+                  description: The message.
+                  x-description-fr: Le message.
+                  properties:
+                    markdown:
+                      type: string
+                      description: The text, in Markdown; not empty.
+                      x-description-fr: Le texte, en Markdown ; non vide.
+                mention_user_id_list:
+                  type: array
+                  maxItems: 50
+                  description: The emails of the people the message names, 50 at most.
+                  x-description-fr: Les courriels des personnes que le message nomme, 50 au plus.
+                  items:
+                    type: string
+                reply_to_message_id:
+                  type: string
+                  description: The id of the message this one answers; empty when it answers none.
+                  x-description-fr: L'id du message auquel celui-ci répond ; vide s'il ne répond à aucun.
+            example:
+              message_type: MARKDOWN
+              payload:
+                markdown: Rappel fait, le client est satisfait.
+              mention_user_id_list: []
+              reply_to_message_id: ''
+      responses:
+        '201':
+          description: |
+            The added message.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le message ajouté.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                id: d2f5a8c1-6e9b-4d3a-8c7f-5b2e9a4d1c63
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                thread_id: b7e2c9a4-5d1f-4e8b-a3c6-8f2d4b9e1a57
+                creation_timestamp_nano: 1793629140000000000
+                author:
+                  email: julie.gagnon@example.com
+                  fullname: Julie Gagnon
+                  picture_url: ''
+                message_type: MARKDOWN
+                payload:
+                  markdown: Rappel fait, le client est satisfait.
+                sequence_id: 4
+                reactions: []
+                mention_user_list: []
+                in_reply_to: null
+                updated_by_user: null
+                cdr_id: null
+                resource_list: []
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON.
+            - org_id is empty.
+            - message_type isn't MARKDOWN.
+            - payload.markdown is missing or empty.
+            - mention_user_id_list has more than 50 entries.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- message_type n'est pas MARKDOWN.\n- payload.markdown est absent ou vide.\n- mention_user_id_list a plus de 50 éléments.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_json:
+                  value: unable to parse request body
+                not_markdown:
+                  value: field message_type must be MARKDOWN
+                empty_markdown:
+                  value: field payload.markdown cannot be empty
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenWrite'
+        '404':
+          $ref: '#/components/responses/NotFoundWrite'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/call-conversation/{call_conversation_id}/read:
+    post:
+      operationId: MarkReadCallConversation
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: Mark as read
+      x-summary-fr: Marquer comme lue
+      description: |
+        Mark the messages of a call's conversation read, up to sequence_id.
+        Before the first message there is nothing to mark, and the answer is
+        200 too.
+      x-description-fr: |
+        Marquez les messages de la conversation d'un appel comme lus, jusqu'à
+        sequence_id. Avant le premier message il n'y a rien à marquer, et la
+        réponse est aussi 200.
+      parameters:
+        - $ref: '#/components/parameters/CallConversationID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - sequence_id
+              properties:
+                sequence_id:
+                  type: integer
+                  minimum: 0
+                  description: The sequence_id of the last message read.
+                  x-description-fr: Le sequence_id du dernier message lu.
+            example:
+              sequence_id: 2
+      responses:
+        '200':
+          description: |
+            Marked.
+            Body: empty.
+          x-description-fr: "Marqué.\nCorps\_: vide.\n"
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON.
+            - org_id is empty.
+            - sequence_id is below 0.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- sequence_id est plus petit que 0.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                bad_sequence_id:
+                  value: field sequence_id is invalid
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenWrite'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/call-conversation/{call_conversation_id}/reaction:
+    post:
+      operationId: ReactCallConversationMessage
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: React to a message
+      x-summary-fr: Réagir à un message
+      description: |
+        Add your reaction to a message of a call's conversation, or remove it
+        if you already gave it. Every reader of the conversation's websocket
+        is told.
+      x-description-fr: |
+        Ajoutez votre réaction à un message de la conversation d'un appel, ou
+        retirez-la si vous l'avez déjà donnée. Chaque lecteur du websocket de
+        la conversation est averti.
+      parameters:
+        - $ref: '#/components/parameters/CallConversationID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - message_id
+                - emoji
+              properties:
+                message_id:
+                  type: string
+                  description: The message's id.
+                  x-description-fr: L'id du message.
+                emoji:
+                  type: string
+                  description: One emoji.
+                  x-description-fr: Un seul emoji.
+            example:
+              message_id: a4c7e2f9-8b3d-4a6e-b1f5-3d9c7a2e8b46
+              emoji: 👍
+      responses:
+        '200':
+          description: |
+            Done.
+            Body: empty.
+          x-description-fr: "Fait.\nCorps\_: vide.\n"
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON.
+            - org_id is empty.
+            - message_id is empty.
+            - emoji is empty, or isn't one emoji.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- message_id est vide.\n- emoji est vide, ou n'est pas un seul emoji.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_an_emoji:
+                  value: field emoji must be a single valid emoji character
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenWrite'
+        '404':
+          $ref: '#/components/responses/NotFoundWrite'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/call-conversation/{call_conversation_id}/invitation:
+    post:
+      operationId: AddCallConversationInvitation
+      x-person-token-only: true
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      summary: Invite a colleague
+      x-summary-fr: Inviter un collègue
+      description: |
+        Invite a user of your organization to a call's conversation you can
+        open. They then open it too. Inviting someone who can already open it
+        as invited changes nothing.
+      x-description-fr: |
+        Invitez un utilisateur de votre organisation dans la conversation d'un
+        appel que vous pouvez ouvrir. Il peut ensuite l'ouvrir aussi. Inviter
+        quelqu'un qui l'ouvre déjà comme invité ne change rien.
+      parameters:
+        - $ref: '#/components/parameters/CallConversationID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - user_id
+              properties:
+                user_id:
+                  type: string
+                  description: The id of the user to invite.
+                  x-description-fr: L'id de l'utilisateur à inviter.
+            example:
+              user_id: c5f8b2e7-4a1d-4b9c-8e6f-2d7a9c4b1e38
+      responses:
+        '201':
+          description: |
+            The conversation with its invitations.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "La conversation avec ses invitations.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallConversation'
+              example:
+                id: 0f6a2d8c-4b9e-4c3a-8e1f-7d5b3a9c2e64
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                call_id: 9d2b7e4a-3c1f-4a8e-b6d5-2e8c4f1a7b93
+                creation_timestamp_milli: 1793628900000
+                invitation_list:
+                  - user:
+                      id: 3a9d5f1c-7e2b-4c8a-9f4d-1b6e8c3a5d72
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Marc Tremblay
+                      language: fr
+                      creation_timestamp_milli: 1793542500000
+                      auth_user:
+                        email: marc.tremblay@example.com
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        fullname: Marc Tremblay
+                        picture_url: ''
+                        is_confirmed: true
+                        last_activity_timestamp_milli: 1793628900000
+                    invited_by_user:
+                      id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Julie Gagnon
+                      language: fr
+                      creation_timestamp_milli: 1793542500000
+                      auth_user:
+                        email: julie.gagnon@example.com
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                        is_confirmed: true
+                        last_activity_timestamp_milli: 1793628900000
+                    creation_timestamp_milli: 1793628960000
+                  - user:
+                      id: c5f8b2e7-4a1d-4b9c-8e6f-2d7a9c4b1e38
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Sophie Lavoie
+                      language: fr
+                      creation_timestamp_milli: 1793542500000
+                      auth_user:
+                        email: sophie.lavoie@example.com
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        fullname: Sophie Lavoie
+                        picture_url: ''
+                        is_confirmed: true
+                        last_activity_timestamp_milli: 1793628900000
+                    invited_by_user:
+                      id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      fullname: Julie Gagnon
+                      language: fr
+                      creation_timestamp_milli: 1793542500000
+                      auth_user:
+                        email: julie.gagnon@example.com
+                        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                        is_confirmed: true
+                        last_activity_timestamp_milli: 1793628900000
+                    creation_timestamp_milli: 1793629140000
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON.
+            - org_id is empty.
+            - user_id is empty, or isn't a user of your organization.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- user_id est vide, ou n'est pas un utilisateur de votre organisation.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not_a_user:
+                  value: field user_id is not a user of this org
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenInvitation'
+        '404':
+          $ref: '#/components/responses/NotFoundWrite'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/call-conversation/{call_conversation_id}/subscribe:
+    get:
+      operationId: SubscribeCallConversation
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - cdr:{org_id}:rw
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:r
+        - ubikToken:
+            - login:{org_id}:rw
+            - admin:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+        - cdr:{org_id}:r
+      x-api-key-rights:
+        - en: 'Call history: Read'
+          fr: "Historique d'appel\_: Lecture"
+      summary: Follow a conversation
+      x-summary-fr: Suivre une conversation
+      description: |
+        Open a websocket that tells you when a message is added to a call's
+        conversation, or a reaction added or removed. It opens before the
+        call's first step is stored too. Send your token in the Authorization
+        header; a page of UBIK's site sends it in access_token instead.
+
+        Each DATA message names the conversation: list its messages again.
+        RECONNECT_SOON says the websocket closes soon: open the next one now.
+        A websocket lives 10 minutes at most; after a dropped connection,
+        open a new one and list the messages again, since the notices sent in
+        between are not sent again.
+
+        Every 20 seconds the websocket sends a PING message. You may answer
+        it with a PONG message holding the same data_base64. PONG is the only
+        message to send: anything else closes the websocket.
+      x-description-fr: "Ouvrez un websocket qui vous dit quand un message est ajouté à la\nconversation d'un appel, ou une réaction ajoutée ou retirée. Il\ns'ouvre aussi avant que la première étape de l'appel soit enregistrée.\nEnvoyez votre jeton dans l'en-tête Authorization ; une page du site\nd'UBIK l'envoie plutôt dans access_token.\n\nChaque message DATA nomme la conversation\_: listez de nouveau ses\nmessages. RECONNECT_SOON dit que le websocket se ferme bientôt\_:\nouvrez le prochain maintenant. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau et listez de nouveau\nles messages, car les avis envoyés entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64.\nLe PONG est le seul message à envoyer\_: tout autre message ferme le\nwebsocket.\n"
+      parameters:
+        - $ref: '#/components/parameters/CallConversationID'
+        - $ref: '#/components/parameters/OrgIDQuery'
+        - $ref: '#/components/parameters/AccessTokenQuery'
+      responses:
+        '101':
+          $ref: '#/components/responses/SwitchingProtocols'
+        '400':
+          $ref: '#/components/responses/BadRequestSocket'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenSocket'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope. Writing in a
+        conversation needs a person's own token, never an API key's.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope. Écrire dans une\nconversation demande le jeton d'une personne, jamais celui d'une clé\nd'API.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            cdr:{org_id}:r: Read the organization's call history; opens every call's conversation.
+            cdr:{org_id}:rw: Same as cdr:{org_id}:r here.
+            admin:{org_id}:r: The organization's administrator; opens every call's conversation.
+            admin:{org_id}:rw: Same as admin:{org_id}:r here.
+          x-scopes-fr:
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            cdr:{org_id}:r: Lire l'historique d'appel de l'organisation ; ouvre la conversation de chaque appel.
+            cdr:{org_id}:rw: Comme cdr:{org_id}:r ici.
+            admin:{org_id}:r: L'administrateur de l'organisation ; ouvre la conversation de chaque appel.
+            admin:{org_id}:rw: Comme admin:{org_id}:r ici.
+  parameters:
+    CallConversationID:
+      name: call_conversation_id
+      in: path
+      required: true
+      description: The id of the call's conversation, as the call's phones received it.
+      x-description-fr: L'id de la conversation de l'appel, tel que les téléphones de l'appel l'ont reçu.
+      schema:
+        type: string
+    OrgIDQuery:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      example: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+      schema:
+        type: string
+    AccessTokenQuery:
+      name: access_token
+      in: query
+      required: false
+      description: >-
+        Your token, only for a page of UBIK's site, which cannot set headers on a websocket. Read
+        only when no Authorization header is sent; a request with an Authorization header that isn't
+        a valid token is refused, whatever access_token holds. Never written to a log.
+      x-description-fr: >-
+        Votre jeton, seulement pour une page du site d'UBIK, qui ne peut pas mettre d'en-tête sur un
+        websocket. Lu seulement quand aucun en-tête Authorization n'est envoyé ; une requête avec un
+        en-tête Authorization qui n'est pas un jeton valide est refusée, quoi que contienne
+        access_token. Jamais écrit dans un journal.
+      schema:
+        type: string
+  responses:
+    SwitchingProtocols:
+      description: >
+        The websocket is open. The answer has no body; the content below is the JSON of each message
+        the websocket then sends.
+      x-description-fr: >
+        Le websocket est ouvert. La réponse n'a pas de corps ; le contenu ci-dessous est le JSON de
+        chaque message que le websocket envoie ensuite.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SocketMessage'
+          example:
+            type: DATA
+            data_base64: >-
+              eyJyZXNvdXJjZV90eXBlIjoiY2FsbC1jb252ZXJzYXRpb24iLCJhY3Rpb24iOiJBREQiLCJvcmdfaWQiOiI3ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQiLCJpZCI6IjBmNmEyZDhjLTRiOWUtNGMzYS04ZTFmLTdkNWIzYTljMmU2NCJ9
+    BadRequestOrgID:
+      description: |
+        Request refused:
+        - org_id is empty.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: field org_id cannot be empty
+    BadRequestSocket:
+      description: |
+        Request refused:
+        - org_id is empty.
+        - The request isn't a websocket's.
+        Body: plain text.
+      x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- La requête n'est pas celle d'un websocket.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            no_org_id:
+              value: field org_id cannot be empty
+            not_a_websocket:
+              value: |
+                Bad Request
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenRead:
+      description: >
+        Refused:
+
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+
+        - The token is an API key's or a client's without cdr:{org_id}:r (and isn't the
+        organization's administrator).
+
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton est celui d'une clé d'API ou d'un client sans cdr:{org_id}:r (et il n'est pas l'administrateur de l'organisation).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: Your access_token does not give you access to this org
+            api_key:
+              value: You need scope 'cdr:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:r' to perform this request
+    ForbiddenWrite:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The token is an API key's or a client's.
+        - The token is a UBIK agent's acting as someone.
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton est celui d'une clé d'API ou d'un client.\n- Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: Your access_token does not give you access to this org
+            api_key:
+              value: A service account cannot write in a call conversation
+            impersonating:
+              value: A support session cannot write in a call conversation
+    ForbiddenInvitation:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        - The token is an API key's or a client's.
+        - The token is a UBIK agent's acting as someone.
+        - Your login isn't a user of the organization.
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton est celui d'une clé d'API ou d'un client.\n- Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.\n- Votre connexion n'est pas un utilisateur de l'organisation.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: Your access_token does not give you access to this org
+            api_key:
+              value: A service account cannot write in a call conversation
+            impersonating:
+              value: A support session cannot write in a call conversation
+            no_user:
+              value: Your login has no user in this org
+    ForbiddenSocket:
+      description: >
+        Refused:
+
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+
+        - The token is an API key's or a client's without cdr:{org_id}:r (and isn't the
+        organization's administrator).
+
+        - The request comes from a web page of another site.
+
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton est celui d'une clé d'API ou d'un client sans cdr:{org_id}:r (et il n'est pas l'administrateur de l'organisation).\n- La requête vient d'une page web d'un autre site.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            not_a_member:
+              value: Your access_token does not give you access to this org
+            api_key:
+              value: You need scope 'cdr:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:r' to perform this request
+            other_site:
+              value: |
+                Forbidden
+    NotFound:
+      description: |
+        Not found:
+        - You can't open this conversation, or it doesn't exist in your organization.
+        Body: empty.
+      x-description-fr: "Introuvable\_:\n- Vous ne pouvez pas ouvrir cette conversation, ou elle n'existe pas dans votre organisation.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
+          example: ''
+    NotFoundWrite:
+      description: |
+        Not found:
+        - You can't open this conversation, or it doesn't exist in your organization.
+        - The call's first step isn't stored yet: there is nothing to write into.
+        Body: empty.
+      x-description-fr: "Introuvable\_:\n- Vous ne pouvez pas ouvrir cette conversation, ou elle n'existe pas dans votre organisation.\n- La première étape de l'appel n'est pas encore enregistrée\_: il n'y a rien où écrire.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
+          examples:
+            cannot_open:
+              value: ''
+            not_yet:
+              value: ''
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
+          example: ''
+  schemas:
+    CallConversation:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - call_id
+        - creation_timestamp_milli
+        - invitation_list
+      description: A call's conversation.
+      x-description-fr: La conversation d'un appel.
+      properties:
+        id:
+          type: string
+          description: The conversation's id.
+          x-description-fr: L'id de la conversation.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        call_id:
+          type: string
+          description: The call's id in the call history; empty before the call's first step is stored.
+          x-description-fr: >-
+            L'id de l'appel dans l'historique d'appel ; vide avant que la première étape de l'appel
+            soit enregistrée.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the conversation was created (its first event stored), in milliseconds since 1970
+            (UTC); for a voicemail left before conversations existed, when the voicemail was left; 0
+            before the call's first step is stored.
+          x-description-fr: >-
+            Le moment où la conversation a été créée (son premier événement enregistré), en
+            millisecondes depuis 1970 (UTC) ; pour un message vocal laissé avant l'arrivée des
+            conversations, le moment où il a été laissé ; 0 avant que la première étape de l'appel
+            soit enregistrée.
+        invitation_list:
+          type: array
+          description: The people invited to the conversation, oldest first.
+          x-description-fr: Les personnes invitées dans la conversation, les plus anciennes d'abord.
+          items:
+            $ref: '#/components/schemas/Invitation'
+    Invitation:
+      type: object
+      additionalProperties: false
+      required:
+        - user
+        - invited_by_user
+        - creation_timestamp_milli
+      description: An invitation to the conversation.
+      x-description-fr: Une invitation dans la conversation.
+      properties:
+        user:
+          allOf:
+            - $ref: '#/components/schemas/User'
+          nullable: true
+          description: The invited user; null when the user can no longer be read (left the organization).
+          x-description-fr: >-
+            L'utilisateur invité ; null quand l'utilisateur ne peut plus être lu (a quitté
+            l'organisation).
+        invited_by_user:
+          allOf:
+            - $ref: '#/components/schemas/User'
+          nullable: true
+          description: The user who invited them; null when that user can no longer be read.
+          x-description-fr: L'utilisateur qui l'a invité ; null quand cet utilisateur ne peut plus être lu.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the invitation was made, in milliseconds since 1970 (UTC).
+          x-description-fr: Le moment de l'invitation, en millisecondes depuis 1970 (UTC).
+    User:
+      type: object
+      additionalProperties: false
+      description: A user of the organization, as Get a user gives it.
+      x-description-fr: Un utilisateur de l'organisation, comme Lire un utilisateur le donne.
+      required:
+        - id
+        - org_id
+        - fullname
+        - language
+        - creation_timestamp_milli
+        - auth_user
+      properties:
+        id:
+          type: string
+          description: The user's id.
+          x-description-fr: L'id de l'utilisateur.
+        org_id:
+          type: string
+          description: The user's organization.
+          x-description-fr: L'organisation de l'utilisateur.
+        fullname:
+          type: string
+          description: The user's name.
+          x-description-fr: Le nom de l'utilisateur.
+        language:
+          type: string
+          description: The user's language, fr or en.
+          x-description-fr: La langue de l'utilisateur, fr ou en.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the user was created, in milliseconds since 1970 (UTC).
+          x-description-fr: Le moment de la création de l'utilisateur, en millisecondes depuis 1970 (UTC).
+        auth_user:
+          type: object
+          additionalProperties: false
+          nullable: true
+          description: The user's login; null when the user has none.
+          x-description-fr: La connexion de l'utilisateur ; null quand il n'en a pas.
+          required:
+            - email
+            - org_id
+            - fullname
+            - picture_url
+            - is_confirmed
+            - last_activity_timestamp_milli
+          properties:
+            email:
+              type: string
+              description: The login's email.
+              x-description-fr: Le courriel de la connexion.
+            org_id:
+              type: string
+              description: The login's organization.
+              x-description-fr: L'organisation de la connexion.
+            fullname:
+              type: string
+              description: The login's name.
+              x-description-fr: Le nom de la connexion.
+            picture_url:
+              type: string
+              description: The link to the login's picture; empty when there is none.
+              x-description-fr: Le lien vers la photo de la connexion ; vide s'il n'y en a pas.
+            is_confirmed:
+              type: boolean
+              description: Whether the login's email is confirmed.
+              x-description-fr: Si le courriel de la connexion est confirmé.
+            last_activity_timestamp_milli:
+              type: integer
+              format: int64
+              description: The login's last activity, in milliseconds since 1970 (UTC).
+              x-description-fr: La dernière activité de la connexion, en millisecondes depuis 1970 (UTC).
+    Author:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - picture_url
+      description: >-
+        A person who wrote, reacted, was named or read. An empty email means a message written by
+        UBIK (a step of the call, a voicemail, a recording), with fullname "UBIK".
+      x-description-fr: >-
+        Une personne qui a écrit, réagi, été nommée ou lu. Un courriel vide signifie un message
+        écrit par UBIK (une étape de l'appel, une messagerie vocale, un enregistrement), avec
+        fullname « UBIK ».
+      properties:
+        email:
+          type: string
+          description: The person's login email.
+          x-description-fr: Le courriel de connexion de la personne.
+        fullname:
+          type: string
+          description: The person's name.
+          x-description-fr: Le nom de la personne.
+        picture_url:
+          type: string
+          description: The link to the person's picture; empty when there is none.
+          x-description-fr: Le lien vers la photo de la personne ; vide s'il n'y en a pas.
+    MessageList:
+      type: object
+      additionalProperties: false
+      required:
+        - messages
+        - next_cursor
+        - read_status_list
+      description: A page of messages.
+      x-description-fr: Une page de messages.
+      properties:
+        messages:
+          type: array
+          description: The page's messages, newest first.
+          x-description-fr: Les messages de la page, les plus récents d'abord.
+          items:
+            $ref: '#/components/schemas/Message'
+        next_cursor:
+          type: string
+          description: The cursor of the next page; empty on the last page.
+          x-description-fr: Le curseur de la page suivante ; vide sur la dernière page.
+        read_status_list:
+          type: array
+          description: How far each reader has read.
+          x-description-fr: Jusqu'où chaque lecteur a lu.
+          items:
+            $ref: '#/components/schemas/ReadStatus'
+    ReadStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - user
+        - last_read_timestamp_nano
+        - last_read_sequence_id
+      description: How far one reader has read.
+      x-description-fr: Jusqu'où un lecteur a lu.
+      properties:
+        user:
+          $ref: '#/components/schemas/Author'
+        last_read_timestamp_nano:
+          type: integer
+          format: int64
+          description: When they last marked the conversation read, in nanoseconds since 1970 (UTC).
+          x-description-fr: >-
+            Le moment où la personne a marqué la conversation comme lue la dernière fois, en
+            nanosecondes depuis 1970 (UTC).
+        last_read_sequence_id:
+          type: integer
+          description: The sequence_id of the last message they read.
+          x-description-fr: Le sequence_id du dernier message lu par la personne.
+    Message:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - thread_id
+        - creation_timestamp_nano
+        - author
+        - message_type
+        - payload
+        - sequence_id
+        - reactions
+        - mention_user_list
+        - in_reply_to
+        - updated_by_user
+        - cdr_id
+        - resource_list
+      description: A message of the conversation.
+      x-description-fr: Un message de la conversation.
+      properties:
+        id:
+          type: string
+          description: The message's id.
+          x-description-fr: L'id du message.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        thread_id:
+          type: string
+          description: >-
+            The id of the conversation's message thread, the same for every message of the
+            conversation.
+          x-description-fr: >-
+            L'id du fil de messages de la conversation, le même pour chaque message de la
+            conversation.
+        creation_timestamp_nano:
+          type: integer
+          format: int64
+          description: When the message was added, in nanoseconds since 1970 (UTC).
+          x-description-fr: Le moment de l'ajout du message, en nanosecondes depuis 1970 (UTC).
+        author:
+          $ref: '#/components/schemas/Author'
+        message_type:
+          type: string
+          description: |
+            MARKDOWN (a person's message), CALL_EVENT (a step of the call),
+            VOICEMAIL and VOICEMAIL_TRANSCRIPTION (payload.message_id: read it
+            with the voicemail routes), VOICEMAIL_UPDATE (the voicemail was
+            archived or unarchived), CALL_RECORDING
+            (payload.recording_session_id). Every message UBIK writes carries
+            payload.message_key: show one message per key.
+          x-description-fr: "MARKDOWN (le message d'une personne), CALL_EVENT (une étape de\nl'appel), VOICEMAIL et VOICEMAIL_TRANSCRIPTION (payload.message_id\_:\nlisez-le avec les routes de la messagerie vocale), VOICEMAIL_UPDATE\n(la messagerie a été archivée ou désarchivée), CALL_RECORDING\n(payload.recording_session_id). Chaque message écrit par UBIK porte\npayload.message_key\_: affichez un seul message par clé.\n"
+        payload:
+          type: object
+          additionalProperties: true
+          description: The message's content, by message_type; a MARKDOWN message's text is in markdown.
+          x-description-fr: >-
+            Le contenu du message, selon message_type ; le texte d'un message MARKDOWN est dans
+            markdown.
+        sequence_id:
+          type: integer
+          description: The message's rank in the conversation, by arrival, from 1.
+          x-description-fr: Le rang du message dans la conversation, par arrivée, à partir de 1.
+        reactions:
+          type: array
+          description: The reactions to the message, one per emoji.
+          x-description-fr: Les réactions au message, une par emoji.
+          items:
+            $ref: '#/components/schemas/Reaction'
+        mention_user_list:
+          type: array
+          description: The people the message names.
+          x-description-fr: Les personnes que le message nomme.
+          items:
+            $ref: '#/components/schemas/Author'
+        in_reply_to:
+          allOf:
+            - $ref: '#/components/schemas/MessageReply'
+          nullable: true
+          description: The message this one answers; null when it answers none.
+          x-description-fr: Le message auquel celui-ci répond ; null s'il ne répond à aucun.
+        updated_by_user:
+          allOf:
+            - $ref: '#/components/schemas/User'
+          nullable: true
+          description: For VOICEMAIL_UPDATE, the user who archived or unarchived the voicemail; null otherwise.
+          x-description-fr: >-
+            Pour VOICEMAIL_UPDATE, l'utilisateur qui a archivé ou désarchivé la messagerie ; null
+            sinon.
+        cdr_id:
+          type: string
+          nullable: true
+          description: >-
+            For CALL_RECORDING, the call's id in the call history, to play the recording; null for
+            other messages, or when the call history has no call of this conversation that the
+            reader may see.
+          x-description-fr: >-
+            Pour CALL_RECORDING, l'id de l'appel dans l'historique d'appel, pour écouter
+            l'enregistrement ; null pour les autres messages, ou quand l'historique d'appel n'a
+            aucun appel de cette conversation que le lecteur peut voir.
+        resource_list:
+          type: array
+          description: >-
+            For CALL_EVENT, the users, phones and extensions the step names, with their names and
+            pictures as they are now; empty for other messages.
+          x-description-fr: >-
+            Pour CALL_EVENT, les utilisateurs, téléphones et postes que nomme l'étape, avec leur nom
+            et leur photo actuels ; vide pour les autres messages.
+          items:
+            $ref: '#/components/schemas/ResourceRef'
+    Reaction:
+      type: object
+      additionalProperties: false
+      required:
+        - emoji
+        - user_list
+        - count
+      description: The people who reacted to a message with one emoji.
+      x-description-fr: Les personnes qui ont réagi à un message avec un emoji.
+      properties:
+        emoji:
+          type: string
+          description: The emoji.
+          x-description-fr: L'emoji.
+        user_list:
+          type: array
+          description: Who reacted with it.
+          x-description-fr: Qui a réagi avec lui.
+          items:
+            $ref: '#/components/schemas/Author'
+        count:
+          type: integer
+          description: How many people reacted with it.
+          x-description-fr: Combien de personnes ont réagi avec lui.
+    MessageReply:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - thread_id
+        - creation_timestamp_nano
+        - author
+        - message_type
+        - payload
+        - sequence_id
+        - mention_user_list
+      description: The message another one answers, without its reactions.
+      x-description-fr: Le message auquel un autre répond, sans ses réactions.
+      properties:
+        id:
+          type: string
+          description: The message's id.
+          x-description-fr: L'id du message.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        thread_id:
+          type: string
+          description: The id of the conversation's message thread.
+          x-description-fr: L'id du fil de messages de la conversation.
+        creation_timestamp_nano:
+          type: integer
+          format: int64
+          description: When the message was added, in nanoseconds since 1970 (UTC).
+          x-description-fr: Le moment de l'ajout du message, en nanosecondes depuis 1970 (UTC).
+        author:
+          $ref: '#/components/schemas/Author'
+        message_type:
+          type: string
+          description: The message's type, as in Message.
+          x-description-fr: Le type du message, comme dans Message.
+        payload:
+          type: object
+          additionalProperties: true
+          description: The message's content.
+          x-description-fr: Le contenu du message.
+        sequence_id:
+          type: integer
+          description: The message's rank in the conversation.
+          x-description-fr: Le rang du message dans la conversation.
+        mention_user_list:
+          type: array
+          description: The people the message names.
+          x-description-fr: Les personnes que le message nomme.
+          items:
+            $ref: '#/components/schemas/Author'
+    ResourceRef:
+      type: object
+      additionalProperties: false
+      required:
+        - resource_type
+        - resource_id
+        - extension
+        - phone
+        - user
+      description: >-
+        A user, phone or extension a call's step names. The view of its own type is filled; the
+        other two are null, and so is its own when it can't be read with your rights (deleted, no
+        access).
+      x-description-fr: >-
+        Un utilisateur, un téléphone ou un poste que nomme une étape de l'appel. La vue de son type
+        est remplie ; les deux autres sont null, et la sienne aussi quand elle ne peut pas être lue
+        avec vos droits (supprimé, pas d'accès).
+      properties:
+        resource_type:
+          type: string
+          enum:
+            - USER
+            - PHONE
+            - EXTENSION
+          description: What it is.
+          x-description-fr: Ce que c'est.
+        resource_id:
+          type: string
+          description: Its id.
+          x-description-fr: Son id.
+        extension:
+          type: object
+          additionalProperties: false
+          nullable: true
+          required:
+            - id
+            - number
+            - description
+          description: The extension.
+          x-description-fr: Le poste.
+          properties:
+            id:
+              type: string
+              description: The extension's id.
+              x-description-fr: L'id du poste.
+            number:
+              type: integer
+              description: The extension's number.
+              x-description-fr: Le numéro du poste.
+            description:
+              type: string
+              description: The extension's name.
+              x-description-fr: Le nom du poste.
+        phone:
+          type: object
+          additionalProperties: false
+          nullable: true
+          required:
+            - id
+            - description
+            - user
+          description: The phone.
+          x-description-fr: Le téléphone.
+          properties:
+            id:
+              type: string
+              description: The phone's id.
+              x-description-fr: L'id du téléphone.
+            description:
+              type: string
+              description: The phone's name.
+              x-description-fr: Le nom du téléphone.
+            user:
+              allOf:
+                - $ref: '#/components/schemas/UserView'
+              nullable: true
+              description: The phone's user; null when it has none.
+              x-description-fr: L'utilisateur du téléphone ; null s'il n'en a pas.
+        user:
+          allOf:
+            - $ref: '#/components/schemas/UserView'
+          nullable: true
+          description: The user.
+          x-description-fr: L'utilisateur.
+    UserView:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - fullname
+        - picture_url
+      description: A user's name and picture.
+      x-description-fr: Le nom et la photo d'un utilisateur.
+      properties:
+        id:
+          type: string
+          description: The user's id.
+          x-description-fr: L'id de l'utilisateur.
+        fullname:
+          type: string
+          description: The user's name.
+          x-description-fr: Le nom de l'utilisateur.
+        picture_url:
+          type: string
+          description: The link to the user's picture; empty when there is none.
+          x-description-fr: Le lien vers la photo de l'utilisateur ; vide s'il n'y en a pas.
+    SocketMessage:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - data_base64
+      description: A websocket message.
+      x-description-fr: Un message du websocket.
+      properties:
+        type:
+          type: string
+          enum:
+            - PING
+            - PONG
+            - DATA
+            - RECONNECT_SOON
+          description: >-
+            DATA, a change to re-read; PING, a check that the websocket is alive; RECONNECT_SOON,
+            the websocket closes soon; PONG, your answer to a PING.
+          x-description-fr: >-
+            DATA, un changement à relire ; PING, une vérification que le websocket est actif ;
+            RECONNECT_SOON, le websocket se ferme bientôt ; PONG, votre réponse à un PING.
+        data_base64:
+          type: string
+          format: byte
+          x-content-schema:
+            $ref: '#/components/schemas/ChangeNotice'
+          description: >-
+            The message's data, JSON in base64. DATA: a change, its fields below. PING:
+            {"id":"..."}, to send back unchanged in your PONG. RECONNECT_SOON:
+            {"close_in_ms":30000}, in how many milliseconds this websocket closes: open the next one
+            now. PONG: the PING's data_base64.
+          x-description-fr: "Les données du message, du JSON en base64. DATA\_: un changement, ses champs ci-dessous. PING\_: {\"id\":\"...\"}, à renvoyer tel quel dans votre PONG. RECONNECT_SOON\_: {\"close_in_ms\":30000}, dans combien de millisecondes ce websocket se ferme\_: ouvrez le prochain maintenant. PONG\_: le data_base64 du PING."
+      example:
+        type: DATA
+        data_base64: >-
+          eyJyZXNvdXJjZV90eXBlIjoiY2FsbC1jb252ZXJzYXRpb24iLCJhY3Rpb24iOiJBREQiLCJvcmdfaWQiOiI3ZDFmM2E1Yy0yYjRlLTRmNmEtOGM5ZC0wZTFmMmEzYjRjNWQiLCJpZCI6IjBmNmEyZDhjLTRiOWUtNGMzYS04ZTFmLTdkNWIzYTljMmU2NCJ9
+    ChangeNotice:
+      type: object
+      additionalProperties: false
+      required:
+        - resource_type
+        - action
+        - org_id
+        - id
+      description: >-
+        A message was added to a conversation, or a reaction added or removed, the data of a DATA
+        message; list its messages again.
+      x-description-fr: >-
+        Un message a été ajouté à une conversation, ou une réaction ajoutée ou retirée, les données
+        d'un message DATA ; listez de nouveau ses messages.
+      properties:
+        resource_type:
+          type: string
+          enum:
+            - call-conversation
+          description: What changed, always call-conversation.
+          x-description-fr: Ce qui a changé, toujours call-conversation.
+        action:
+          type: string
+          enum:
+            - ADD
+          description: How it changed, always ADD, even for a removed reaction.
+          x-description-fr: Comment il a changé, toujours ADD, même pour une réaction retirée.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        id:
+          type: string
+          description: The conversation's id.
+          x-description-fr: L'id de la conversation.
+      example:
+        resource_type: call-conversation
+        action: ADD
+        org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+        id: 0f6a2d8c-4b9e-4c3a-8e1f-7d5b3a9c2e64

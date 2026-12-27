@@ -4,7 +4,7 @@ import {
   NotFoundError,
   type PersonalVoicemail,
   type Subscription,
-  UBIK,
+  type UBIK,
   UBIKError,
 } from "@ubik-io/ubik";
 

@@ -12,6 +12,7 @@ this library sends, and every webhook it reads, against them.
 | billing-contacts.yaml      | UBIK API billing contacts      | <https://ubik.io/developers/openapi/billing-contacts.yaml>      |
 | billing-invoices.yaml      | UBIK API invoices              | <https://ubik.io/developers/openapi/billing-invoices.yaml>      |
 | billing-payments.yaml      | UBIK API payments              | <https://ubik.io/developers/openapi/billing-payments.yaml>      |
+| call-conversations.yaml    | UBIK API call conversations    | <https://ubik.io/developers/openapi/call-conversations.yaml>    |
 | contacts.yaml              | UBIK API contacts              | <https://ubik.io/developers/openapi/contacts.yaml>              |
 | call-history.yaml          | UBIK API call history          | <https://ubik.io/developers/openapi/call-history.yaml>          |
 | extensions.yaml            | UBIK API extensions            | <https://ubik.io/developers/openapi/extensions.yaml>            |
@@ -34,9 +35,12 @@ built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 `music-on-hold.yaml` is the live site's file byte for byte (ubik-www 1.28.0, built from ringo-moh
 8df24c6).
 
-`call-history.yaml`, `contacts.yaml`, `extensions.yaml` and `phones.yaml` are the live site's files
-byte for byte (ubik-www 1.28.1, built from ringo-cdr cf82cee, ringo-contact f78582c, ringo-extension
-59851a5 and ringo-phone deaa861).
+`contacts.yaml`, `extensions.yaml` and `phones.yaml` are the live site's files byte for byte
+(developer site 1.28.1).
+
+`call-conversations.yaml` and `call-history.yaml` are the live site's files byte for byte, as
+published on 2026-12-27. The four routes that write in a call conversation are marked
+`x-person-token-only: true`; `test/call-conversation-contract.test.mjs` checks them.
 
 `voicemail.yaml` is the live site's file byte for byte (ubik-www 1.31.0). Its five routes are
 marked `x-person-token-only: true`, with `login:{org_id}:rw` alone; `test/voicemail-contract.test.mjs`

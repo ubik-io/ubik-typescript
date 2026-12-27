@@ -18,7 +18,11 @@
 // change the OpenAPI file, then run `npm run generate`.
 
 /** The values the API accepts. */
-export type CDRFieldName = "resource_id" | "start_timestamp_milli" | "direction";
+export type CDRFieldName =
+  | "resource_id"
+  | "start_timestamp_milli"
+  | "direction"
+  | "call_conversation_id";
 
 /** The values the API accepts. */
 export type TotalsResourceType = "PHONE_NUMBER" | "EXTENSION" | "USER";
@@ -379,6 +383,10 @@ export interface CDRItem {
    */
   id: string;
   /**
+   * The id of the call's conversation; empty when the call has none.
+   */
+  call_conversation_id: string;
+  /**
    * Your organization's id.
    */
   org_id: string;
@@ -478,6 +486,10 @@ export interface CDRDetail {
    * The CDR's id.
    */
   id: string;
+  /**
+   * The id of the call's conversation; empty when the call has none.
+   */
+  call_conversation_id: string;
   /**
    * Your organization's id.
    */

@@ -78,6 +78,7 @@ paths:
               example:
                 data:
                   - id: 3f6c1a9e-8b2d-4e7f-9a1c-5d3b2e8f4a6c
+                    call_conversation_id: ''
                     org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                     direction: OUTBOUND_PSTN
                     disposition: LAST_LEG_HUNGUP
@@ -135,8 +136,9 @@ paths:
             - A filter uses an operator that isn't allowed.
             - A start_timestamp_milli value isn't a number.
             - The period is longer than 93 days.
+            - sort.field_name isn't empty or start_timestamp_milli.
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- resource_type vaut PROVIDER.\n- list_query n'a pas de limit.\n- nb_per_page n'est pas entre 1 et 100.\n- page est inférieur à 1.\n- Un filtre utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Une valeur de start_timestamp_milli n'est pas un nombre.\n- La période dépasse 93\_jours.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- resource_type vaut PROVIDER.\n- list_query n'a pas de limit.\n- nb_per_page n'est pas entre 1 et 100.\n- page est inférieur à 1.\n- Un filtre utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Une valeur de start_timestamp_milli n'est pas un nombre.\n- La période dépasse 93\_jours.\n- sort.field_name n'est ni vide, ni start_timestamp_milli.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -204,6 +206,7 @@ paths:
                 $ref: '#/components/schemas/CDRDetail'
               example:
                 id: 3f6c1a9e-8b2d-4e7f-9a1c-5d3b2e8f4a6c
+                call_conversation_id: ''
                 org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                 direction: OUTBOUND_PSTN
                 disposition: LAST_LEG_HUNGUP
@@ -2040,8 +2043,9 @@ components:
           additionalProperties: false
           description: |
             The filters. Without a lower bound on start_timestamp_milli: the 31
-            days before the upper bound, or before now when there is none.
-          x-description-fr: "Les filtres. Sans borne inférieure sur start_timestamp_milli\_:\nles 31\_jours avant la borne supérieure, ou avant maintenant s'il n'y en a pas.\n"
+            days before the upper bound, or before now when there is none
+            (no period with a call_conversation_id filter).
+          x-description-fr: "Les filtres. Sans borne inférieure sur start_timestamp_milli\_:\nles 31\_jours avant la borne supérieure, ou avant maintenant s'il n'y en a pas\n(aucune période avec un filtre call_conversation_id).\n"
           properties:
             operation_list:
               type: array
@@ -2101,15 +2105,19 @@ components:
             - resource_id
             - start_timestamp_milli
             - direction
+            - call_conversation_id
           description: >
             - resource_id: one resource of resource_type (for NUMBER, the number). Only with
             resource_type.
 
             - start_timestamp_milli: the call's start, in Unix milliseconds. The period may span at
-            most 93 days.
+            most 93 days, except with a call_conversation_id filter.
 
             - direction: the call's direction.
-          x-description-fr: "- resource_id\_: une ressource de resource_type (pour NUMBER, le numéro). Seulement avec resource_type.\n- start_timestamp_milli\_: le début de l'appel, en millisecondes Unix. La période peut couvrir au plus 93\_jours.\n- direction\_: le sens de l'appel.\n"
+
+            - call_conversation_id: the call's conversation, with the operator = only. With it, the
+            period has no limit and no default.
+          x-description-fr: "- resource_id\_: une ressource de resource_type (pour NUMBER, le numéro). Seulement avec resource_type.\n- start_timestamp_milli\_: le début de l'appel, en millisecondes Unix. La période peut couvrir au plus 93\_jours, sauf avec un filtre call_conversation_id.\n- direction\_: le sens de l'appel.\n- call_conversation_id\_: la conversation de l'appel, avec l'opérateur = seulement. Avec lui, la période n'a ni limite ni valeur par défaut.\n"
         operator:
           type: string
           enum:
@@ -2774,6 +2782,7 @@ components:
       x-description-fr: Un CDR, sans les étapes de l'appel.
       required:
         - id
+        - call_conversation_id
         - org_id
         - direction
         - disposition
@@ -2796,6 +2805,10 @@ components:
           type: string
           description: The CDR's id.
           x-description-fr: L'id du CDR.
+        call_conversation_id:
+          type: string
+          description: The id of the call's conversation; empty when the call has none.
+          x-description-fr: L'id de la conversation de l'appel ; vide quand l'appel n'en a pas.
         org_id:
           type: string
           description: Your organization's id.
@@ -2936,6 +2949,7 @@ components:
       x-description-fr: Un CDR, avec les étapes de l'appel, les ressources touchées et ses enregistrements.
       required:
         - id
+        - call_conversation_id
         - org_id
         - direction
         - disposition
@@ -2965,6 +2979,10 @@ components:
           type: string
           description: The CDR's id.
           x-description-fr: L'id du CDR.
+        call_conversation_id:
+          type: string
+          description: The id of the call's conversation; empty when the call has none.
+          x-description-fr: L'id de la conversation de l'appel ; vide quand l'appel n'en a pas.
         org_id:
           type: string
           description: Your organization's id.

@@ -248,6 +248,25 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/call-conversations.yaml",
+    types: "src/call-conversation/types.ts",
+    namespace: {
+      file: "src/call-conversation/call-conversations.ts",
+      name: "CallConversations",
+    },
+    // The request bodies are inline in the file: AddMessageRequest is written
+    // by hand. The socket messages are the subscription engine's.
+    skip: ["SocketMessage"],
+    enums: {
+      // Named as the call history's ResourceRef.resource_type.
+      "ResourceRef.resource_type": { name: "ResourceType" },
+      // Named as contacts' notice: ChangeNotice's resource_type, and action.
+      "ChangeNotice.resource_type": { name: "ChangeNoticeResourceType" },
+      "ChangeNotice.action": { name: "Action" },
+      "SocketMessage.type": { plain: true },
+    },
+  },
+  {
     openapi: "test/openapi/files.yaml",
     types: "src/storage/types.ts",
     namespace: { file: "src/storage/storage.ts", name: "FileStorage" },
