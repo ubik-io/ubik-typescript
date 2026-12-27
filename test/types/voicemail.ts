@@ -15,6 +15,11 @@ export async function voicemail(ubik: UBIK): Promise<void> {
   };
   const count: number = (await mailboxes.list(unread)).total;
   void count;
+  const page: PersonalVoicemail.PersonalVoicemailPage = await mailboxes.list(unread);
+  const own: PersonalVoicemail.DstExtension[] = page.dst_extension_list;
+  void own;
+  const next: PersonalVoicemail.PersonalVoicemailPage | null = await page.getNextPage();
+  void next?.dst_extension_list;
   const query: PersonalVoicemail.ListPersonalVoicemailQuery = {
     filter: {
       operation_list: [

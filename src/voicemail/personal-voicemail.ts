@@ -18,11 +18,12 @@ import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import { subscribe } from "../internal/subscription.js";
 import { FILE_TIMEOUT_MS, type Transport } from "../internal/transport.js";
-import type { Limit, PagePromise, Sort } from "../list.js";
+import type { Limit, Page, Sort } from "../list.js";
 import type { SubscribeOptions, Subscription } from "../subscription.js";
 import type * as Types from "./types.js";
 import type {
   ChangeNotice,
+  DstExtension,
   GetMeMessageResponse,
   GetMeMessageWithTranscriptionResponse,
   ListMeVoicemailResponse,
@@ -49,6 +50,26 @@ interface ListPersonalVoicemailQuery {
   /** Default: 100 per page (the most), page 1. */
   limit?: Limit;
 }
+
+/** One page of your messages, with your mailboxes. */
+interface PersonalVoicemailPage extends Page<GetMeMessageResponse> {
+  /**
+   * All your mailboxes, sorted by number, whatever the filter and the page.
+   * Empty when you have none.
+   */
+  readonly dst_extension_list: DstExtension[];
+  /** The next page, from a new request; null when this is the last one. */
+  getNextPage(): Promise<PersonalVoicemailPage | null>;
+}
+
+/**
+ * The first page of your messages. Used with `for await`, it gives every
+ * message, requesting each further page as the loop reaches it: a message
+ * added or archived during the loop can shift the pages.
+ */
+interface PersonalVoicemailPagePromise
+  extends Promise<PersonalVoicemailPage>,
+    AsyncIterable<GetMeMessageResponse> {}
 
 /**
  * The scopes of the voicemail routes: the file's security for them. The
@@ -82,23 +103,28 @@ export class PersonalVoicemail {
    * otherwise. Returns the first page; `for await` walks every page. A
    * message stays listed after its audio is deleted (voicemail_state
    * EXPIRED). With an is_archived = "false" filter alone, total is your
-   * number of new messages.
+   * number of new messages. Every page has your mailboxes too
+   * (dst_extension_list), even when no message matches.
    *
    * @throws PermissionDeniedError when the token isn't a person's own, or a
    *   dst_extension_id isn't one of your mailboxes
    * @throws NotFoundError when the token's person isn't a user of the
    *   organization
    */
-  list(query: ListPersonalVoicemailQuery = {}): PagePromise<GetMeMessageResponse> {
+  list(query: ListPersonalVoicemailQuery = {}): PersonalVoicemailPagePromise {
     const transport = this.#transport;
-    return listPages<GetMeMessageResponse>(async (list_query) => {
+    return listPages<GetMeMessageResponse, PersonalVoicemailPage>(async (list_query) => {
       const answer = await transport.request<ListMeVoicemailResponse>({
         method: "POST",
         path: "/api/v1/voicemail/me/list",
         body: { org_id: transport.orgId, list_query },
         scopes: voicemailScopes(transport.orgId),
       });
-      return { data: answer.data, total: answer.total };
+      return {
+        data: answer.data,
+        total: answer.total,
+        dst_extension_list: answer.dst_extension_list,
+      };
     }, query);
   }
 
@@ -193,7 +219,7 @@ export class PersonalVoicemail {
  * give, as the API names them.
  */
 export declare namespace PersonalVoicemail {
-  export type { ListPersonalVoicemailQuery };
+  export type { ListPersonalVoicemailQuery, PersonalVoicemailPage, PersonalVoicemailPagePromise };
 }
 
 // generate-types:namespace:start

@@ -61,10 +61,10 @@ paths:
       responses:
         '200':
           description: |
-            The messages of this page, and how many match in all.
+            The messages of this page, how many match in all, and your mailboxes.
             Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
           x-description-fr: |
-            Les messages de cette page, et le nombre total de résultats.
+            Les messages de cette page, le nombre total de résultats et vos boîtes vocales.
             Corps : JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.
           content:
             application/json:
@@ -115,6 +115,16 @@ paths:
                     mixdown_duration_milli: 3000
                     voicemail_state: PROCESSED
                 total: 3
+                dst_extension_list:
+                  - id: 5b8e2c4f-9a1d-4e6b-8f3c-2d7a0e5b9c14
+                    number: 201
+                    description: Sales
+                  - id: 6c1f9a3e-2b7d-4c5a-9e8f-4a0d3b6c1e72
+                    number: 202
+                    description: Support
+                  - id: 8e4a6d2b-1f9c-4a7e-b3d5-9c2f0a8e4b36
+                    number: 203
+                    description: Reception
         '400':
           description: >
             Request refused:
@@ -863,6 +873,7 @@ components:
       required:
         - data
         - total
+        - dst_extension_list
       properties:
         data:
           type: array
@@ -875,6 +886,16 @@ components:
           minimum: 0
           description: How many messages match, all pages together.
           x-description-fr: Le nombre de messages correspondants, toutes pages confondues.
+        dst_extension_list:
+          type: array
+          description: >-
+            All your mailboxes, sorted by number, whatever the filter and the page. Empty when you
+            have none.
+          x-description-fr: >-
+            Toutes vos boîtes vocales, triées par numéro, peu importe le filtre et la page. Vide
+            quand vous n'en avez aucune.
+          items:
+            $ref: '#/components/schemas/DstExtension'
     GetMeMessageResponse:
       type: object
       additionalProperties: false
@@ -995,8 +1016,10 @@ components:
     DstExtension:
       type: object
       additionalProperties: false
-      description: The mailbox, with its number and description as they are now.
-      x-description-fr: La boîte vocale, avec son numéro et sa description tels qu'ils sont maintenant.
+      description: A mailbox, which is an extension, with its number and description as they are now.
+      x-description-fr: >-
+        Une boîte vocale, soit un poste, avec son numéro et sa description tels qu'ils sont
+        maintenant.
       required:
         - id
         - number
@@ -1008,8 +1031,8 @@ components:
           x-description-fr: L'id du numéro de poste.
         number:
           type: integer
-          description: The extension's number.
-          x-description-fr: Le numéro du poste.
+          description: The extension's number, 0 while it isn't known yet.
+          x-description-fr: Le numéro du poste, 0 tant qu'il n'est pas encore connu.
         description:
           type: string
           description: The extension's description. May be empty.
