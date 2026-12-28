@@ -950,9 +950,10 @@ calls too.
 
 ## Personal voicemail
 
-The messages of the signed-in person's mailboxes: the extensions that ring or notify one of their
-phones, or that they own. Like personal contacts, they take the signed-in person's token, which
-UBIK's apps give through their `authClient`, asked with the scope `login:{org_id}:rw`.
+The messages of the signed-in person's mailboxes: the extensions whose voicemail notifies one of
+their phones. Owning an extension, or having a phone that it rings, does not give access to its
+voicemail. Like personal contacts, they take the signed-in person's token, which UBIK's apps give
+through their `authClient`, asked with the scope `login:{org_id}:rw`.
 
 - Accepted: the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
   your apps will be able to soon.

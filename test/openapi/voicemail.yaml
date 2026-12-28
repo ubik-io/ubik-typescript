@@ -15,9 +15,9 @@ paths:
       x-summary-fr: Lister vos messages vocaux
       description: |
         List the messages of your mailboxes, one page at a time, newest first.
-        Your mailboxes are the extensions that ring or notify one of your
-        phones, or that you own; an extension your phone only shows as its
-        caller ID is not one of them. A message stays in the list after its
+        Your mailboxes are the extensions whose voicemail notifies one of your
+        phones. Owning an extension, or having a phone that it rings, does not
+        give access to its voicemail. A message stays in the list after its
         audio is deleted at the end of its retention (voicemail_state
         EXPIRED).
 
@@ -27,12 +27,11 @@ paths:
         and skip the ids already shown.
       x-description-fr: |
         Listez les messages de vos boîtes vocales, une page à la fois, du plus
-        récent au plus ancien. Vos boîtes vocales sont les numéros de poste qui
-        font sonner ou avisent un de vos téléphones, ou dont vous êtes
-        propriétaire ; un poste que votre téléphone affiche seulement comme
-        identifiant de l'appelant n'en fait pas partie. Un message reste dans la
-        liste après la suppression de son audio à la fin de sa conservation
-        (voicemail_state EXPIRED).
+        récent au plus ancien. Vos boîtes vocales sont les numéros de poste dont
+        la messagerie vocale avise un de vos téléphones. Être propriétaire d'un
+        poste, ou avoir un téléphone qu'il fait sonner, ne donne pas accès à sa
+        messagerie vocale. Un message reste dans la liste après la suppression
+        de son audio à la fin de sa conservation (voicemail_state EXPIRED).
 
         Avec is_archived = false et sans filtre dst_extension_id, total est
         votre nombre de nouveaux messages. Pour parcourir les pages pendant que
@@ -426,8 +425,9 @@ paths:
         open the next one now, re-read your list, and keep reading this one
         until it closes. The same change can then come twice. It comes 30
         seconds before the websocket's 10 minutes end, and when your mailboxes
-        may have changed (an extension or a phone assigned or removed). After a
-        dropped connection, open a new websocket and re-read your list, since
+        may have changed (a phone assigned to you or taken away from you, or
+        added to or removed from an extension's voicemail notifications). After
+        a dropped connection, open a new websocket and re-read your list, since
         changes made in between are not sent again.
 
         Every 20 seconds the websocket sends a PING message. You may answer it
@@ -449,9 +449,11 @@ paths:
         continuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même
         changement peut alors arriver deux fois. Il arrive 30 secondes avant la
         fin des 10 minutes du websocket, et quand vos boîtes vocales ont pu
-        changer (un poste ou un téléphone attribué ou retiré). Après une connexion
-        perdue, ouvrez un nouveau websocket et relisez votre liste, car les
-        changements faits entre-temps ne sont pas renvoyés.
+        changer (un téléphone qui vous est attribué ou retiré, ou qui est ajouté
+        aux téléphones que la messagerie vocale d'un poste avise, ou en est
+        retiré). Après une connexion perdue, ouvrez un nouveau websocket et
+        relisez votre liste, car les changements faits entre-temps ne sont pas
+        renvoyés.
 
         Toutes les 20 secondes, le websocket envoie un message PING. Vous
         pouvez y répondre par un message PONG qui porte le même data_base64 ;
