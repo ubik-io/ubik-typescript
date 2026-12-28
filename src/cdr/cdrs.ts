@@ -325,15 +325,20 @@ export declare namespace Cdrs {
 // as Cdrs.<type>. Do not edit: run `npm run generate`.
 export declare namespace Cdrs {
   export type CDRFieldName = Types.CDRFieldName;
+  export type MeCDRFieldName = Types.MeCDRFieldName;
   export type TotalsResourceType = Types.TotalsResourceType;
   export type OutboundTotalsResourceType = Types.OutboundTotalsResourceType;
   export type TotalsSortFieldName = Types.TotalsSortFieldName;
   export type TotalsFieldName = Types.TotalsFieldName;
   export type TotalsOperator = Types.TotalsOperator;
   export type OutboundResourceType = Types.OutboundResourceType;
+  export type ChangeNoticeResourceType = Types.ChangeNoticeResourceType;
+  export type Action = Types.Action;
+  export type MissedCallUpdateState = Types.MissedCallUpdateState;
   export type Direction = Types.Direction;
   export type AnsweredBy = Types.AnsweredBy;
   export type HangupBy = Types.HangupBy;
+  export type MissedCallState = Types.MissedCallState;
   export type LinkKind = Types.LinkKind;
   export type LinkRelation = Types.LinkRelation;
   export type ResourceType = Types.ResourceType;
@@ -348,8 +353,11 @@ export declare namespace Cdrs {
   export type OutboundTotalRow = Types.OutboundTotalRow;
   export type OutboundResourceRow = Types.OutboundResourceRow;
   export type OutboundResourceRef = Types.OutboundResourceRef;
+  export type ChangeNotice = Types.ChangeNotice;
+  export type MissedCallUpdate = Types.MissedCallUpdate;
   export type CDRItem = Types.CDRItem;
   export type CDRDetail = Types.CDRDetail;
+  export type MeCDRDetail = Types.MeCDRDetail;
   export type Disposition = Types.Disposition;
   export type TimelineEntry = Types.TimelineEntry;
   export type TimelineResource = Types.TimelineResource;

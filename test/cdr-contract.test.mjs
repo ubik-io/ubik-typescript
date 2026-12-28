@@ -120,8 +120,9 @@ const calls = [
   ],
 ];
 
-test("the SDK calls every route of the file, and only those", () => {
-  assert.deepEqual(calls.map(([key]) => key).sort(), [...operations.keys()].sort());
+test("the SDK calls every route of the file but the personal ones (personal-cdr-contract.test.mjs), and only those", () => {
+  const organization = [...operations.keys()].filter((key) => !key.includes("/api/v1/cdr/me"));
+  assert.deepEqual(calls.map(([key]) => key).sort(), organization.sort());
 });
 
 for (const [key, call] of calls) {

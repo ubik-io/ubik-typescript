@@ -29,7 +29,7 @@ the install to a first call and a verified webhook.
 - Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
 - Calls: [Call history](#call-history), [Call conversations](#call-conversations)
 - Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones)
-- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal voicemail](#personal-voicemail)
+- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
 - Faxes and billing: [Faxes](#faxes), [Billing](#billing)
 - Events: [Webhooks](#webhooks)
 
@@ -885,6 +885,68 @@ the 100, but are not in `member_list`. A new `member_list` replaces the members 
 member sent again that no longer exists is dropped. A member that no longer exists has `extension`
 and `contact` both null, and leaves the view soon. An update that changes nothing returns the item
 and sends no notice.
+
+## Personal CDRs
+
+The CDRs of the signed-in person's own calls: those they made, those sent to one of their phones
+and, when one of these was the consultation before a transfer, the call that was transferred. Like
+personal contacts, they take the signed-in person's token, which UBIK's apps give through their
+`authClient`, asked with the scope `login:{org_id}:rw`.
+
+- Accepted: the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
+  your apps will be able to soon.
+- Refused (`PermissionDeniedError`, HTTP 403): an API key or a client, which belongs to the
+  organization, not to a person. For the organization's calls, use [Call history](#call-history).
+  An agent impersonating someone can't open missed calls.
+
+Reference: [List your own CDRs](https://ubik.io/en/developers/reference/list-your-own-cdrs).
+
+```ts
+const cdrs = ubik.personalCdrs();
+
+// Every call of the last 31 days, newest first. Each item is the same as get() gives.
+let newest = 0;
+for await (const cdr of cdrs.list()) {
+  cdr.from; // who called
+  cdr.missed_call_state; // NEW: you missed it and haven't opened it; OPENED; empty: not a missed call for you
+  newest = Math.max(newest, cdr.created_timestamp_milli);
+}
+
+// The missed calls left to open: total is the count to show on a badge.
+const missed = await cdrs.list({
+  resource_type: "USER",
+  list_query: {
+    filter: {
+      operation_list: [{ field_name: "missed_call_state", operator: "=", values: ["NEW"] }],
+    },
+    limit: { nb_per_page: 1, page: 1 },
+  },
+});
+missed.total;
+
+// Open one, or every one up to the newest call you show. For you only, and it cannot be undone.
+await cdrs.update(cdrId, { missed_call_state: { value: "OPENED" } });
+if (newest > 0) {
+  await cdrs.updateAll({
+    to_created_timestamp_milli: newest,
+    update: { missed_call_state: { value: "OPENED" } },
+  });
+}
+
+// A recording you can listen to: download_url is a link to the MP3, valid 5 minutes.
+const recording = await cdrs.getRecording(cdrId, recordingSessionId);
+
+// A notice when a call has ended (ADD) or its CDR changes (UPDATE): read it again with get(), or
+// your list when the id is empty (several changed). After a reconnection, read your list again.
+const subscription = await cdrs.subscribe({
+  onUpdate: (notice) => {},
+  onReconnect: () => {},
+});
+subscription.close();
+```
+
+`missed.total` counts the last 31 days, as every list with no period; `updateAll()` opens the older
+calls too.
 
 ## Personal voicemail
 

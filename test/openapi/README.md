@@ -38,9 +38,13 @@ built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 `contacts.yaml`, `extensions.yaml` and `phones.yaml` are the live site's files byte for byte
 (developer site 1.28.1).
 
-`call-conversations.yaml` and `call-history.yaml` are the live site's files byte for byte, as
-published on 2026-12-27. The four routes that write in a call conversation are marked
-`x-person-token-only: true`; `test/call-conversation-contract.test.mjs` checks them.
+`call-conversations.yaml` is the live site's file byte for byte, as published on 2026-12-27. The four
+routes that write in a call conversation are marked `x-person-token-only: true`;
+`test/call-conversation-contract.test.mjs` checks them.
+
+`call-history.yaml` is the developer site's build of 2026-12-28, byte for byte. Its six routes of a
+person's own calls (`/api/v1/cdr/me`) are marked `x-person-token-only: true`, with
+`login:{org_id}:rw` alone; `test/personal-cdr-contract.test.mjs` requires both.
 
 `voicemail.yaml` is the developer site's build of 2026-12-27, byte for byte. Its five routes are
 marked `x-person-token-only: true`, with `login:{org_id}:rw` alone; `test/voicemail-contract.test.mjs`
