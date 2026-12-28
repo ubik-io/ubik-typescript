@@ -80,8 +80,9 @@ function voicemailScopes(orgId: string): string[] {
 }
 
 /**
- * The messages of your mailboxes: the extensions that ring or notify one of
- * your phones, or that you own. Get it with ubik.personalVoicemail().
+ * The messages of your mailboxes: the extensions whose voicemail notifies one
+ * of your phones. Owning an extension, or having a phone that it rings, does
+ * not give access to its voicemail. Get it with ubik.personalVoicemail().
  *
  * They take the signed-in person's token, which UBIK's apps give through
  * their authClient, asked with the scope login:{org_id}:rw. Accepted: the
