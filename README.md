@@ -16,7 +16,7 @@ npm install @ubik-io/ubik
 
 You need two things from the UBIK web app, as an administrator of your organization:
 
-1. The key file of an API key, created in Settings › API keys with the rights your calls need (each
+1. The key file of an API key, created in Developers › API keys with the rights your calls need (each
    section below says which): [Create an API key](https://ubik.io/en/developers/api-key/).
 2. Your organization ID, in Settings › General:
    [Copy your organization ID](https://ubik.io/en/developers/api-key/#copy-your-organization-id).
@@ -50,7 +50,7 @@ import { ApiKeyCredentials, UBIK } from "@ubik-io/ubik";
 
 const ubik = new UBIK({
   orgId: "your-org-id",
-  credentials: ApiKeyCredentials.fromFile("/path/to/ubik-api-key.json"),
+  credentials: ApiKeyCredentials.fromFile("/path/to/UBIK-CleAPI-3f6c2a91.json"),
 });
 ```
 
