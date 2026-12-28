@@ -30,7 +30,7 @@ export type VoicemailSortFieldName = "creation_timestamp_milli";
 export type VoicemailState = "PROCESSED" | "EXPIRED" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
-export type ChangeNoticeResourceType = "VOICEMAIL_MESSAGE" | (string & {});
+export type ChangeNoticeResourceType = "VOICEMAIL_MESSAGE" | "DST_EXTENSION_LIST" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
 export type Action = "ADD" | "UPDATE" | (string & {});
@@ -221,15 +221,15 @@ export interface MeDescriptorUpdate {
 }
 
 /**
- * A message changed, the data of a DATA message; re-read it with Get a voicemail message.
+ * A message or your mailboxes changed, the data of a DATA message; re-read the message with Get a voicemail message, or your list.
  */
 export interface ChangeNotice {
   /**
-   * What changed. VOICEMAIL_MESSAGE, a message of one of your mailboxes.
+   * What changed. VOICEMAIL_MESSAGE, a message of one of your mailboxes; DST_EXTENSION_LIST, your mailboxes (they may have changed), the dst_extension_list of your list.
    */
   resource_type: ChangeNoticeResourceType;
   /**
-   * How it changed. ADD, a new message; UPDATE, archived, unarchived, or its audio deleted.
+   * How it changed. ADD, a new message; UPDATE, archived, unarchived, or its audio deleted; always UPDATE for DST_EXTENSION_LIST.
    */
   action: Action;
   /**
@@ -237,7 +237,7 @@ export interface ChangeNotice {
    */
   org_id: string;
   /**
-   * The message's id.
+   * The message's id; empty for DST_EXTENSION_LIST.
    */
   id: string;
 }

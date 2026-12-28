@@ -979,10 +979,16 @@ message.dst_extension.number; // the mailbox
 const audio = await voicemail.downloadAudio(message.id); // the MP3
 await voicemail.update(message.id, { is_archived: { value: true } }); // for everyone with the mailbox
 
-// A notice when a message is added (ADD) or archived, unarchived or its audio deleted (UPDATE):
-// read it again with get(). After a reconnection, read the first page and the count again.
+// A notice when a message is added (ADD) or archived, unarchived or its audio deleted (UPDATE),
+// and when your mailboxes change. After a reconnection, read the first page and the count again.
 const subscription = await voicemail.subscribe({
-  onUpdate: (notice) => {},
+  onUpdate: async (notice) => {
+    if (notice.resource_type === "VOICEMAIL_MESSAGE") {
+      await voicemail.get(notice.id);
+    } else if (notice.resource_type === "DST_EXTENSION_LIST") {
+      await voicemail.list(); // your mailboxes may have changed: the count of new messages too
+    }
+  },
   onReconnect: () => {},
 });
 subscription.close();

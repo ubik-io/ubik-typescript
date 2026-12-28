@@ -86,6 +86,10 @@ export async function voicemail(ubik: UBIK): Promise<void> {
       const action: PersonalVoicemail.Action = notice.action;
       void kind;
       void action;
+      if (notice.resource_type === "DST_EXTENSION_LIST") {
+        await mailboxes.list();
+        return;
+      }
       try {
         await mailboxes.get(notice.id);
       } catch (error) {

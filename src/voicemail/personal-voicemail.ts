@@ -189,12 +189,14 @@ export class PersonalVoicemail {
   }
 
   /**
-   * Follows the messages of your mailboxes: onUpdate gets a notice each time
-   * one is added (ADD) or archived, unarchived or its audio deleted
-   * (UPDATE). A notice holds the id, never the message: read it again with
-   * get(). The subscription reconnects on its own (onReconnect: notices sent
-   * while it was down are lost, read the first page and the count of new
-   * messages again) until you close it.
+   * Follows your mailboxes: onUpdate gets a notice each time a message is
+   * added (ADD) or archived, unarchived or its audio deleted (UPDATE), and
+   * each time your mailboxes change. Check the notice's resource_type first:
+   * for VOICEMAIL_MESSAGE, read the message again with get(), the notice holds
+   * its id only; for DST_EXTENSION_LIST (its id is empty), read the first page
+   * and the count of new messages again, they can change with your mailboxes.
+   * The subscription reconnects on its own (onReconnect: notices sent while it
+   * was down are lost, read both again too) until you close it.
    *
    * @returns once the websocket is open
    * @throws PermissionDeniedError when the token isn't a person's own
