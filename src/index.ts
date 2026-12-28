@@ -21,6 +21,7 @@ export { BillingAccount } from "./billing-account/billing-account.js";
 export { BillingContacts } from "./billing-contact/billing-contacts.js";
 export { CallConversations } from "./call-conversation/call-conversations.js";
 export { Cdrs } from "./cdr/cdrs.js";
+export { PersonalCdrs } from "./cdr/personal-cdrs.js";
 export { RecordingNotReadyError, RecordingUnavailableError } from "./cdr/recording-errors.js";
 export { Recordings } from "./cdr/recordings.js";
 export {

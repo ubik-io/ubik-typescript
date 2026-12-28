@@ -25,6 +25,14 @@ export type CDRFieldName =
   | "call_conversation_id";
 
 /** The values the API accepts. */
+export type MeCDRFieldName =
+  | "resource_id"
+  | "start_timestamp_milli"
+  | "direction"
+  | "call_conversation_id"
+  | "missed_call_state";
+
+/** The values the API accepts. */
 export type TotalsResourceType = "PHONE_NUMBER" | "EXTENSION" | "USER";
 
 /** The values the API accepts. */
@@ -43,6 +51,15 @@ export type TotalsOperator = "=" | ">=" | "<";
 export type OutboundResourceType = "USER" | "PHONE" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
+export type ChangeNoticeResourceType = "CDR" | (string & {});
+
+/** The values known to this library; new values can come, as they are. */
+export type Action = "ADD" | "UPDATE" | (string & {});
+
+/** The values the API accepts. */
+export type MissedCallUpdateState = "OPENED";
+
+/** The values known to this library; new values can come, as they are. */
 export type Direction =
   | "INBOUND_PSTN"
   | "OUTBOUND_PSTN"
@@ -56,6 +73,9 @@ export type AnsweredBy = "" | "VOICEMAIL" | "FORWARD" | "IVR" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
 export type HangupBy = "" | "CALLER" | "CALLEE" | "SYSTEM" | (string & {});
+
+/** The values known to this library; new values can come, as they are. */
+export type MissedCallState = "" | "NEW" | "OPENED" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
 export type LinkKind = "ATTENDED_TRANSFER" | (string & {});
@@ -375,6 +395,40 @@ export interface OutboundResourceRef {
 }
 
 /**
+ * One of your CDRs changed, the data of a DATA message; re-read it with Get one of your own CDRs.
+ */
+export interface ChangeNotice {
+  /**
+   * What changed. CDR, one of your CDRs.
+   */
+  resource_type: ChangeNoticeResourceType;
+  /**
+   * How it changed. ADD, a call ended and its CDR is ready; UPDATE, the recordings you can listen to are ready or failed, one of them was deleted, a transfer connected the call to another one, or you opened it as a missed call.
+   */
+  action: Action;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * The CDR's id. Empty when several of your CDRs changed at once; re-read your list.
+   */
+  id: string;
+}
+
+export interface MissedCallUpdate {
+  /**
+   * The missed call's state.
+   */
+  missed_call_state: {
+    /**
+     * OPENED, you opened it. It cannot be undone.
+     */
+    value: MissedCallUpdateState;
+  };
+}
+
+/**
  * One CDR, without the call's steps.
  */
 export interface CDRItem {
@@ -614,6 +668,153 @@ export interface CDRDetail {
    * The CDR's recordings.
    */
   recording_session_list: RecordingItem[];
+}
+
+/**
+ * One of your own CDRs, with the call's steps, the resources the call involved and the recordings you can listen to.
+ */
+export interface MeCDRDetail {
+  /**
+   * The CDR's id.
+   */
+  id: string;
+  /**
+   * The id of the call's conversation; empty when the call has none.
+   */
+  call_conversation_id: string;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * - INBOUND_PSTN: from an outside number.
+   * - OUTBOUND_PSTN: to an outside number.
+   * - INTERNAL: between two of your organization's phones.
+   * - EMERGENCY: to an emergency number.
+   * - UNKNOWN: couldn't be determined.
+   */
+  direction: Direction;
+  /**
+   * How the call ended. Other values can appear.
+   * - LAST_LEG_HUNGUP: ended normally; the last party hung up.
+   * - SOURCE_LEG_HUNGUP_BEFORE_SETUP_FINISHED: the caller hung up before the call was answered.
+   * - NO_ANSWER: nobody answered.
+   * - CALLEE_BUSY: the person called was busy.
+   * - DECLINE: the person called declined.
+   * - NOT_FOUND: the destination doesn't exist.
+   * - SERVICE_UNAVAILABLE: the destination was unavailable.
+   * - TRANSFER: the call was transferred.
+   * - BLIND_TRANSFER_FAILED: a transfer failed.
+   * - MEDIA_TIMEOUT: no audio for too long.
+   * - SETUP_ERROR: the call couldn't be set up.
+   * - SUSPENDED_ORG: the organization is suspended.
+   * - INACTIVE_ORG: the organization is inactive.
+   */
+  disposition: Disposition;
+  /**
+   * The calling number or extension.
+   */
+  src: string;
+  /**
+   * The called number or extension.
+   */
+  dst: string;
+  /**
+   * When the call started, in Unix milliseconds.
+   */
+  start_timestamp_milli: number;
+  /**
+   * When the call ended, in Unix milliseconds.
+   */
+  end_timestamp_milli: number;
+  /**
+   * The call's duration, in milliseconds.
+   */
+  duration_milli: number;
+  /**
+   * True when the call was answered.
+   */
+  answered: boolean;
+  /**
+   * When the call was answered, in Unix milliseconds; 0 when not answered.
+   */
+  answer_timestamp_milli: number;
+  /**
+   * The billed duration, in milliseconds.
+   */
+  billable_duration_milli: number;
+  /**
+   * What answered when no person did; "" when a person answered or
+   * the call was not answered.
+   * - VOICEMAIL: the voicemail.
+   * - FORWARD: a forward to an outside number (forwarded_to).
+   * - IVR: a virtual receptionist.
+   */
+  answered_by: AnsweredBy;
+  /**
+   * The outside number a FORWARD sent the call to; "" when the call was not forwarded.
+   */
+  forwarded_to: string;
+  /**
+   * When the CDR was created, in Unix milliseconds.
+   */
+  created_timestamp_milli: number;
+  /**
+   * Who the call was from, as it is now; null when the call has none.
+   */
+  from: ResourceRef | null;
+  /**
+   * Who the call was for, as it is now; null when the call has none.
+   */
+  to: ResourceRef | null;
+  /**
+   * How many recordings the call has, in any state: as many as the CDR's
+   * recording_session_list. 0 when the call has none.
+   */
+  recording_session_count: number;
+  /**
+   * The call's steps, in a flat list; parent_id nests them.
+   */
+  timeline: TimelineEntry[];
+  /**
+   * Who ended the call.
+   * - CALLER: the caller.
+   * - CALLEE: the person called.
+   * - SYSTEM: UBIK.
+   * "" when it is unknown: for calls from before October 1, 2026,
+   * which don't record it, and when the call's signalling shows no
+   * hang-up and no refusal.
+   */
+  hangup_by: HangupBy;
+  /**
+   * More detail on how the call ended; "" when there is none.
+   */
+  disposition_details: string;
+  /**
+   * CDRs linked to this one by an attended transfer.
+   */
+  links: LinkItem[];
+  /**
+   * Everything the call involved, as it is now.
+   */
+  resources: ResourceRef[];
+  /**
+   * Always null in your own CDRs.
+   */
+  quality: QualityInfo | null;
+  /**
+   * The recordings of the call you can listen to.
+   */
+  recording_session_list: RecordingItem[];
+  /**
+   * Whether you missed this call: it was sent to one of your phones,
+   * and no person answered it from then on, even if you declined it or
+   * the voicemail took it.
+   * - NEW: a missed call you haven't opened.
+   * - OPENED: a missed call you opened.
+   * - Empty: not a missed call for you.
+   */
+  missed_call_state: MissedCallState;
 }
 
 /**

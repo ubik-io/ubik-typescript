@@ -21,6 +21,7 @@ import { BillingAccount } from "./billing-account/billing-account.js";
 import { BillingContacts } from "./billing-contact/billing-contacts.js";
 import { CallConversations } from "./call-conversation/call-conversations.js";
 import { Cdrs } from "./cdr/cdrs.js";
+import { PersonalCdrs } from "./cdr/personal-cdrs.js";
 import { Recordings } from "./cdr/recordings.js";
 import { ContactViews } from "./contact/contact-views.js";
 import { Contacts } from "./contact/contacts.js";
@@ -257,6 +258,16 @@ export class UBIK {
    */
   contactViews(): ContactViews {
     return new ContactViews(transportOf(this));
+  }
+
+  /**
+   * The CDRs of the signed-in person's own calls. The authClient gives the
+   * token of a person signed in to a UBIK app (for now, only UBIK's apps can
+   * get one; your apps will be able to soon): an API key or a client is
+   * refused (PermissionDeniedError, 403).
+   */
+  personalCdrs(): PersonalCdrs {
+    return new PersonalCdrs(transportOf(this));
   }
 
   /**

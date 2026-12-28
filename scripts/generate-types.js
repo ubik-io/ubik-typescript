@@ -73,6 +73,15 @@ const MODULES = [
       "OutboundTotalsRequest",
       // By hand on the core's Sort, which adds the empty field_name.
       "TotalsListQuery",
+      // The personal CDRs' requests, by hand without org_id; the socket
+      // messages are the subscription engine's.
+      "ListMeCDRRequest",
+      "MeListQuery",
+      "MeOperation",
+      "ListMeCDRResponse",
+      "UpdateMeCDRRequest",
+      "UpdateMeCDRsRequest",
+      "SocketMessage",
     ],
     enums: {
       "Operation.field_name": { name: "CDRFieldName", request: true },
@@ -105,6 +114,18 @@ const MODULES = [
       "RecordingItem.state": { name: "RecordingState" },
       "RecordingChannel.side": { name: "Side" },
       "Recording.state": { name: "RecordingState" },
+      "MeOperation.field_name": { name: "MeCDRFieldName", request: true },
+      "MeOperation.operator": { core: "Operator" },
+      "MeCDRDetail.direction": { name: "Direction" },
+      "MeCDRDetail.answered_by": { name: "AnsweredBy" },
+      "MeCDRDetail.hangup_by": { name: "HangupBy" },
+      "MeCDRDetail.missed_call_state": { name: "MissedCallState" },
+      // The only state a missed call can be given.
+      "MissedCallUpdate.missed_call_state.value": { name: "MissedCallUpdateState", request: true },
+      // Named as contacts' notice: ChangeNotice's resource_type, and action.
+      "ChangeNotice.resource_type": { name: "ChangeNoticeResourceType" },
+      "ChangeNotice.action": { name: "Action" },
+      "SocketMessage.type": { plain: true },
       "Quality.state": { name: "QualityState" },
       "QualityLeg.side": { name: "QualityLegSide" },
     },
