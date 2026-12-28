@@ -3247,16 +3247,12 @@ paths:
         '403':
           $ref: '#/components/responses/ForbiddenMe'
         '404':
-          description: >
+          description: |
             Not found:
-
-            - The token's person isn't a user of this organization. An API key's token gets this
-            answer.
-
+            - The token's person isn't a user of this organization.
             - The CDR isn't one of your calls, nor of a conversation you are invited to.
-
             Body: plain text.
-          x-description-fr: "Introuvable\_:\n- La personne du jeton n'est pas un utilisateur de cette organisation. Le jeton d'une clé d'API reçoit cette réponse.\n- Le CDR n'est ni celui d'un de vos appels, ni celui d'une conversation à laquelle vous êtes invité.\nCorps\_: texte brut.\n"
+          x-description-fr: "Introuvable\_:\n- La personne du jeton n'est pas un utilisateur de cette organisation.\n- Le CDR n'est ni celui d'un de vos appels, ni celui d'une conversation à laquelle vous êtes invité.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -3841,18 +3837,13 @@ paths:
         '403':
           $ref: '#/components/responses/ForbiddenMe'
         '404':
-          description: >
+          description: |
             Not found:
-
-            - The token's person isn't a user of this organization. An API key's token gets this
-            answer.
-
+            - The token's person isn't a user of this organization.
             - The CDR doesn't exist in this organization.
-
             - recording_session_id isn't a recording of this CDR that you can listen to.
-
             Body: plain text.
-          x-description-fr: "Introuvable\_:\n- La personne du jeton n'est pas un utilisateur de cette organisation. Le jeton d'une clé d'API reçoit cette réponse.\n- Le CDR n'existe pas dans cette organisation.\n- recording_session_id n'est pas un enregistrement de ce CDR que vous pouvez écouter.\nCorps\_: texte brut.\n"
+          x-description-fr: "Introuvable\_:\n- La personne du jeton n'est pas un utilisateur de cette organisation.\n- Le CDR n'existe pas dans cette organisation.\n- recording_session_id n'est pas un enregistrement de ce CDR que vous pouvez écouter.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -4132,8 +4123,9 @@ components:
         Refused:
         - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
         - The token names no person.
+        - The token is an API key's or a client's.
         Body: plain text.
-      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne nomme aucune personne.\nCorps\_: texte brut.\n"
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne nomme aucune personne.\n- Le jeton est celui d'une clé d'API ou d'un client.\nCorps\_: texte brut.\n"
       content:
         text/plain:
           schema:
@@ -4145,15 +4137,17 @@ components:
                 request
             no_person:
               value: access token has no identity
+            api_key:
+              value: A service account cannot use personal CDRs
     ForbiddenMeUpdate:
       description: |
         Refused:
         - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
         - The token names no person.
-        - The token is an API key's.
+        - The token is an API key's or a client's.
         - The token is a UBIK agent's, acting for a user.
         Body: plain text.
-      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne nomme aucune personne.\n- Le jeton est celui d'une clé d'API.\n- Le jeton est celui d'un agent UBIK qui agit pour un utilisateur.\nCorps\_: texte brut.\n"
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne nomme aucune personne.\n- Le jeton est celui d'une clé d'API ou d'un client.\n- Le jeton est celui d'un agent UBIK qui agit pour un utilisateur.\nCorps\_: texte brut.\n"
       content:
         text/plain:
           schema:
@@ -4174,9 +4168,10 @@ components:
         Refused:
         - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
         - The token names no person.
+        - The token is an API key's or a client's.
         - The request comes from a web page of another site.
         Body: plain text.
-      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne nomme aucune personne.\n- La requête vient d'une page web d'un autre site.\nCorps\_: texte brut.\n"
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne nomme aucune personne.\n- Le jeton est celui d'une clé d'API ou d'un client.\n- La requête vient d'une page web d'un autre site.\nCorps\_: texte brut.\n"
       content:
         text/plain:
           schema:
@@ -4188,15 +4183,17 @@ components:
                 request
             no_person:
               value: access token has no identity
+            api_key:
+              value: A service account cannot use personal CDRs
             other_site:
               value: |
                 Forbidden
     NotFoundUser:
       description: |
         Not found:
-        - The token's person isn't a user of this organization. An API key's token gets this answer.
+        - The token's person isn't a user of this organization.
         Body: plain text.
-      x-description-fr: "Introuvable\_:\n- La personne du jeton n'est pas un utilisateur de cette organisation. Le jeton d'une clé d'API reçoit cette réponse.\nCorps\_: texte brut.\n"
+      x-description-fr: "Introuvable\_:\n- La personne du jeton n'est pas un utilisateur de cette organisation.\nCorps\_: texte brut.\n"
       content:
         text/plain:
           schema:
