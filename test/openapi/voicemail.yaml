@@ -413,45 +413,72 @@ paths:
             - login:{org_id}:rw
       summary: Follow your voicemail messages
       x-summary-fr: Suivre vos messages vocaux
-      description: |
+      description: >
         Get a notice when a message of your mailboxes arrives, or is archived,
-        unarchived or has its audio deleted. A websocket: send your token in
+
+        unarchived or has its audio deleted, and when your mailboxes change. A websocket: send your
+        token in
+
         the Authorization header; a page of UBIK's site, which cannot set
+
         headers on a websocket, sends it in access_token instead.
 
-        Each DATA message says which message changed and how (the 101 answer
-        shows its fields): re-read it with Get a voicemail message.
+
+        Each DATA message says what changed (the 101 answer shows its fields).
+
+        Check resource_type first. VOICEMAIL_MESSAGE: a message, re-read it
+
+        with Get a voicemail message. DST_EXTENSION_LIST: your mailboxes (one
+
+        added, removed, renamed or renumbered), re-read your list; the websocket already
+
+        follows the new mailboxes.
+
+
         RECONNECT_SOON says the websocket closes in close_in_ms milliseconds (the time left):
+
         open the next one now, re-read your list, and keep reading this one
+
         until it closes. The same change can then come twice. It comes 30
-        seconds before the websocket's 10 minutes end, and when your mailboxes
-        may have changed (a phone assigned to you or taken away from you, or
-        added to or removed from an extension's voicemail notifications). After
+
+        seconds before the websocket's 10 minutes end, or earlier when the
+
+        websocket can no longer follow your mailboxes. After
+
         a dropped connection, open a new websocket and re-read your list, since
+
         changes made in between are not sent again.
 
+
         Every 20 seconds the websocket sends a PING message. You may answer it
+
         with a PONG message holding the same data_base64; the websocket stays
+
         open whether you answer or not. PONG is the only message to send: a
+
         message that isn't JSON, whose data_base64 isn't base64 or JSON, or
+
         whose type isn't PONG closes the websocket.
       x-description-fr: |
         Recevez un avis quand un message de vos boîtes vocales arrive, ou est
-        archivé, désarchivé ou voit son audio supprimé. Un websocket : envoyez
+        archivé, désarchivé ou voit son audio supprimé, et quand vos boîtes
+        vocales changent. Un websocket : envoyez
         votre jeton dans l'en-tête Authorization ; une page du site d'UBIK, qui
         ne peut pas mettre d'en-tête sur un websocket, l'envoie plutôt dans
         access_token.
 
-        Chaque message DATA dit quel message a changé et comment (la réponse
-        101 montre ses champs) : relisez-le avec Lire un message vocal.
+        Chaque message DATA dit ce qui a changé (la réponse 101 montre ses
+        champs). Vérifiez d'abord resource_type. VOICEMAIL_MESSAGE : un
+        message, relisez-le avec Lire un message vocal. DST_EXTENSION_LIST :
+        vos boîtes vocales (une ajoutée, retirée, renommée ou renumérotée), relisez votre
+        liste ; le websocket suit déjà les nouvelles boîtes vocales.
+
         RECONNECT_SOON dit que le websocket se ferme dans close_in_ms
         millisecondes (le temps qui reste) : ouvrez le prochain maintenant, relisez votre liste, et
         continuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même
         changement peut alors arriver deux fois. Il arrive 30 secondes avant la
-        fin des 10 minutes du websocket, et quand vos boîtes vocales ont pu
-        changer (un téléphone qui vous est attribué ou retiré, ou qui est ajouté
-        aux téléphones que la messagerie vocale d'un poste avise, ou en est
-        retiré). Après une connexion perdue, ouvrez un nouveau websocket et
+        fin des 10 minutes du websocket, ou plus tôt quand le websocket ne peut
+        plus suivre vos boîtes vocales. Après une connexion perdue, ouvrez un nouveau websocket et
         relisez votre liste, car les changements faits entre-temps ne sont pas
         renvoyés.
 
@@ -1121,14 +1148,15 @@ components:
             The message's data, JSON in base64. DATA: a change, its fields below. PING:
             {"id":"..."}, to send back unchanged in your PONG. RECONNECT_SOON:
             {"close_in_ms":30000}, the time left before this websocket closes, in milliseconds:
-            30000 at the end of its life, up to about 10 minutes when your mailboxes change; open
-            the next one now. PONG: the PING's data_base64.
+            30000 at the end of its life, up to about 10 minutes when the websocket can no longer
+            follow your mailboxes; open the next one now. PONG: the PING's data_base64.
           x-description-fr: >-
             Les données du message, du JSON en base64. DATA : un changement, ses champs ci-dessous.
             PING : {"id":"..."}, à renvoyer tel quel dans votre PONG. RECONNECT_SOON :
             {"close_in_ms":30000}, le temps qui reste avant que ce websocket se ferme, en
-            millisecondes : 30000 à la fin de sa vie, jusqu'à environ 10 minutes quand vos boîtes
-            vocales changent ; ouvrez le prochain maintenant. PONG : le data_base64 du PING.
+            millisecondes : 30000 à la fin de sa vie, jusqu'à environ 10 minutes quand le websocket
+            ne peut plus suivre vos boîtes vocales ; ouvrez le prochain maintenant. PONG : le
+            data_base64 du PING.
       example:
         type: DATA
         data_base64: >-
@@ -1141,32 +1169,44 @@ components:
         - action
         - org_id
         - id
-      description: A message changed, the data of a DATA message; re-read it with Get a voicemail message.
-      x-description-fr: Un message a changé, les données d'un message DATA ; relisez-le avec Lire un message vocal.
+      description: >-
+        A message or your mailboxes changed, the data of a DATA message; re-read the message with
+        Get a voicemail message, or your list.
+      x-description-fr: >-
+        Un message ou vos boîtes vocales ont changé, les données d'un message DATA ; relisez le
+        message avec Lire un message vocal, ou votre liste.
       properties:
         resource_type:
           type: string
           enum:
             - VOICEMAIL_MESSAGE
-          description: What changed. VOICEMAIL_MESSAGE, a message of one of your mailboxes.
-          x-description-fr: Ce qui a changé. VOICEMAIL_MESSAGE, un message d'une de vos boîtes vocales.
+            - DST_EXTENSION_LIST
+          description: >-
+            What changed. VOICEMAIL_MESSAGE, a message of one of your mailboxes; DST_EXTENSION_LIST,
+            your mailboxes (they may have changed), the dst_extension_list of your list.
+          x-description-fr: >-
+            Ce qui a changé. VOICEMAIL_MESSAGE, un message d'une de vos boîtes vocales ;
+            DST_EXTENSION_LIST, vos boîtes vocales (elles ont pu changer), le dst_extension_list de
+            votre liste.
         action:
           type: string
           enum:
             - ADD
             - UPDATE
-          description: How it changed. ADD, a new message; UPDATE, archived, unarchived, or its audio deleted.
+          description: >-
+            How it changed. ADD, a new message; UPDATE, archived, unarchived, or its audio deleted;
+            always UPDATE for DST_EXTENSION_LIST.
           x-description-fr: >-
             Comment il a changé. ADD, un nouveau message ; UPDATE, archivé, désarchivé, ou son audio
-            supprimé.
+            supprimé ; toujours UPDATE pour DST_EXTENSION_LIST.
         org_id:
           type: string
           description: Your organization's id.
           x-description-fr: L'id de votre organisation.
         id:
           type: string
-          description: The message's id.
-          x-description-fr: L'id du message.
+          description: The message's id; empty for DST_EXTENSION_LIST.
+          x-description-fr: L'id du message ; vide pour DST_EXTENSION_LIST.
       example:
         resource_type: VOICEMAIL_MESSAGE
         action: UPDATE

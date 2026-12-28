@@ -279,6 +279,17 @@ test("the socket's messages are the shape the SDK reads: DATA holds a ChangeNoti
     org_id: ORG,
     id: ID,
   });
+  // The mailboxes' notice, without an id.
+  validate("ChangeNotice", {
+    resource_type: "DST_EXTENSION_LIST",
+    action: "UPDATE",
+    org_id: ORG,
+    id: "",
+  });
+  assert.deepEqual(site.components.schemas.ChangeNotice.properties.resource_type.enum, [
+    "VOICEMAIL_MESSAGE",
+    "DST_EXTENSION_LIST",
+  ]);
   assert.deepEqual(site.components.schemas.SocketMessage.properties.type.enum, [
     "PING",
     "PONG",

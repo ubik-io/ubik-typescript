@@ -240,6 +240,12 @@ async function subscribeServer({
 }
 
 const notice = (action, id) => ({ resource_type: "VOICEMAIL_MESSAGE", action, org_id: ORG, id });
+const mailboxesNotice = {
+  resource_type: "DST_EXTENSION_LIST",
+  action: "UPDATE",
+  org_id: ORG,
+  id: "",
+};
 
 test("subscribe: opens /api/v1/voicemail/me/subscribe?org_id= with login rw, the token in the header; each DATA notice comes to onUpdate; PING is answered", async (t) => {
   let serverSocket;
@@ -249,6 +255,7 @@ test("subscribe: opens /api/v1/voicemail/me/subscribe?org_id= with login rw, the
       socket.sendMessage("DATA", notice("ADD", "m1"));
       socket.sendMessage("PING", { id: "p1" });
       socket.sendMessage("DATA", notice("UPDATE", "m1"));
+      socket.sendMessage("DATA", mailboxesNotice);
     },
   });
   t.after(() => server.close());
@@ -260,12 +267,12 @@ test("subscribe: opens /api/v1/voicemail/me/subscribe?org_id= with login rw, the
       wake?.();
     },
   });
-  while (received.length < 2) {
+  while (received.length < 3) {
     await new Promise((resolve) => {
       wake = resolve;
     });
   }
-  assert.deepEqual(received, [notice("ADD", "m1"), notice("UPDATE", "m1")]);
+  assert.deepEqual(received, [notice("ADD", "m1"), notice("UPDATE", "m1"), mailboxesNotice]);
   const [pong] = await serverSocket.waitForMessages(1);
   assert.deepEqual(JSON.parse(pong), {
     type: "PONG",
