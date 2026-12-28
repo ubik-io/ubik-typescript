@@ -12,6 +12,7 @@
   },
   "files": [
     "cdr.ts",
+    "personal-cdrs.ts",
     "extension.ts",
     "ivr.ts",
     "moh.ts",

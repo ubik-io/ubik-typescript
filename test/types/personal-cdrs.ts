@@ -51,7 +51,7 @@ export async function personalCdrs(ubik: UBIK): Promise<void> {
     await cdrs.update(cdr.id, { missed_call_state: { value: "NEW" } });
     // @ts-expect-error: an update names the change
     await cdrs.update(cdr.id, {});
-    for (const { recording_session_id } of cdr.recording_list ?? []) {
+    for (const { recording_session_id } of cdr.recording_session_list ?? []) {
       const recording: Cdrs.Recording = await cdrs.getRecording(cdr.id, recording_session_id);
       void recording.download_url;
     }

@@ -1151,7 +1151,7 @@ paths:
           in: path
           required: true
           description: A recording_session_id from the CDR's recording_session_list, from Get a CDR.
-          x-description-fr: Un recording_session_id de la recording_session_list du CDR, tiré de Lire un CDR.
+          x-description-fr: Un recording_session_id du recording_session_list du CDR, tiré de Lire un CDR.
           schema:
             type: string
         - $ref: '#/components/parameters/OrgID'
@@ -1877,13 +1877,14 @@ paths:
         Each CDR is the same as in Get one of your own CDRs, with only the
         recordings you can listen to: yours, and those the person who invited
         you to the call's conversation can listen to. With a call_conversation_id
-        filter, the list also has the calls of a conversation you are invited
-        to.
+        filter and no resource_type, the list also has the calls of a
+        conversation you are invited to.
 
         missed_call_state says which calls you missed. For the number of
-        missed calls you haven't opened, send resource_type USER with a
+        missed calls of the period (the last 31 days by default, 93 at most)
+        you haven't opened, send resource_type USER with a
         missed_call_state = NEW filter and read total.
-      x-description-fr: "Listez les CDR de vos propres appels sur une période, du plus récent\nau plus ancien, une page à la fois\_: les appels que vous avez faits,\nceux envoyés à un de vos téléphones, seul ou avec d'autres, peu importe\nqui a répondu et même si le vôtre n'a pas sonné, et, quand l'un d'eux\nétait la consultation avant un transfert, l'appel transféré. Pour les\navoir tous, envoyez resource_type USER sans filtre resource_id.\n\nChaque CDR est le même que dans Lire un de vos propres CDR, avec\nseulement les enregistrements que vous pouvez écouter\_: les vôtres, et\nceux que peut écouter la personne qui vous a invité à la conversation\nde l'appel.\nAvec un filtre call_conversation_id, la liste a aussi les appels d'une\nconversation à laquelle vous êtes invité.\n\nmissed_call_state dit quels appels vous avez manqués. Pour le nombre\nd'appels manqués que vous n'avez pas ouverts, envoyez resource_type\nUSER avec un filtre missed_call_state = NEW et lisez total.\n"
+      x-description-fr: "Listez les CDR de vos propres appels sur une période, du plus récent\nau plus ancien, une page à la fois\_: les appels que vous avez faits,\nceux envoyés à un de vos téléphones, seul ou avec d'autres, peu importe\nqui a répondu et même si le vôtre n'a pas sonné, et, quand l'un d'eux\nétait la consultation avant un transfert, l'appel transféré. Pour les\navoir tous, envoyez resource_type USER sans filtre resource_id.\n\nChaque CDR est le même que dans Lire un de vos propres CDR, avec\nseulement les enregistrements que vous pouvez écouter\_: les vôtres, et\nceux que peut écouter la personne qui vous a invité à la conversation\nde l'appel.\nAvec un filtre call_conversation_id et sans resource_type, la liste a\naussi les appels d'une conversation à laquelle vous êtes invité.\n\nmissed_call_state dit quels appels vous avez manqués. Pour le nombre\nd'appels manqués de la période (les 31 derniers jours par défaut, 93\_au\nplus) que vous n'avez pas ouverts, envoyez resource_type USER avec un\nfiltre missed_call_state = NEW et lisez total.\n"
       parameters:
         - $ref: '#/components/parameters/FlattenResponseMe'
       requestBody:
@@ -1906,8 +1907,10 @@ paths:
                   page: 1
       responses:
         '200':
-          description: One page of your CDRs, and how many match in all.
-          x-description-fr: Une page de vos CDR, et le nombre total de CDR correspondants.
+          description: |
+            One page of your CDRs, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de vos CDR, et le nombre total de CDR correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
           content:
             application/json:
               schema:
@@ -2554,10 +2557,11 @@ paths:
             - A filter uses an operator that isn't allowed.
             - A start_timestamp_milli value isn't a number.
             - A missed_call_state value isn't NEW or OPENED.
+            - A call_conversation_id value is empty.
             - The period is longer than 93 days.
             - sort.field_name isn't empty or start_timestamp_milli.
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- resource_type est vide, sans filtre call_conversation_id.\n- resource_type vaut PROVIDER.\n- list_query n'a pas de limit.\n- nb_per_page n'est pas entre 1 et 100.\n- page est inférieur à 1.\n- Un filtre utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Une valeur de start_timestamp_milli n'est pas un nombre.\n- Une valeur de missed_call_state n'est ni NEW, ni OPENED.\n- La période dépasse 93 jours.\n- sort.field_name n'est ni vide, ni start_timestamp_milli.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON.\n- org_id est vide.\n- resource_type est vide, sans filtre call_conversation_id.\n- resource_type vaut PROVIDER.\n- list_query n'a pas de limit.\n- nb_per_page n'est pas entre 1 et 100.\n- page est inférieur à 1.\n- Un filtre utilise un champ non permis.\n- Un filtre utilise un opérateur non permis.\n- Une valeur de start_timestamp_milli n'est pas un nombre.\n- Une valeur de missed_call_state n'est ni NEW, ni OPENED.\n- Une valeur de call_conversation_id est vide.\n- La période dépasse 93 jours.\n- sort.field_name n'est ni vide, ni start_timestamp_milli.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -2580,10 +2584,11 @@ paths:
       summary: Get one of your own CDRs
       x-summary-fr: Lire un de vos propres CDR
       description: |
-        Read the CDR of a call you were on, or of a call whose conversation
-        you are invited to: who called whom, how the call went step by step,
-        and the recordings you can listen to. quality is always null here.
-      x-description-fr: "Lisez le CDR d'un appel auquel vous avez participé, ou d'un appel à la\nconversation duquel vous êtes invité\_: qui a appelé qui, le déroulement\nde l'appel étape par étape, et les enregistrements que vous pouvez\nécouter. quality est toujours null ici.\n"
+        Read the CDR of one of your calls, those of List your own CDRs, or of
+        a call whose conversation you are invited to: who called whom, how the
+        call went step by step, and the recordings you can listen to. quality
+        is always null here.
+      x-description-fr: "Lisez le CDR d'un de vos appels, ceux de Lister vos propres CDR, ou d'un\nappel à la conversation duquel vous êtes invité\_: qui a appelé qui, le\ndéroulement de l'appel étape par étape, et les enregistrements que vous\npouvez écouter. quality est toujours null ici.\n"
       parameters:
         - $ref: '#/components/parameters/CDRID'
         - $ref: '#/components/parameters/OrgID'
@@ -3714,15 +3719,17 @@ paths:
             A recording_session_id from the CDR's recording_session_list, from Get one of your own
             CDRs.
           x-description-fr: >-
-            Un recording_session_id de la recording_session_list du CDR, tiré de Lire un de vos
-            propres CDR.
+            Un recording_session_id du recording_session_list du CDR, tiré de Lire un de vos propres
+            CDR.
           schema:
             type: string
         - $ref: '#/components/parameters/OrgID'
       responses:
         '200':
-          description: The recording.
-          x-description-fr: L'enregistrement.
+          description: |
+            The recording.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "L'enregistrement.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
           content:
             application/json:
               schema:
@@ -4311,14 +4318,15 @@ components:
           type: string
           description: |
             Which of your CDRs: those that touched a resource of this type.
-            Required, except with a call_conversation_id filter.
+            Required, except with a call_conversation_id filter: leave it out
+            to also get the calls of a conversation you are invited to.
             - USER: with no resource_id filter, all your CDRs.
             - EXTENSION: an extension.
             - PHONE: a phone.
             - IVR: a virtual receptionist.
             - PHONE_NUMBER: one of your organization's phone numbers.
             - NUMBER: an outside number.
-          x-description-fr: "Lesquels de vos CDR\_: ceux qui ont touché une ressource de ce type.\nObligatoire, sauf avec un filtre call_conversation_id.\n- USER\_: sans filtre resource_id, tous vos CDR.\n- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- IVR\_: un réceptionniste virtuel.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
+          x-description-fr: "Lesquels de vos CDR\_: ceux qui ont touché une ressource de ce type.\nObligatoire, sauf avec un filtre call_conversation_id\_: ne l'envoyez\npas pour avoir aussi les appels d'une conversation à laquelle vous\nêtes invité.\n- USER\_: sans filtre resource_id, tous vos CDR.\n- EXTENSION\_: un numéro de poste.\n- PHONE\_: un téléphone.\n- IVR\_: un réceptionniste virtuel.\n- PHONE_NUMBER\_: un des numéros de téléphone de votre organisation.\n- NUMBER\_: un numéro externe.\n"
         list_query:
           allOf:
             - $ref: '#/components/schemas/MeListQuery'
@@ -4847,7 +4855,7 @@ components:
             The answered calls' total wait, in milliseconds: from the call
             reaching the extension or the user (the call's start otherwise) to
             a person answering. 0 when no call was answered.
-          x-description-fr: "L'attente totale des appels répondus, en millisecondes\_: de\nl'arrivée de l'appel au poste ou à l'utilisateur (le début de\nl'appel sinon) jusqu'à la réponse d'une personne. 0 si aucun appel\nn'a été répondu.\n"
+          x-description-fr: "L'attente totale des appels répondus, en millisecondes\_: de\nl'arrivée de l'appel au poste ou à l'utilisateur (le début de\nl'appel sinon) jusqu'à la réponse d'une personne. 0 si aucun appel\nn'a eu de réponse.\n"
         wait_count_list:
           type: array
           description: |
@@ -4855,7 +4863,7 @@ components:
             wait_band_list_milli. All 0 when no call was answered.
           x-description-fr: |
             Les appels répondus par attente, un compte par tranche de
-            wait_band_list_milli. Tous à 0 si aucun appel n'a été répondu.
+            wait_band_list_milli. Tous à 0 si aucun appel n'a eu de réponse.
           items:
             type: integer
         hold_call_count:
@@ -4899,7 +4907,7 @@ components:
           description: |
             The missed calls called back where at least one callback within 7
             days was answered (a voicemail included).
-          x-description-fr: "Les appels manqués rappelés dont au moins un rappel dans les 7\_jours\na été répondu (boîte vocale comprise).\n"
+          x-description-fr: "Les appels manqués rappelés dont au moins un rappel dans les 7\_jours\na eu une réponse (boîte vocale comprise).\n"
         callback_unreached_count:
           type: integer
           description: The missed calls called back where no callback within 7 days was answered.
@@ -5051,7 +5059,7 @@ components:
             milliseconds. 0 when no call was answered.
           x-description-fr: |
             La durée totale des appels répondus, de la réponse à la fin, en
-            millisecondes. 0 si aucun appel n'a été répondu.
+            millisecondes. 0 si aucun appel n'a eu de réponse.
         billable_count_list:
           type: array
           description: |
@@ -5059,7 +5067,7 @@ components:
             billable_band_list_milli. All 0 when no call was answered.
           x-description-fr: |
             Les appels répondus par durée, un compte par tranche de
-            billable_band_list_milli. Tous à 0 si aucun appel n'a été répondu.
+            billable_band_list_milli. Tous à 0 si aucun appel n'a eu de réponse.
           items:
             type: integer
     OutboundResourceRow:
@@ -5100,7 +5108,7 @@ components:
             when none was answered.
           x-description-fr: |
             Leur durée totale, de la réponse à la fin, en millisecondes. 0 si
-            aucun n'a été répondu.
+            aucun n'a eu de réponse.
     OutboundResourceRef:
       type: object
       additionalProperties: false
@@ -5459,12 +5467,12 @@ components:
         answered:
           type: boolean
           description: True when the call was answered.
-          x-description-fr: Vrai si l'appel a été répondu.
+          x-description-fr: Vrai si l'appel a eu une réponse.
         answer_timestamp_milli:
           type: integer
           format: int64
           description: When the call was answered, in Unix milliseconds; 0 when not answered.
-          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel n'a pas été répondu.
+          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel est resté sans réponse.
         billable_duration_milli:
           type: integer
           format: int64
@@ -5483,7 +5491,7 @@ components:
             - VOICEMAIL: the voicemail.
             - FORWARD: a forward to an outside number (forwarded_to).
             - IVR: a virtual receptionist.
-          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel est resté sans réponse.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
         forwarded_to:
           type: string
           description: The outside number a FORWARD sent the call to; "" when the call was not forwarded.
@@ -5633,12 +5641,12 @@ components:
         answered:
           type: boolean
           description: True when the call was answered.
-          x-description-fr: Vrai si l'appel a été répondu.
+          x-description-fr: Vrai si l'appel a eu une réponse.
         answer_timestamp_milli:
           type: integer
           format: int64
           description: When the call was answered, in Unix milliseconds; 0 when not answered.
-          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel n'a pas été répondu.
+          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel est resté sans réponse.
         billable_duration_milli:
           type: integer
           format: int64
@@ -5657,7 +5665,7 @@ components:
             - VOICEMAIL: the voicemail.
             - FORWARD: a forward to an outside number (forwarded_to).
             - IVR: a virtual receptionist.
-          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel est resté sans réponse.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
         forwarded_to:
           type: string
           description: The outside number a FORWARD sent the call to; "" when the call was not forwarded.
@@ -5861,12 +5869,12 @@ components:
         answered:
           type: boolean
           description: True when the call was answered.
-          x-description-fr: Vrai si l'appel a été répondu.
+          x-description-fr: Vrai si l'appel a eu une réponse.
         answer_timestamp_milli:
           type: integer
           format: int64
           description: When the call was answered, in Unix milliseconds; 0 when not answered.
-          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel n'a pas été répondu.
+          x-description-fr: Le moment de la réponse, en millisecondes Unix ; 0 si l'appel est resté sans réponse.
         billable_duration_milli:
           type: integer
           format: int64
@@ -5885,7 +5893,7 @@ components:
             - VOICEMAIL: the voicemail.
             - FORWARD: a forward to an outside number (forwarded_to).
             - IVR: a virtual receptionist.
-          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel n'a pas été répondu.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
+          x-description-fr: "Ce qui a répondu quand personne ne l'a fait ; \"\" si une personne a\nrépondu ou si l'appel est resté sans réponse.\n- VOICEMAIL\_: la boîte vocale.\n- FORWARD\_: un renvoi vers un numéro externe (forwarded_to).\n- IVR\_: un réceptionniste virtuel.\n"
         forwarded_to:
           type: string
           description: The outside number a FORWARD sent the call to; "" when the call was not forwarded.
@@ -5979,7 +5987,7 @@ components:
             - NEW: a missed call you haven't opened.
             - OPENED: a missed call you opened.
             - Empty: not a missed call for you.
-          x-description-fr: "Si vous avez manqué cet appel\_: il a été envoyé à un de vos\ntéléphones et personne n'y a répondu à partir de là, même si vous\nl'avez refusé ou si la messagerie vocale l'a pris.\n- NEW\_: un appel manqué que vous n'avez pas ouvert.\n- OPENED\_: un appel manqué que vous avez ouvert.\n- Vide\_: pas un appel manqué pour vous.\n"
+          x-description-fr: "Si vous avez manqué cet appel\_: il a été envoyé à un de vos\ntéléphones et personne n'y a répondu à partir de là, même si vous\nl'avez refusé ou si la boîte vocale l'a pris.\n- NEW\_: un appel manqué que vous n'avez pas ouvert.\n- OPENED\_: un appel manqué que vous avez ouvert.\n- Vide\_: pas un appel manqué pour vous.\n"
     Disposition:
       type: string
       description: |

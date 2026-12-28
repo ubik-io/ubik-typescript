@@ -888,14 +888,16 @@ and sends no notice.
 
 ## Personal CDRs
 
-The CDRs of the signed-in person's own calls: those they made and those sent to one of their
-phones. Like personal contacts, they take the signed-in person's token, which UBIK's apps give
-through their `authClient`, asked with the scope `login:{org_id}:rw`.
+The CDRs of the signed-in person's own calls: those they made, those sent to one of their phones
+and, when one of these was the consultation before a transfer, the call that was transferred. Like
+personal contacts, they take the signed-in person's token, which UBIK's apps give through their
+`authClient`, asked with the scope `login:{org_id}:rw`.
 
 - Accepted: the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
   your apps will be able to soon.
 - Refused (`PermissionDeniedError`, HTTP 403): an API key or a client, which belongs to the
   organization, not to a person. For the organization's calls, use [Call history](#call-history).
+  An agent impersonating someone can't open missed calls.
 
 Reference: [List your own CDRs](https://ubik.io/en/developers/reference/list-your-own-cdrs).
 
@@ -924,10 +926,12 @@ missed.total;
 
 // Open one, or every one up to the newest call you show. For you only, and it cannot be undone.
 await cdrs.update(cdrId, { missed_call_state: { value: "OPENED" } });
-await cdrs.updateAll({
-  to_created_timestamp_milli: newest,
-  update: { missed_call_state: { value: "OPENED" } },
-});
+if (newest > 0) {
+  await cdrs.updateAll({
+    to_created_timestamp_milli: newest,
+    update: { missed_call_state: { value: "OPENED" } },
+  });
+}
 
 // A recording you can listen to: download_url is a link to the MP3, valid 5 minutes.
 const recording = await cdrs.getRecording(cdrId, recordingSessionId);

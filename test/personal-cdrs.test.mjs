@@ -78,7 +78,11 @@ test("list: the missed calls left to open are the total of a missed_call_state =
   assert.equal(none.total, 0);
   assert.deepEqual(none.data, []);
   assert.equal(await none.getNextPage(), null);
-  assert.deepEqual(JSON.parse(httpClient.requests[0].body).list_query.filter, NEW.filter);
+  // Newest first even when list_query has no sort.
+  assert.deepEqual(JSON.parse(httpClient.requests[0].body).list_query, {
+    ...DEFAULT_LIST_QUERY,
+    ...request.list_query,
+  });
 });
 
 test("list: the calls of a conversation go without resource_type; the given sort is kept; for await walks every page", async () => {
@@ -106,12 +110,12 @@ test("list: the calls of a conversation go without resource_type; the given sort
   });
 });
 
-test("get sends GET /api/v1/cdr/me/{id}?org_id= with login rw", async () => {
+test("get sends GET /api/v1/cdr/me/{id}?org_id=, the id URL-encoded, with login rw", async () => {
   const { ubik, httpClient, authClient } = client(bare(200, cdr("c1", "NEW")));
-  assert.deepEqual(await ubik.personalCdrs().get("c1"), cdr("c1", "NEW"));
+  assert.deepEqual(await ubik.personalCdrs().get("c/1"), cdr("c1", "NEW"));
   const [request] = httpClient.requests;
   assert.equal(request.method, "GET");
-  assert.equal(request.url, `https://api.test/api/v1/cdr/me/c1?org_id=${ORG}`);
+  assert.equal(request.url, `https://api.test/api/v1/cdr/me/c%2F1?org_id=${ORG}`);
   assert.equal(request.body, null);
   assert.deepEqual(authClient.calls, [SCOPES]);
 });
@@ -123,19 +127,19 @@ test("getRecording sends GET /api/v1/cdr/me/{id}/recording/{recording_session_id
     download_url: "https://dl.test/1",
   };
   const { ubik, httpClient, authClient } = client(bare(200, answer));
-  assert.deepEqual(await ubik.personalCdrs().getRecording("c1", "r1"), answer);
+  assert.deepEqual(await ubik.personalCdrs().getRecording("c/1", "r/1"), answer);
   const [request] = httpClient.requests;
   assert.equal(request.method, "GET");
-  assert.equal(request.url, `https://api.test/api/v1/cdr/me/c1/recording/r1?org_id=${ORG}`);
+  assert.equal(request.url, `https://api.test/api/v1/cdr/me/c%2F1/recording/r%2F1?org_id=${ORG}`);
   assert.deepEqual(authClient.calls, [SCOPES]);
 });
 
 test("update sends PATCH /api/v1/cdr/me/{id} with { org_id, update } and login rw; the CDR comes back", async () => {
   const { ubik, httpClient, authClient } = client(bare(200, cdr("c1", "OPENED")));
-  assert.deepEqual(await ubik.personalCdrs().update("c1", OPENED), cdr("c1", "OPENED"));
+  assert.deepEqual(await ubik.personalCdrs().update("c/1", OPENED), cdr("c1", "OPENED"));
   const [request] = httpClient.requests;
   assert.equal(request.method, "PATCH");
-  assert.equal(request.url, "https://api.test/api/v1/cdr/me/c1");
+  assert.equal(request.url, "https://api.test/api/v1/cdr/me/c%2F1");
   assert.deepEqual(JSON.parse(request.body), { org_id: ORG, update: OPENED });
   assert.deepEqual(authClient.calls, [SCOPES]);
 });
@@ -277,5 +281,45 @@ test("subscribe: a 403 (an API key) is a PermissionDeniedError, never retried", 
       e instanceof PermissionDeniedError &&
       e.message === "A service account cannot use personal CDRs",
   );
+  assert.equal(server.requests.filter((r) => r.kind === "websocket").length, 1);
+});
+
+test("subscribe: a dropped connection calls onReconnect once it is open again; one refused for good calls onError", async (t) => {
+  reconnectWith(t);
+  const opens = ["open", "open", 403];
+  const sockets = [];
+  const { server, ubik } = await subscribeServer({
+    open: () => opens.shift(),
+    ask: () => [403, "A service account cannot use personal CDRs"],
+    script: (socket) => sockets.push(socket),
+  });
+  t.after(() => server.close());
+  let reconnected;
+  const reconnection = new Promise((resolve) => {
+    reconnected = resolve;
+  });
+  let failed;
+  const failure = new Promise((resolve) => {
+    failed = resolve;
+  });
+  await ubik.personalCdrs().subscribe({
+    onUpdate() {},
+    onReconnect: reconnected,
+    onError: failed,
+  });
+  sockets[0].close();
+  await reconnection;
+  sockets[1].close();
+  assert.ok((await failure) instanceof PermissionDeniedError);
+});
+
+test("subscribe: the signal closes the websocket when it aborts", async (t) => {
+  const sockets = [];
+  const { server, ubik } = await subscribeServer({ script: (socket) => sockets.push(socket) });
+  t.after(() => server.close());
+  const controller = new AbortController();
+  await ubik.personalCdrs().subscribe({ onUpdate() {}, signal: controller.signal });
+  controller.abort();
+  await sockets[0].waitForClose();
   assert.equal(server.requests.filter((r) => r.kind === "websocket").length, 1);
 });

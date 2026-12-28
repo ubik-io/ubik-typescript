@@ -33,15 +33,17 @@ interface ListPersonalCDRRequest {
   /**
    * Which of your CDRs: those that touched a resource of this type, such as
    * EXTENSION or PHONE. USER, with no resource_id filter: all of them.
-   * Required, except with a call_conversation_id filter.
+   * Required, except with a call_conversation_id filter: leave it out to also
+   * get the calls of a conversation you are invited to.
    */
   resource_type?: string;
   /**
    * Filter, order and page. Without a lower bound on start_timestamp_milli,
    * the API gives the 31 days before the upper bound (or now); a period is at
    * most 93 days. A call_conversation_id filter (= only) gives the calls of
-   * one conversation, with no period, those of a conversation you are invited
-   * to included.
+   * one conversation, with no default period and no limit to it; without a
+   * resource_type, those of a conversation you are invited to too. missed_call_state takes = only;
+   * it and resource_id need a resource_type.
    */
   list_query?: ListPersonalCDRQuery;
 }
@@ -60,7 +62,8 @@ interface UpdatePersonalCDRsRequest {
   /**
    * Only the calls whose created_timestamp_milli is this one or earlier, in
    * Unix milliseconds. Send the highest created_timestamp_milli among the
-   * calls you show: a call that arrives in the meantime stays to open.
+   * calls you show: a call that arrives in the meantime stays to open. Above
+   * 0: with no call to show, there is nothing to send.
    */
   to_created_timestamp_milli: number;
   /** What to change. */
@@ -81,15 +84,17 @@ function personalCdrScopes(orgId: string): string[] {
 }
 
 /**
- * The CDRs of your own calls: those you made and those sent to one of your
- * phones. Get it with ubik.personalCdrs(). Their types are Cdrs.<type>.
+ * The CDRs of your own calls: those you made, those sent to one of your
+ * phones and, when one of these was the consultation before a transfer, the
+ * call that was transferred. Get it with ubik.personalCdrs(). Their types are
+ * Cdrs.<type>.
  *
  * They take the signed-in person's token, which UBIK's apps give through
  * their authClient, asked with the scope login:{org_id}:rw. Accepted: the
  * token of a person signed in to a UBIK app. For now, only UBIK's apps can
  * get one; your apps will be able to soon. Refused (PermissionDeniedError,
  * 403): an API key or a client, which belongs to the organization, not to a
- * person.
+ * person. An agent impersonating someone can't open missed calls.
  */
 export class PersonalCdrs {
   readonly #transport: Transport;
@@ -104,7 +109,7 @@ export class PersonalCdrs {
    * same as get() gives. Without argument: every one of the last 31 days.
    * Returns the first page; `for await` walks every page. With resource_type
    * USER and a missed_call_state = "NEW" filter, total is your number of
-   * missed calls left to open.
+   * missed calls left to open in the period (the last 31 days by default).
    *
    * @throws UBIKError with statusCode 400 when the request is refused, e.g.
    *   neither a resource_type nor a call_conversation_id filter
@@ -180,9 +185,11 @@ export class PersonalCdrs {
    * or that isn't a missed call for you, doesn't change.
    *
    * @returns the CDR, as updated
-   * @throws NotFoundError when it isn't one of your CDRs, or the token's
-   *   person isn't a user of the organization
-   * @throws PermissionDeniedError when the token isn't a person's own
+   * @throws NotFoundError when it is neither one of your CDRs nor one of a
+   *   conversation you are invited to, or the token's person isn't a user of
+   *   the organization
+   * @throws PermissionDeniedError when the token isn't a person's own, or is
+   *   an impersonating agent's
    */
   async update(id: string, update: MissedCallUpdate): Promise<MeCDRDetail> {
     const transport = this.#transport;
@@ -199,7 +206,10 @@ export class PersonalCdrs {
    * list included, for you only. It cannot be undone. If it fails, some may
    * already be opened: call it again.
    *
-   * @throws PermissionDeniedError when the token isn't a person's own
+   * @throws UBIKError with statusCode 400 when to_created_timestamp_milli is
+   *   0 or less
+   * @throws PermissionDeniedError when the token isn't a person's own, or is
+   *   an impersonating agent's
    * @throws NotFoundError when the token's person isn't a user of the
    *   organization
    */
@@ -223,7 +233,8 @@ export class PersonalCdrs {
    * ready, failed or deleted, a transfer connected the call to another one,
    * or you opened it as a missed call). A notice holds the id, never the CDR:
    * read it again with get(). An empty id says several of your CDRs changed
-   * at once: read your list again. The subscription reconnects on its own
+   * at once: read your list again. A call you are only invited to, through
+   * its conversation, sends no notice. The subscription reconnects on its own
    * (onReconnect: notices sent while it was down are lost, read your list
    * again) until you close it.
    *
