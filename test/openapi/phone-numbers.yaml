@@ -133,6 +133,13 @@ paths:
                     general_settings:
                       timezone: America/Montreal
                       language: fr
+                      owner_list:
+                        - email: julie.gagnon@example.com
+                          fullname: Julie Gagnon
+                          picture_url: ''
+                      owner_auth_group_list:
+                        - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                          name: Clinique Rosemont
                     creation_timestamp_milli: 1790806400000
                     order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
                     emergency_address:
@@ -308,6 +315,13 @@ paths:
                     general_settings:
                       timezone: America/Montreal
                       language: fr
+                      owner_list:
+                        - email: julie.gagnon@example.com
+                          fullname: Julie Gagnon
+                          picture_url: ''
+                      owner_auth_group_list:
+                        - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                          name: Clinique Rosemont
                     creation_timestamp_milli: 1790806400000
                     order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
                     emergency_address:
@@ -367,9 +381,9 @@ paths:
       description: |
         Read one phone number: where its calls go in and outside business
         hours and on holidays, its business hours, its time zone and
-        language, its emergency address, its billing identity and, for a fax
-        number, who gets the received faxes.
-      x-description-fr: "Lisez un numéro de téléphone\_: où vont ses appels pendant et hors des\nheures d'ouverture et pendant les congés, ses heures d'ouverture, son\nfuseau horaire et sa langue, son adresse d'urgence, son identité de\nfacturation et, pour un numéro de fax, qui reçoit les fax.\n"
+        language, its owners, its emergency address, its billing identity
+        and, for a fax number, who gets the received faxes.
+      x-description-fr: "Lisez un numéro de téléphone\_: où vont ses appels pendant et hors des\nheures d'ouverture et pendant les congés, ses heures d'ouverture, son\nfuseau horaire et sa langue, ses propriétaires, son adresse d'urgence,\nson identité de facturation et, pour un numéro de fax, qui reçoit les\nfax.\n"
       parameters:
         - $ref: '#/components/parameters/PhoneNumberID'
         - $ref: '#/components/parameters/OrgID'
@@ -460,6 +474,13 @@ paths:
                 general_settings:
                   timezone: America/Montreal
                   language: fr
+                  owner_list:
+                    - email: julie.gagnon@example.com
+                      fullname: Julie Gagnon
+                      picture_url: ''
+                  owner_auth_group_list:
+                    - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                      name: Clinique Rosemont
                 creation_timestamp_milli: 1790806400000
                 order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
                 emergency_address:
@@ -508,9 +529,15 @@ paths:
         then registered for 9-1-1 calls. The answer is the phone number after
         the change.
 
+        A user who is one of the phone number's owners
+        (general_settings.owner_list), or a member of a group that owns it
+        (general_settings.owner_auth_group_list), may update it with
+        login:{org_id}:rw alone, except its owners. An API key is never an
+        owner: it needs phone-number:{org_id}:rw.
+
         Only an Administrator of your organization can change the billing
         identity: an API key can't send billing_identity_id.
-      x-description-fr: "Changez les parties d'un numéro de téléphone que vous envoyez ; chaque\npartie absente ou null reste telle quelle. Une adresse d'urgence\nenvoyée est d'abord vérifiée auprès du fournisseur du service\nd'urgence, même inchangée ; une adresse changée est ensuite inscrite\npour les appels au 9-1-1. La réponse est le numéro de téléphone après\nle changement.\n\nSeul un administrateur de votre organisation peut changer l'identité\nde facturation\_: une clé d'API ne peut pas envoyer\nbilling_identity_id.\n"
+      x-description-fr: "Changez les parties d'un numéro de téléphone que vous envoyez ; chaque\npartie absente ou null reste telle quelle. Une adresse d'urgence\nenvoyée est d'abord vérifiée auprès du fournisseur du service\nd'urgence, même inchangée ; une adresse changée est ensuite inscrite\npour les appels au 9-1-1. La réponse est le numéro de téléphone après\nle changement.\n\nUn utilisateur qui est un des propriétaires du numéro de téléphone\n(general_settings.owner_list), ou un membre d'un groupe qui en est\npropriétaire (general_settings.owner_auth_group_list), peut le\nmodifier avec login:{org_id}:rw seulement, sauf ses propriétaires. Une\nclé d'API n'est jamais propriétaire\_: il lui faut\nphone-number:{org_id}:rw.\n\nSeul un administrateur de votre organisation peut changer l'identité\nde facturation\_: une clé d'API ne peut pas envoyer\nbilling_identity_id.\n"
       parameters:
         - $ref: '#/components/parameters/PhoneNumberID'
         - $ref: '#/components/parameters/FlattenResponse'
@@ -615,6 +642,13 @@ paths:
                 general_settings:
                   timezone: America/Montreal
                   language: fr
+                  owner_list:
+                    - email: julie.gagnon@example.com
+                      fullname: Julie Gagnon
+                      picture_url: ''
+                  owner_auth_group_list:
+                    - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                      name: Clinique Rosemont
                 creation_timestamp_milli: 1790806400000
                 order_id: c4e8a2f6-1b9d-4a3e-8f7c-6d2b5a9e1c84
                 emergency_address:
@@ -650,8 +684,14 @@ paths:
 
             - fax_settings is invalid, or lists emails for a number that is not a FAX number.
 
+            - owner_email_list has no value, more than 1024 emails, or an email that isn't valid or
+            isn't a user of your organization.
+
+            - owner_auth_group_id_list has no value, more than 100 groups, or one that doesn't exist
+            in your organization.
+
             Body: plain text.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou org_id est vide (vérifié avant le jeton d'accès).\n- La description est vide.\n- Un destination_type est absent ou n'est pas permis à cet endroit, ou la destination qu'il demande est vide.\n- Les congés, les heures d'ouverture, le fuseau horaire ou la langue sont invalides.\n- L'adresse d'urgence est incomplète ou invalide, est hors du Canada, ou le fournisseur du service d'urgence la refuse (le message est celui du fournisseur).\n- fax_settings est invalide, ou liste des courriels pour un numéro qui n'est pas un numéro FAX.\nCorps\_: texte brut.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou org_id est vide (vérifié avant le jeton d'accès).\n- La description est vide.\n- Un destination_type est absent ou n'est pas permis à cet endroit, ou la destination qu'il demande est vide.\n- Les congés, les heures d'ouverture, le fuseau horaire ou la langue sont invalides.\n- L'adresse d'urgence est incomplète ou invalide, est hors du Canada, ou le fournisseur du service d'urgence la refuse (le message est celui du fournisseur).\n- fax_settings est invalide, ou liste des courriels pour un numéro qui n'est pas un numéro FAX.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas un utilisateur de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -665,18 +705,29 @@ paths:
 
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
 
-            - The token can't write phone numbers (phone-number:{org_id}:rw).
+            - The token can't write phone numbers (phone-number:{org_id}:rw), and its user isn't one
+            of the phone number's owners, nor in a group that owns it.
+
+            - The token can't write phone numbers, and the request changes the owners.
 
             - billing_identity_id is sent and the token isn't an Administrator's (it lacks
             admin:{org_id}:rw).
 
-            Body: plain text for billing_identity_id, otherwise empty.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw).\n- billing_identity_id est envoyé et le jeton n'est pas celui d'un administrateur (il n'a pas admin:{org_id}:rw).\nCorps\_: texte brut pour billing_identity_id, sinon vide.\n"
+            Body: plain text, empty when the token isn't from a member.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw), et son utilisateur n'est pas un des propriétaires du numéro de téléphone, ni dans un groupe qui en est propriétaire.\n- Le jeton ne peut pas écrire les numéros de téléphone, et la requête change les propriétaires.\n- billing_identity_id est envoyé et le jeton n'est pas celui d'un administrateur (il n'a pas admin:{org_id}:rw).\nCorps\_: texte brut, vide quand le jeton n'est pas celui d'un membre.\n"
           content:
             text/plain:
               schema:
                 type: string
-              example: Your access_token does not give you access to change billing_identity_id
+              examples:
+                cannot_write_phone_numbers:
+                  value: Your access_token does not give you access to write phone numbers
+                cannot_change_owners:
+                  value: >-
+                    Your access_token does not give you access to change the owners of this phone
+                    number
+                cannot_change_billing_identity:
+                  value: Your access_token does not give you access to change billing_identity_id
         '404':
           description: >
             Not found:
@@ -940,9 +991,10 @@ components:
       description: |
         true: the answer names the billing identity, and the extensions, phone
         numbers and virtual receptionists calls go to, by their id only,
-        without looking them up (faster). Any other value, or absent: they are
-        looked up and described.
-      x-description-fr: "true\_: la réponse nomme l'identité de facturation, et les numéros de\nposte, numéros de téléphone et réceptionnistes virtuels où vont les\nappels, par leur id seulement, sans les chercher (plus rapide). Toute\nautre valeur, ou absent\_: ils sont cherchés et décrits.\n"
+        without looking them up (faster); its owners have only their email,
+        and the groups that own it the last name known. Any other value, or
+        absent: they are looked up and described.
+      x-description-fr: "true\_: la réponse nomme l'identité de facturation, et les numéros de\nposte, numéros de téléphone et réceptionnistes virtuels où vont les\nappels, par leur id seulement, sans les chercher (plus rapide) ; ses\npropriétaires ont seulement leur courriel, et les groupes propriétaires\nleur dernier nom connu. Toute autre valeur, ou absent\_: ils sont\ncherchés et décrits.\n"
       schema:
         type: string
   responses:
@@ -1239,8 +1291,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/GeneralSettingsUpdate'
           nullable: true
-          description: The time zone and the language.
-          x-description-fr: Le fuseau horaire et la langue.
+          description: The time zone, the language and the owners.
+          x-description-fr: Le fuseau horaire, la langue et les propriétaires.
         emergency_address:
           allOf:
             - $ref: '#/components/schemas/Address'
@@ -1422,8 +1474,10 @@ components:
     GeneralSettingsUpdate:
       type: object
       additionalProperties: false
-      description: The time zone and the language. Each part left out or null stays as it is.
-      x-description-fr: Le fuseau horaire et la langue. Chaque partie absente ou null reste telle quelle.
+      description: The time zone, the language and the owners. Each part left out or null stays as it is.
+      x-description-fr: >-
+        Le fuseau horaire, la langue et les propriétaires. Chaque partie absente ou null reste telle
+        quelle.
       properties:
         timezone:
           allOf:
@@ -1439,6 +1493,52 @@ components:
           nullable: true
           description: The number's language, en or fr.
           x-description-fr: La langue du numéro, en ou fr.
+        owner_email_list:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: >-
+            The emails of the people who own the phone number, each a user of your organization.
+            They replace the ones it has; an empty list removes them all. An owner may update the
+            phone number without phone-number:{org_id}:rw, but not change its owners.
+          x-description-fr: >-
+            Les courriels des personnes propriétaires du numéro de téléphone, chacun un utilisateur
+            de votre organisation. Ils remplacent ceux en place ; une liste vide les retire tous. Un
+            propriétaire peut modifier le numéro de téléphone sans phone-number:{org_id}:rw, mais
+            pas changer ses propriétaires.
+          properties:
+            value:
+              type: array
+              maxItems: 1024
+              description: The emails, at most 1024.
+              x-description-fr: Les courriels, au plus 1024.
+              items:
+                type: string
+        owner_auth_group_id_list:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: >-
+            The ids of the groups that own the phone number, each a group of your organization. They
+            replace the ones it has; an empty list removes them all. Their members may update the
+            phone number without phone-number:{org_id}:rw, but not change its owners.
+          x-description-fr: >-
+            Les id des groupes propriétaires du numéro de téléphone, chacun un groupe de votre
+            organisation. Ils remplacent ceux en place ; une liste vide les retire tous. Leurs
+            membres peuvent modifier le numéro de téléphone sans phone-number:{org_id}:rw, mais pas
+            changer ses propriétaires.
+          properties:
+            value:
+              type: array
+              maxItems: 100
+              description: The ids, at most 100.
+              x-description-fr: Les id, au plus 100.
+              items:
+                type: string
     FaxSettingsUpdate:
       type: object
       additionalProperties: false
@@ -1558,8 +1658,8 @@ components:
         general_settings:
           allOf:
             - $ref: '#/components/schemas/GeneralSettings'
-          description: The time zone and the language.
-          x-description-fr: Le fuseau horaire et la langue.
+          description: The time zone, the language and the owners.
+          x-description-fr: Le fuseau horaire, la langue et les propriétaires.
         creation_timestamp_milli:
           type: integer
           format: int64
@@ -2121,11 +2221,13 @@ components:
     GeneralSettings:
       type: object
       additionalProperties: false
-      description: The time zone and the language.
-      x-description-fr: Le fuseau horaire et la langue.
+      description: The time zone, the language and the owners.
+      x-description-fr: Le fuseau horaire, la langue et les propriétaires.
       required:
         - timezone
         - language
+        - owner_list
+        - owner_auth_group_list
       properties:
         timezone:
           type: string
@@ -2135,6 +2237,67 @@ components:
           type: string
           description: The number's language, en or fr.
           x-description-fr: La langue du numéro, en ou fr.
+        owner_list:
+          type: array
+          description: >-
+            The people who own the phone number. They may update it without
+            phone-number:{org_id}:rw. Empty when none.
+          x-description-fr: >-
+            Les personnes propriétaires du numéro de téléphone. Elles peuvent le modifier sans
+            phone-number:{org_id}:rw. Vide s'il n'y en a aucune.
+          items:
+            $ref: '#/components/schemas/Owner'
+        owner_auth_group_list:
+          type: array
+          description: >-
+            The groups that own the phone number. Their members may update it without
+            phone-number:{org_id}:rw. Empty when none.
+          x-description-fr: >-
+            Les groupes propriétaires du numéro de téléphone. Leurs membres peuvent le modifier sans
+            phone-number:{org_id}:rw. Vide s'il n'y en a aucun.
+          items:
+            $ref: '#/components/schemas/OwnerAuthGroup'
+    Owner:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - picture_url
+      description: A person who owns the phone number. With X-Flatten-Response true, only email is filled.
+      x-description-fr: >-
+        Une personne propriétaire du numéro de téléphone. Avec X-Flatten-Response à true, seul email
+        est rempli.
+      properties:
+        email:
+          type: string
+          description: The person's email.
+          x-description-fr: Le courriel de la personne.
+        fullname:
+          type: string
+          description: The person's name.
+          x-description-fr: Le nom de la personne.
+        picture_url:
+          type: string
+          description: The address of the person's picture; empty without one.
+          x-description-fr: L'adresse de la photo de la personne ; vide sans photo.
+    OwnerAuthGroup:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      description: A group that owns the phone number.
+      x-description-fr: Un groupe propriétaire du numéro de téléphone.
+      properties:
+        id:
+          type: string
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+        name:
+          type: string
+          description: The group's name.
+          x-description-fr: Le nom du groupe.
     Address:
       type: object
       additionalProperties: false

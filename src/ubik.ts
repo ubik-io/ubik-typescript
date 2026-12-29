@@ -41,6 +41,7 @@ import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
 import { FileStorage } from "./storage/storage.js";
+import { Groups } from "./user/groups.js";
 import { Users } from "./user/users.js";
 import { VERSION } from "./version.js";
 import { PersonalVoicemail } from "./voicemail/personal-voicemail.js";
@@ -294,6 +295,11 @@ export class UBIK {
   /** The organization's users. */
   users(): Users {
     return new Users(transportOf(this));
+  }
+
+  /** The organization's groups of users, which can own users, phones, extensions and so on. */
+  groups(): Groups {
+    return new Groups(transportOf(this));
   }
 
   /**

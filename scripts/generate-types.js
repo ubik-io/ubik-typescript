@@ -558,8 +558,17 @@ const MODULES = [
       "Operation",
       "Sort",
       "Limit",
+      // The groups' list query is src/list.ts's.
+      "ListGroupRequest",
+      "GroupListQuery",
+      "GroupFilter",
+      "GroupOperation",
+      "GroupSort",
     ],
     enums: {
+      "GroupOperation.field_name": { name: "GroupFieldName", request: true },
+      "GroupOperation.operator": { core: "Operator" },
+      "GroupSort.field_name": { name: "GroupFieldName", request: true, allow: [""] },
       "Operation.field_name": { name: "UserFieldName", request: true },
       "Operation.operator": { core: "Operator" },
       "Sort.field_name": { name: "UserFieldName", request: true, allow: [""] },

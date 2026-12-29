@@ -210,9 +210,17 @@ export interface GeneralSettingsUpdate {
   internal_extension_only?: BoolValue | null;
   /**
    * The owners' emails, at most 1024, each a user of your organization.
-   * An owner may update the extension without extension:{org_id}:rw.
+   * An owner may update the extension without extension:{org_id}:rw, but
+   * not change its owners.
    */
   owner_email_list?: ArrStringValue | null;
+  /**
+   * The ids of the groups that own the extension, at most 100, each a
+   * group of your organization. An empty list removes them all; a null
+   * value is refused. Their members may update the extension
+   * without extension:{org_id}:rw, but not change its owners.
+   */
+  owner_auth_group_id_list?: ArrStringValue | null;
   /**
    * The time zone of the business hours and holidays, as a time zone name (America/Montreal).
    */
@@ -533,9 +541,28 @@ export interface GeneralSettings {
    */
   owner_list: Owner[];
   /**
+   * The groups that own the extension: their members may update it
+   * without extension:{org_id}:rw. Empty when none.
+   */
+  owner_auth_group_list: OwnerAuthGroup[];
+  /**
    * The time zone of the business hours and holidays, as a time zone name (America/Montreal).
    */
   timezone: string;
+}
+
+/**
+ * A group that owns the extension.
+ */
+export interface OwnerAuthGroup {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * The group's name.
+   */
+  name: string;
 }
 
 /**

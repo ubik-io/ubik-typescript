@@ -192,6 +192,13 @@ paths:
                         passkey_aaguid: ''
                         creation_timestamp_milli: 1790806470000
                         last_activity_timestamp_milli: 0
+                    group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
+                        can_create: true
+                        billing_identity_id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                    owner_auth_group_id_list:
+                      - c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
                 total: 1
         '400':
           description: |
@@ -288,6 +295,13 @@ paths:
                         passkey_aaguid: ''
                         creation_timestamp_milli: 1790806470000
                         last_activity_timestamp_milli: 0
+                    group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
+                        can_create: true
+                        billing_identity_id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                    owner_auth_group_id_list:
+                      - c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
                 total: 12
         '400':
           description: |
@@ -379,6 +393,13 @@ paths:
                     passkey_aaguid: ''
                     creation_timestamp_milli: 1790806470000
                     last_activity_timestamp_milli: 0
+                group_list:
+                  - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                    name: Clinique Rosemont
+                    can_create: true
+                    billing_identity_id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                owner_auth_group_id_list:
+                  - c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
         '400':
           description: |
             Request refused (checked before the access token):
@@ -430,6 +451,178 @@ paths:
             - No user of this organization has this email.
             Body: empty.
           x-description-fr: "Introuvable\_:\n- Aucun utilisateur de cette organisation n'a ce courriel.\nCorps\_: vide.\n"
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/auth/group/list:
+    post:
+      operationId: ListGroup
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List groups
+      x-summary-fr: Lister les groupes
+      description: |
+        List your organization's groups, one page at a time, filtered and
+        sorted as you ask. A group is a set of login accounts that can own
+        users, phones, extensions and so on. To read who is in a group, use
+        Get a group.
+      x-description-fr: |
+        Listez les groupes de votre organisation, une page à la fois, filtrés
+        et triés comme vous le demandez. Un groupe est un ensemble de comptes
+        d'accès qui peut être propriétaire d'utilisateurs, de téléphones, de
+        numéros de poste, etc. Pour savoir qui est dans un groupe, utilisez
+        Lire un groupe.
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListGroupRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: name
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of groups, and how many groups match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page de groupes, et le nombre total de groupes correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListGroupResponse'
+              example:
+                data:
+                  - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    name: Clinique Rosemont
+                    can_create: true
+                    billing_identity_id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                    creation_timestamp_milli: 1793628840000
+                    member_count: 1
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - The body isn't JSON, or a field has the wrong type.
+            - org_id is empty.
+            - limit is left out.
+            - page is less than 1.
+            - nb_per_page isn't between 1 and 100.
+            - A filter or the sort uses a field that isn't allowed.
+            - A filter uses an operator that isn't allowed, or has no value.
+            - A filter compares creation_timestamp_milli to a value that isn't a whole number.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- limit est absent.\n- page est inférieur à 1.\n- nb_per_page n'est pas entre 1 et 100.\n- Un filtre ou le tri utilise un champ non permis.\n- Un filtre utilise un opérateur non permis, ou n'a aucune valeur.\n- Un filtre compare creation_timestamp_milli à une valeur qui n'est pas un nombre entier.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                body_not_json:
+                  value: unable to parse request body
+                org_id_empty:
+                  value: field org_id cannot be empty
+                nb_per_page_zero:
+                  value: nb_per_page must be at least 1
+                nb_per_page_too_large:
+                  value: nb_per_page cannot be greater than 100
+                sort_field_not_allowed:
+                  value: sort field 'member_count' is not allowed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenGroup'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/auth/group/{group_id}:
+    get:
+      operationId: GetGroup
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a group
+      x-summary-fr: Lire un groupe
+      description: |
+        Get one of your organization's groups, with its members.
+      x-description-fr: |
+        Lisez un groupe de votre organisation, avec ses membres.
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/OrgID'
+      responses:
+        '200':
+          description: |
+            The group.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Le groupe.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetGroupResponse'
+              example:
+                id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                name: Clinique Rosemont
+                can_create: true
+                billing_identity_id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                creation_timestamp_milli: 1793628840000
+                member_list:
+                  - email: julie.gagnon@example.com
+                    fullname: Julie Gagnon
+                    picture_url: ''
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field org_id cannot be empty
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenGroup'
+        '404':
+          description: |
+            Not found:
+            - No group of this organization has this id.
+            Body: plain text.
+          x-description-fr: "Introuvable\_:\n- Aucun groupe de cette organisation n'a cet id.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Group does not exist
         '500':
           $ref: '#/components/responses/ServerError'
 components:
@@ -486,6 +679,17 @@ components:
           schema:
             type: string
           example: Your access_token does not give you access to this resource
+    ForbiddenGroup:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text, naming the scope.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut, qui nomme la portée.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this request
     ServerError:
       description: |
         Server error:
@@ -683,6 +887,8 @@ components:
         - picture_source
         - last_activity_timestamp_milli
         - mfa_config_list
+        - group_list
+        - owner_auth_group_id_list
       properties:
         email:
           type: string
@@ -745,6 +951,53 @@ components:
           x-description-fr: Les seconds facteurs de connexion de l'utilisateur.
           items:
             $ref: '#/components/schemas/MFAConfig'
+        group_list:
+          type: array
+          description: The groups of this organization the user is a member of, by name. Empty when none.
+          x-description-fr: >-
+            Les groupes de cette organisation dont l'utilisateur est membre, par nom. Vide s'il n'y
+            en a aucun.
+          items:
+            $ref: '#/components/schemas/UserGroup'
+        owner_auth_group_id_list:
+          type: array
+          description: >-
+            The ids of the groups of this organization that own the user's login account. Empty when
+            none.
+          x-description-fr: >-
+            Les id des groupes de cette organisation qui sont propriétaires du compte d'accès de
+            l'utilisateur. Vide s'il n'y en a aucun.
+          items:
+            type: string
+    UserGroup:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - can_create
+        - billing_identity_id
+      properties:
+        id:
+          type: string
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+        name:
+          type: string
+          description: The group's name.
+          x-description-fr: Le nom du groupe.
+        can_create:
+          type: boolean
+          description: >-
+            true when the group's members can create for it (a user, a phone, an extension and so
+            on). What they create belongs to the group.
+          x-description-fr: >-
+            true si les membres du groupe peuvent créer pour lui (un utilisateur, un téléphone, un
+            numéro de poste, etc.). Ce qu'ils créent appartient au groupe.
+        billing_identity_id:
+          type: string
+          description: The id of the group's billing identity; empty when none.
+          x-description-fr: L'id de l'identité de facturation du groupe ; vide s'il n'en a pas.
     MFAConfig:
       type: object
       additionalProperties: false
@@ -785,6 +1038,264 @@ components:
           x-description-fr: >-
             Pour une clé d'accès, sa dernière utilisation (son ajout, si jamais utilisée), en
             millisecondes Unix ; 0 pour EMAIL et TOTP.
+    ListGroupRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/GroupListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    ListGroupResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The groups of this page.
+          x-description-fr: Les groupes de cette page.
+          items:
+            $ref: '#/components/schemas/GroupInList'
+        total:
+          type: integer
+          minimum: 0
+          description: How many groups match, all pages together.
+          x-description-fr: Le nombre de groupes correspondants, toutes pages confondues.
+    GroupInList:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - name
+        - can_create
+        - billing_identity_id
+        - creation_timestamp_milli
+        - member_count
+      properties:
+        id:
+          type: string
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        name:
+          type: string
+          description: >-
+            The group's name. Two groups of an organization never have the same name, whatever the
+            capitals.
+          x-description-fr: >-
+            Le nom du groupe. Deux groupes d'une organisation n'ont jamais le même nom, peu importe
+            les majuscules.
+        can_create:
+          type: boolean
+          description: >-
+            true when the group's members can create for it (a user, a phone, an extension and so
+            on). What they create belongs to the group.
+          x-description-fr: >-
+            true si les membres du groupe peuvent créer pour lui (un utilisateur, un téléphone, un
+            numéro de poste, etc.). Ce qu'ils créent appartient au groupe.
+        billing_identity_id:
+          type: string
+          description: The id of the group's billing identity; empty when none.
+          x-description-fr: L'id de l'identité de facturation du groupe ; vide s'il n'en a pas.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the group was created, in Unix milliseconds.
+          x-description-fr: La création du groupe, en millisecondes Unix.
+        member_count:
+          type: integer
+          minimum: 0
+          description: How many members the group has.
+          x-description-fr: Le nombre de membres du groupe.
+    GetGroupResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - name
+        - can_create
+        - billing_identity_id
+        - creation_timestamp_milli
+        - member_list
+      properties:
+        id:
+          type: string
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        name:
+          type: string
+          description: >-
+            The group's name. Two groups of an organization never have the same name, whatever the
+            capitals.
+          x-description-fr: >-
+            Le nom du groupe. Deux groupes d'une organisation n'ont jamais le même nom, peu importe
+            les majuscules.
+        can_create:
+          type: boolean
+          description: >-
+            true when the group's members can create for it (a user, a phone, an extension and so
+            on). What they create belongs to the group.
+          x-description-fr: >-
+            true si les membres du groupe peuvent créer pour lui (un utilisateur, un téléphone, un
+            numéro de poste, etc.). Ce qu'ils créent appartient au groupe.
+        billing_identity_id:
+          type: string
+          description: The id of the group's billing identity; empty when none.
+          x-description-fr: L'id de l'identité de facturation du groupe ; vide s'il n'en a pas.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the group was created, in Unix milliseconds.
+          x-description-fr: La création du groupe, en millisecondes Unix.
+        member_list:
+          type: array
+          description: The group's members, by email. Empty when none.
+          x-description-fr: Les membres du groupe, par courriel. Vide s'il n'y en a aucun.
+          items:
+            $ref: '#/components/schemas/GroupMember'
+    GroupMember:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - picture_url
+      properties:
+        email:
+          type: string
+          description: The member's email, which identifies them.
+          x-description-fr: Le courriel du membre, qui l'identifie.
+        fullname:
+          type: string
+          description: The member's name.
+          x-description-fr: Le nom du membre.
+        picture_url:
+          type: string
+          description: The address of the member's picture; empty when none.
+          x-description-fr: L'adresse de la photo du membre ; vide s'il n'en a pas.
+    GroupListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/GroupFilter'
+          description: Which groups to keep. Left out, every group.
+          x-description-fr: Les groupes à garder. Absent, tous les groupes.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/GroupSort'
+          description: The order of the groups. Left out, by name, ascending.
+          x-description-fr: L'ordre des groupes. Absent, par nom (name), en ordre croissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          description: Which page, and how many groups per page.
+          x-description-fr: Quelle page, et combien de groupes par page.
+    GroupFilter:
+      type: object
+      additionalProperties: false
+      description: The filters. Without any, every group.
+      x-description-fr: Les filtres. Sans filtre, tous les groupes.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: The conditions. A group is kept when it meets every one of them.
+          x-description-fr: Les conditions. Un groupe est gardé s'il les remplit toutes.
+          items:
+            $ref: '#/components/schemas/GroupOperation'
+    GroupOperation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. Its values are alternatives: a group matches when one of
+        them matches, whatever the operator (so != with two values matches
+        every group). Values compare exactly, capitals included.
+      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: un groupe correspond quand\nl'une d'elles correspond, quel que soit l'opérateur (donc != avec deux\nvaleurs correspond à tous les groupes). Les valeurs se comparent\nexactement, majuscules comprises.\n"
+      properties:
+        field_name:
+          type: string
+          enum:
+            - id
+            - name
+            - billing_identity_id
+            - creation_timestamp_milli
+          description: The field to compare.
+          x-description-fr: Le champ à comparer.
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: 'The comparison: =, !=, >, >=, < or <=.'
+          x-description-fr: "La comparaison\_: =, !=, >, >=, < ou <=."
+        values:
+          type: array
+          minItems: 1
+          description: The values to compare with. Those of creation_timestamp_milli are whole numbers.
+          x-description-fr: >-
+            Les valeurs avec lesquelles comparer. Celles de creation_timestamp_milli sont des
+            nombres entiers.
+          items:
+            type: string
+    GroupSort:
+      type: object
+      additionalProperties: false
+      description: The order.
+      x-description-fr: L'ordre.
+      properties:
+        field_name:
+          type: string
+          description: The field to sort by. Empty sorts by name, ascending.
+          x-description-fr: Le champ de tri. Vide trie par nom (name), en ordre croissant.
+          enum:
+            - ''
+            - id
+            - name
+            - billing_identity_id
+            - creation_timestamp_milli
+        is_ascending:
+          type: boolean
+          description: >-
+            true sorts ascending; false (or left out) sorts descending. Not used when field_name is
+            empty.
+          x-description-fr: >-
+            true trie en ordre croissant ; false (ou absent) trie en ordre décroissant. Sans effet
+            si field_name est vide.
     ListQuery:
       type: object
       additionalProperties: false

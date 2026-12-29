@@ -29,7 +29,7 @@ the install to a first call and a verified webhook.
 - Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
 - Calls: [Call history](#call-history), [Call conversations](#call-conversations)
 - Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones)
-- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
+- Organization: [Organization](#organization), [Users](#users), [Groups](#groups), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
 - Faxes and billing: [Faxes](#faxes), [Billing](#billing)
 - Events: [Webhooks](#webhooks)
 
@@ -181,7 +181,8 @@ Two modules never share a type, even when the shapes are the same today (`Extens
 `PhoneNumbers.Holiday`): a change to one API never changes the other's types. The call history
 types are under `Cdrs`, the webhook types under `Webhooks`, the billing types under
 `BillingAccount`, `Invoices`, `Payments` and `BillingContacts`, the contact types (personal
-contacts and contact views included) under `Contacts`, the billing identity types under `Org`.
+contacts and contact views included) under `Contacts`, the billing identity types under `Org`, the
+group types under `Users`.
 
 ## Call history
 
@@ -742,6 +743,7 @@ for await (const user of users.list({
 
 const user = await users.get("julie.gagnon@example.com");
 user.mfa_config_list; // the second sign-in factors
+user.group_list; // the groups they are in
 ```
 
 `list` gives the users by email, ascending, unless `sort` says otherwise, up to 100 per page:
@@ -749,6 +751,39 @@ every user with a right in the organization, invited users who haven't signed in
 email no user of the organization has is a `NotFoundError`. An email the API can't take in its
 path (its base64 holds a `/`, only with a `?` or a non-ASCII character) is an `Error` before
 anything is sent.
+
+## Groups
+
+A group is a set of users that can own users, phones, extensions and so on: its members may change
+what it owns. Reading them needs no right: every API key can. Only an administrator adds, changes
+or removes one, in UBIK.
+
+```ts
+for await (const group of ubik.groups().list()) {
+  group.member_count; // by name, unless sort says otherwise
+}
+
+const group = await ubik.groups().get(id);
+group.member_list; // its members: email, name and picture
+
+// Give an extension to a group when you add it, or later. The owners sent replace the ones it has.
+const extension = await ubik.extensions().add({
+  number: 201,
+  description: "Reception",
+  voicemail_password: "4711",
+  timezone: "America/Montreal",
+  auth_group_id: group.id,
+});
+await ubik.extensions().update(extension.id, {
+  general_settings: { owner_auth_group_id_list: { value: [group.id] } },
+});
+```
+
+Virtual receptionists, phones, music on hold and phone numbers have owners too: people
+(`owner_email_list`) and groups (`owner_auth_group_id_list`). They are in `general_settings` for
+extensions, virtual receptionists and phone numbers, and at the top of the update for phones and
+music on hold. The answers name them: `owner_list` and `owner_auth_group_list`. A group that doesn't
+exist is a `NotFoundError`.
 
 ## Contacts
 

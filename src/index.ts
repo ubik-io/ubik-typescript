@@ -65,6 +65,7 @@ export { FileStatusError } from "./storage/file-status-error.js";
 export { FileStorage } from "./storage/storage.js";
 export type { SubscribeOptions, Subscription } from "./subscription.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
+export { Groups } from "./user/groups.js";
 export { Users } from "./user/users.js";
 export { VERSION } from "./version.js";
 export { PersonalVoicemail } from "./voicemail/personal-voicemail.js";

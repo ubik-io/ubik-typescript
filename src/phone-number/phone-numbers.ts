@@ -244,6 +244,8 @@ export declare namespace PhoneNumbers {
   export type Holiday = Types.Holiday;
   export type FixedHoliday = Types.FixedHoliday;
   export type GeneralSettings = Types.GeneralSettings;
+  export type Owner = Types.Owner;
+  export type OwnerAuthGroup = Types.OwnerAuthGroup;
   export type Address = Types.Address;
 }
 // generate-types:namespace:end

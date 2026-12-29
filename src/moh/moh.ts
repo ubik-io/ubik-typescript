@@ -35,6 +35,11 @@ interface AddMohRequest {
    * and control characters are removed.
    */
   description: string;
+  /**
+   * The id of the group that will own the music on hold (ubik.groups()). Absent or
+   * empty, no group owns it.
+   */
+  auth_group_id?: string;
 }
 
 /**
@@ -242,6 +247,8 @@ export declare namespace Moh {
   export type OrderedFileUpdate = Types.OrderedFileUpdate;
   export type AudioFileUpdate = Types.AudioFileUpdate;
   export type GetMohResponse = Types.GetMohResponse;
+  export type Owner = Types.Owner;
+  export type OwnerAuthGroup = Types.OwnerAuthGroup;
   export type OrderedFile = Types.OrderedFile;
   export type AudioFile = Types.AudioFile;
   export type SystemAudioFile = Types.SystemAudioFile;

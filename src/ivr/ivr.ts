@@ -42,6 +42,11 @@ interface AddIVRRequest {
    * directory, mailbox, ringing, busy).
    */
   language: Language;
+  /**
+   * The id of the group that will own the virtual receptionist (ubik.groups()). Absent or
+   * empty, no group owns it.
+   */
+  auth_group_id?: string;
 }
 
 /**
@@ -221,6 +226,8 @@ export declare namespace IVR {
   export type TransferDestinationIVR = Types.TransferDestinationIVR;
   export type AfterAudioFileSettings = Types.AfterAudioFileSettings;
   export type GeneralSettings = Types.GeneralSettings;
+  export type Owner = Types.Owner;
+  export type OwnerAuthGroup = Types.OwnerAuthGroup;
   export type IVRTransferConfig = Types.IVRTransferConfig;
 }
 // generate-types:namespace:end

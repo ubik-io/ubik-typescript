@@ -1,4 +1,4 @@
-// ubik.users(): routes, scopes, the email in get's path, list defaults and
+// ubik.users(), ubik.groups(): routes, scopes, the email in get's path, list defaults and
 // paging, errors. The API sends its JSON as Content-Type: text/plain.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -162,4 +162,61 @@ test("errors: 404 is a NotFoundError, 403 a PermissionDeniedError, 400 a UBIKErr
     (error) =>
       error instanceof UBIKError && error.statusCode === 400 && error.message === "invalid email",
   );
+});
+
+test("groups().list without arguments: by name, 100 per page, org_id in the body", async () => {
+  const { ubik, httpClient, authClient } = client(
+    plainJSON(200, { data: [{ id: "g1" }], total: 1 }),
+  );
+  const page = await ubik.groups().list();
+  assert.deepEqual(page.data, [{ id: "g1" }]);
+  assert.equal(page.total, 1);
+  assert.equal(page.hasNextPage(), false);
+  const [request] = httpClient.requests;
+  assert.equal(request.method, "POST");
+  assert.equal(request.url, "https://api.test/api/v1/auth/group/list");
+  assert.deepEqual(bodyOf(request), {
+    org_id: ORG,
+    list_query: {
+      filter: { operation_list: [] },
+      sort: { field_name: "name", is_ascending: true },
+      limit: { nb_per_page: 100, page: 1 },
+    },
+  });
+  assert.deepEqual(authClient.calls, [READ]);
+});
+
+test("groups().list: for await walks every page with the same filter and sort", async () => {
+  const { ubik, httpClient } = client(
+    plainJSON(200, { data: [{ id: "a" }, { id: "b" }], total: 3 }),
+    plainJSON(200, { data: [{ id: "c" }], total: 3 }),
+  );
+  const filter = {
+    operation_list: [{ field_name: "billing_identity_id", operator: "=", values: [""] }],
+  };
+  const sort = { field_name: "creation_timestamp_milli", is_ascending: false };
+  const ids = [];
+  for await (const group of ubik
+    .groups()
+    .list({ filter, sort, limit: { nb_per_page: 2, page: 1 } })) {
+    ids.push(group.id);
+  }
+  assert.deepEqual(ids, ["a", "b", "c"]);
+  assert.deepEqual(
+    httpClient.requests.map((r) => bodyOf(r).list_query),
+    [1, 2].map((page) => ({ filter, sort, limit: { nb_per_page: 2, page } })),
+  );
+});
+
+test("groups().get: the id is one encoded segment, never empty; a 404 is a NotFoundError", async () => {
+  const { ubik, httpClient, authClient } = client(
+    plainJSON(200, { id: "a/b" }),
+    response(404, "Group does not exist"),
+  );
+  assert.deepEqual(await ubik.groups().get("a/b"), { id: "a/b" });
+  assert.equal(httpClient.requests[0].url, "https://api.test/api/v1/auth/group/a%2Fb?org_id=org-1");
+  assert.deepEqual(authClient.calls, [READ]);
+  await assert.rejects(ubik.groups().get("gone"), NotFoundError);
+  await assert.rejects(ubik.groups().get(""), /id/);
+  assert.equal(httpClient.requests.length, 2);
 });

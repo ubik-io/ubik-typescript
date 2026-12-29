@@ -158,7 +158,7 @@ test("update sends PATCH /api/v1/extension/{id} with { org_id, update } and the 
   assert.deepEqual(authClient.calls, [WRITE]);
 });
 
-test("remove sends DELETE /api/v1/extension/{id}?org_id= with extension rw only; null gives undefined", async () => {
+test("remove sends DELETE /api/v1/extension/{id}?org_id= with login rw and extension rw; null gives undefined", async () => {
   const { ubik, httpClient, authClient } = client(
     response(200, "null", { "content-type": "text/plain" }),
   );
@@ -167,7 +167,7 @@ test("remove sends DELETE /api/v1/extension/{id}?org_id= with extension rw only;
   assert.equal(request.method, "DELETE");
   assert.equal(request.url, "https://api.test/api/v1/extension/e1?org_id=org-1");
   assert.equal(request.body, null);
-  assert.deepEqual(authClient.calls, [[`extension:${ORG}:rw`]]);
+  assert.deepEqual(authClient.calls, [WRITE]);
 });
 
 test("errors: 404 is a NotFoundError, 403 a PermissionDeniedError", async () => {

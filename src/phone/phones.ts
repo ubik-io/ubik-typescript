@@ -45,6 +45,11 @@ interface AddPhoneRequest {
    * characters, and spaces at both ends, are removed.
    */
   description: string;
+  /**
+   * The id of the group that will own the phone (ubik.groups()). Absent or
+   * empty, no group owns it.
+   */
+  auth_group_id?: string;
 }
 
 /**
@@ -84,6 +89,19 @@ interface UpdatePhoneRequest {
    * outgoing calls starts.
    */
   announcement_settings?: UpdateAnnouncementSettingsValue | null;
+  /**
+   * The emails of the people who own the phone, at most 1024, each a user of
+   * your organization. They replace the ones it has; an empty list removes
+   * them all. An owner may change the phone in UBIK, but not its owners.
+   */
+  owner_email_list?: { value: string[] } | null;
+  /**
+   * The ids of the groups that own the phone, at most 100, each a group of
+   * your organization (ubik.groups()). They replace the ones it has; an empty
+   * list removes them all. Their members may change the phone in UBIK, but not
+   * its owners.
+   */
+  owner_auth_group_id_list?: { value: string[] } | null;
 }
 
 /** The scopes to read phones: their music on hold and user are filled in. */
@@ -240,6 +258,8 @@ export declare namespace Phones {
   export type UpdateCallRecordingSettingsValue = Types.UpdateCallRecordingSettingsValue;
   export type UpdateAnnouncementSettingsValue = Types.UpdateAnnouncementSettingsValue;
   export type PublicGetPhoneResponse = Types.PublicGetPhoneResponse;
+  export type Owner = Types.Owner;
+  export type OwnerAuthGroup = Types.OwnerAuthGroup;
   export type GetMohClassResponse = Types.GetMohClassResponse;
   export type OrderedFile = Types.OrderedFile;
   export type AudioFile = Types.AudioFile;

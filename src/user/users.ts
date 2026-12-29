@@ -20,7 +20,7 @@ import { listPages } from "../internal/pages.js";
 import type { Transport } from "../internal/transport.js";
 import type { ListQuery, PagePromise } from "../list.js";
 import type * as Types from "./types.js";
-import type { GetUserResponse, ListUserResponse, UserFieldName } from "./types.js";
+import type { GetUserResponse, GroupFieldName, ListUserResponse, UserFieldName } from "./types.js";
 
 /**
  * What ubik.users().list() takes: the filters, the order and the page.
@@ -28,6 +28,13 @@ import type { GetUserResponse, ListUserResponse, UserFieldName } from "./types.j
  * most), page 1.
  */
 type ListUserQuery = ListQuery<UserFieldName>;
+
+/**
+ * What ubik.groups().list() takes: the filters, the order and the page.
+ * Every part is optional: every group, by name, 100 per page (the most),
+ * page 1.
+ */
+type ListGroupQuery = ListQuery<GroupFieldName>;
 
 /** The scopes to read users: every API key has them. */
 function userReadScopes(orgId: string): string[] {
@@ -126,7 +133,7 @@ export class Users {
  * API names them.
  */
 export declare namespace Users {
-  export type { ListUserQuery };
+  export type { ListGroupQuery, ListUserQuery };
 }
 
 // generate-types:namespace:start
@@ -135,9 +142,15 @@ export declare namespace Users {
 export declare namespace Users {
   export type PictureSource = Types.PictureSource;
   export type MFAMethod = Types.MFAMethod;
+  export type GroupFieldName = Types.GroupFieldName;
   export type UserFieldName = Types.UserFieldName;
   export type ListUserResponse = Types.ListUserResponse;
   export type GetUserResponse = Types.GetUserResponse;
+  export type UserGroup = Types.UserGroup;
   export type MFAConfig = Types.MFAConfig;
+  export type ListGroupResponse = Types.ListGroupResponse;
+  export type GroupInList = Types.GroupInList;
+  export type GetGroupResponse = Types.GetGroupResponse;
+  export type GroupMember = Types.GroupMember;
 }
 // generate-types:namespace:end
