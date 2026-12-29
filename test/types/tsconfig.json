@@ -24,6 +24,7 @@
     "billing.ts",
     "storage.ts",
     "contact.ts",
+    "contact-copy.ts",
     "voicemail.ts",
     "call-conversation.ts"
   ]

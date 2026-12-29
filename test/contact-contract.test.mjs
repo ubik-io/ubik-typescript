@@ -597,3 +597,12 @@ test("a view answer as the service builds it (only the visible members, a member
     /at most 100 with those of other organizations/,
   );
 });
+
+test("the two contact lists answer data, total and seq, which ListAnswerWithSeq is written for by hand", () => {
+  for (const name of ["ListContactResponse", "ListPersonalContactResponse"]) {
+    const { properties, required } = site.components.schemas[name];
+    assert.deepEqual(Object.keys(properties).sort(), ["data", "seq", "total"], name);
+    assert.deepEqual([...required].sort(), ["data", "seq", "total"], name);
+    assert.equal(properties.seq.type, "integer", name);
+  }
+});
