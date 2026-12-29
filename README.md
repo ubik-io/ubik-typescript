@@ -782,8 +782,11 @@ await ubik.extensions().update(extension.id, {
 Virtual receptionists, phones, music on hold and phone numbers have owners too: people
 (`owner_email_list`) and groups (`owner_auth_group_id_list`). They are in `general_settings` for
 extensions, virtual receptionists and phone numbers, and at the top of the update for phones and
-music on hold. The answers name them: `owner_list` and `owner_auth_group_list`. A group that doesn't
-exist is a `NotFoundError`.
+music on hold. The answers name them: `owner_list` and `owner_auth_group_list`.
+
+`get` throws a `NotFoundError` for a group that doesn't exist. In `auth_group_id` or
+`owner_auth_group_id_list`, a group that doesn't exist is refused: a `UBIKError` whose `statusCode`
+is 400.
 
 ## Contacts
 
