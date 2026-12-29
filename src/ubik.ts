@@ -40,6 +40,7 @@ import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
+import { PhoneSystemUsers } from "./phone-system-user/phone-system-users.js";
 import { FileStorage } from "./storage/storage.js";
 import { Users } from "./user/users.js";
 import { VERSION } from "./version.js";
@@ -208,6 +209,14 @@ export class UBIK {
     return new Phones(transportOf(this));
   }
 
+  /**
+   * The phone system's users: the people its phones and extensions belong to.
+   * The login accounts people sign in with are users().
+   */
+  phoneSystemUsers(): PhoneSystemUsers {
+    return new PhoneSystemUsers(transportOf(this));
+  }
+
   /** The organization's faxes, sent and received: read only. */
   faxes(): Faxes {
     return new Faxes(transportOf(this));
@@ -291,7 +300,10 @@ export class UBIK {
     return new Org(transportOf(this));
   }
 
-  /** The organization's users. */
+  /**
+   * The organization's users: the login accounts people sign in with. The
+   * people its phones and extensions belong to are phoneSystemUsers().
+   */
   users(): Users {
     return new Users(transportOf(this));
   }

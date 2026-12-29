@@ -543,6 +543,18 @@ const MODULES = [
     },
   },
   {
+    openapi: "test/openapi/phone-system-users.yaml",
+    types: "src/phone-system-user/types.ts",
+    namespace: { file: "src/phone-system-user/phone-system-users.ts", name: "PhoneSystemUsers" },
+    // The list query is src/list.ts's.
+    skip: ["ListUserRequest", "ListQuery", "Filter", "Operation", "Sort", "Limit"],
+    enums: {
+      "Operation.field_name": { name: "UserFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "Sort.field_name": { name: "UserFieldName", request: true, allow: [""] },
+    },
+  },
+  {
     openapi: "test/openapi/authentication.yaml",
     types: "src/user/types.ts",
     namespace: { file: "src/user/users.ts", name: "Users" },

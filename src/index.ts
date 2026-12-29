@@ -61,6 +61,7 @@ export { Org } from "./org/org.js";
 export { Payments } from "./payment/payments.js";
 export { Phones } from "./phone/phones.js";
 export { PhoneNumbers } from "./phone-number/phone-numbers.js";
+export { PhoneSystemUsers } from "./phone-system-user/phone-system-users.js";
 export { FileStatusError } from "./storage/file-status-error.js";
 export { FileStorage } from "./storage/storage.js";
 export type { SubscribeOptions, Subscription } from "./subscription.js";

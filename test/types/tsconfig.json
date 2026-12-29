@@ -18,6 +18,7 @@
     "moh.ts",
     "phone-number.ts",
     "phone.ts",
+    "phone-system-user.ts",
     "org.ts",
     "user.ts",
     "fax.ts",

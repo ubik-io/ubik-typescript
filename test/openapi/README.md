@@ -21,6 +21,7 @@ this library sends, and every webhook it reads, against them.
 | music-on-hold.yaml         | UBIK API music on hold         | <https://ubik.io/developers/openapi/music-on-hold.yaml>         |
 | organization.yaml          | UBIK API organization          | <https://ubik.io/developers/openapi/organization.yaml>          |
 | phone-numbers.yaml         | UBIK API phone numbers         | <https://ubik.io/developers/openapi/phone-numbers.yaml>         |
+| phone-system-users.yaml    | UBIK API users                 | <https://ubik.io/developers/openapi/phone-system-users.yaml>    |
 | phones.yaml                | UBIK API phones                | <https://ubik.io/developers/openapi/phones.yaml>                |
 | virtual-receptionists.yaml | UBIK API virtual receptionists | <https://ubik.io/developers/openapi/virtual-receptionists.yaml> |
 | voicemail.yaml             | UBIK API voicemail             | <https://ubik.io/developers/openapi/voicemail.yaml>             |
@@ -28,6 +29,9 @@ this library sends, and every webhook it reads, against them.
 
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
+
+`phone-system-users.yaml` has the users of the phone system; the login accounts (`ubik.users()`) are in
+`authentication.yaml`.
 
 `files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).

@@ -3,8 +3,8 @@
 TypeScript library for the UBIK API, for Node and browsers.
 
 It covers the call history and recordings, phone numbers, phones, extensions, virtual receptionists,
-music on hold, audio files, users, contacts, faxes and billing, and verifies the webhooks UBIK sends
-you.
+music on hold, audio files, phone system users, users, contacts, faxes and billing, and verifies the
+webhooks UBIK sends you.
 
 ## Install
 
@@ -28,7 +28,7 @@ the install to a first call and a verified webhook.
 
 - Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
 - Calls: [Call history](#call-history), [Call conversations](#call-conversations)
-- Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones)
+- Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones), [Phone system users](#phone-system-users)
 - Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
 - Faxes and billing: [Faxes](#faxes), [Billing](#billing)
 - Events: [Webhooks](#webhooks)
@@ -687,6 +687,37 @@ with `update` is checked with the emergency call centre first; when it can't be 
 `UBIKError` with `statusCode` 503 and nothing changes. A phone that doesn't exist is a
 `NotFoundError`.
 
+## Phone system users
+
+The people of your organization, whose phones and extensions these are. They aren't the login accounts
+people sign in to UBIK with ([Users](#users)): a phone system user may be linked to one, or have none.
+Reading them needs no right: every API key can. Only an administrator adds, changes or removes one, in
+UBIK.
+
+```ts
+const phoneSystemUsers = ubik.phoneSystemUsers();
+
+const found = await phoneSystemUsers.search("Julie"); // the first 100 matches, and found.total
+
+// The users of one billing identity; "" finds those without one.
+for await (const user of phoneSystemUsers.list({
+  filter: {
+    operation_list: [{ field_name: "billing_identity_id", operator: "=", values: [identityId] }],
+  },
+})) {
+  user.fullname;
+  user.billing_identity?.name; // null when the user's costs aren't categorized
+}
+
+const user = await phoneSystemUsers.get(userId);
+user.auth_user?.email; // the login account linked to the user; null without one
+```
+
+`list` gives the users by name unless `sort` says otherwise, up to 100 per page. In a `search` answer,
+`language` is always empty, `call_recording_enabled` always `false` and
+`call_recording_updated_timestamp_milli` always 0: read them with `get` or `list`. A user that doesn't
+exist is a `NotFoundError`.
+
 ## Organization
 
 Reading it needs no right: every API key can.
@@ -723,8 +754,9 @@ phones can still call 9-1-1.
 
 ## Users
 
-Reading needs no right: every API key can. A user is found by email, the email as is: the library
-encodes it for the path.
+The login accounts people sign in to UBIK with; the people your phones and extensions belong to are the
+[phone system users](#phone-system-users). Reading needs no right: every API key can. A user is found
+by email, the email as is: the library encodes it for the path.
 
 ```ts
 const users = ubik.users();
