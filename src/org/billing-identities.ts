@@ -41,6 +41,10 @@ export class BillingIdentities {
    */
   list(query: Org.ListBillingIdentityQuery = {}): PagePromise<BillingIdentity> {
     const transport = this.#transport;
+    const sorted: Org.ListBillingIdentityQuery = {
+      ...query,
+      sort: query.sort ?? { field_name: "name", is_ascending: true },
+    };
     return listPages<BillingIdentity>(async (list_query) => {
       const answer = await transport.request<ListBillingIdentityResponse>({
         method: "POST",
@@ -49,7 +53,7 @@ export class BillingIdentities {
         scopes: [`login:${transport.orgId}:rw`],
       });
       return { data: answer.data, total: answer.total };
-    }, query);
+    }, sorted);
   }
 
   /**

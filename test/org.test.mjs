@@ -61,7 +61,7 @@ test("billingIdentities().list without arguments: by name, 100 per page, no org_
   assert.deepEqual(JSON.parse(request.body), {
     list_query: {
       filter: { operation_list: [] },
-      sort: { field_name: "", is_ascending: true },
+      sort: { field_name: "name", is_ascending: true },
       limit: { nb_per_page: 100, page: 1 },
     },
   });

@@ -69,8 +69,8 @@ paths:
       x-api-key-rights:
         - en: 'None: every API key has this access'
           fr: "Aucun\_: toute clé d'API a cet accès"
-      summary: List your billing identities
-      x-summary-fr: Lister vos identités de facturation
+      summary: List billing identities
+      x-summary-fr: Lister les identités de facturation
       description: |
         List your organization's billing identities, one page at a time, with
         filters and an order. An organization made of several businesses has
