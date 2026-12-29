@@ -202,6 +202,23 @@ test("invoices().get, getDocument: the invoice's routes, encoded ids, billing re
   assert.deepEqual(authClient.calls, [READ, READ]);
 });
 
+test("invoices().getDocument: one billing identity's part, the part under none, or the whole invoice", async () => {
+  for (const [args, query] of [
+    [["identity/1"], "&billing_identity_id=identity%2F1"],
+    // Empty asks for the costs under no billing identity: it must be sent.
+    [[""], "&billing_identity_id="],
+    [[undefined], ""],
+    [[], ""],
+  ]) {
+    const { ubik, httpClient } = client(jsonResponse(200, { html: "" }));
+    await ubik.invoices().getDocument("i1", "fr", ...args);
+    assert.equal(
+      httpClient.requests[0].url,
+      `https://api.test/api/v1/billing/invoice/i1/document?org_id=org-1&lang=fr${query}`,
+    );
+  }
+});
+
 test("invoices().get: a 404 is a NotFoundError", async () => {
   const { ubik } = client(response(404, ""));
   const error = await ubik

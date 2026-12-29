@@ -145,6 +145,11 @@ paths:
                     fax_settings:
                       notification:
                         email_list: []
+                    billing_identity:
+                      id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      name: Garage Tremblay
+                      creation_timestamp_milli: 1793628840000
                 total: 1
         '400':
           description: |
@@ -315,6 +320,11 @@ paths:
                     fax_settings:
                       notification:
                         email_list: []
+                    billing_identity:
+                      id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      name: Garage Tremblay
+                      creation_timestamp_milli: 1793628840000
                 total: 1
         '400':
           description: >
@@ -357,9 +367,9 @@ paths:
       description: |
         Read one phone number: where its calls go in and outside business
         hours and on holidays, its business hours, its time zone and
-        language, its emergency address and, for a fax number, who gets the
-        received faxes.
-      x-description-fr: "Lisez un numéro de téléphone\_: où vont ses appels pendant et hors des\nheures d'ouverture et pendant les congés, ses heures d'ouverture, son\nfuseau horaire et sa langue, son adresse d'urgence et, pour un numéro\nde fax, qui reçoit les fax.\n"
+        language, its emergency address, its billing identity and, for a fax
+        number, who gets the received faxes.
+      x-description-fr: "Lisez un numéro de téléphone\_: où vont ses appels pendant et hors des\nheures d'ouverture et pendant les congés, ses heures d'ouverture, son\nfuseau horaire et sa langue, son adresse d'urgence, son identité de\nfacturation et, pour un numéro de fax, qui reçoit les fax.\n"
       parameters:
         - $ref: '#/components/parameters/PhoneNumberID'
         - $ref: '#/components/parameters/OrgID'
@@ -462,6 +472,11 @@ paths:
                 fax_settings:
                   notification:
                     email_list: []
+                billing_identity:
+                  id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  name: Garage Tremblay
+                  creation_timestamp_milli: 1793628840000
         '400':
           $ref: '#/components/responses/BadRequestOrgID'
         '401':
@@ -492,13 +507,10 @@ paths:
         the emergency service provider, even when unchanged; a changed one is
         then registered for 9-1-1 calls. The answer is the phone number after
         the change.
-      x-description-fr: |
-        Changez les parties d'un numéro de téléphone que vous envoyez ; chaque
-        partie absente ou null reste telle quelle. Une adresse d'urgence
-        envoyée est d'abord vérifiée auprès du fournisseur du service
-        d'urgence, même inchangée ; une adresse changée est ensuite inscrite
-        pour les appels au 9-1-1. La réponse est le numéro de téléphone après
-        le changement.
+
+        Only an Administrator of your organization can change the billing
+        identity: an API key can't send billing_identity_id.
+      x-description-fr: "Changez les parties d'un numéro de téléphone que vous envoyez ; chaque\npartie absente ou null reste telle quelle. Une adresse d'urgence\nenvoyée est d'abord vérifiée auprès du fournisseur du service\nd'urgence, même inchangée ; une adresse changée est ensuite inscrite\npour les appels au 9-1-1. La réponse est le numéro de téléphone après\nle changement.\n\nSeul un administrateur de votre organisation peut changer l'identité\nde facturation\_: une clé d'API ne peut pas envoyer\nbilling_identity_id.\n"
       parameters:
         - $ref: '#/components/parameters/PhoneNumberID'
         - $ref: '#/components/parameters/FlattenResponse'
@@ -615,6 +627,11 @@ paths:
                 fax_settings:
                   notification:
                     email_list: []
+                billing_identity:
+                  id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  name: Garage Tremblay
+                  creation_timestamp_milli: 1793628840000
         '400':
           description: >
             Request refused:
@@ -643,12 +660,23 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: |
+          description: >
             Refused:
+
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+
             - The token can't write phone numbers (phone-number:{org_id}:rw).
-            Body: empty.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw).\nCorps\_: vide.\n"
+
+            - billing_identity_id is sent and the token isn't an Administrator's (it lacks
+            admin:{org_id}:rw).
+
+            Body: plain text for billing_identity_id, otherwise empty.
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw).\n- billing_identity_id est envoyé et le jeton n'est pas celui d'un administrateur (il n'a pas admin:{org_id}:rw).\nCorps\_: texte brut pour billing_identity_id, sinon vide.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: Your access_token does not give you access to change billing_identity_id
         '404':
           description: >
             Not found:
@@ -661,8 +689,10 @@ paths:
             - The organization doesn't exist, when a changed emergency address is registered ("org
             not found").
 
+            - The billing identity (billing_identity_id) doesn't exist in this organization.
+
             Body: plain text, or empty.
-          x-description-fr: "Introuvable\_:\n- Le numéro de téléphone n'existe pas dans cette organisation (corps vide).\n- Une destination n'existe pas dans cette organisation (le message nomme le champ ; pour un réceptionniste virtuel, il dit «\_extension not found\_»).\n- L'organisation n'existe pas, quand une adresse d'urgence changée est inscrite («\_org not found\_»).\nCorps\_: texte brut, ou vide.\n"
+          x-description-fr: "Introuvable\_:\n- Le numéro de téléphone n'existe pas dans cette organisation (corps vide).\n- Une destination n'existe pas dans cette organisation (le message nomme le champ ; pour un réceptionniste virtuel, il dit «\_extension not found\_»).\n- L'organisation n'existe pas, quand une adresse d'urgence changée est inscrite («\_org not found\_»).\n- L'identité de facturation (billing_identity_id) n'existe pas dans cette organisation.\nCorps\_: texte brut, ou vide.\n"
           content:
             text/plain:
               schema:
@@ -676,6 +706,8 @@ paths:
                   value: update.incoming_calls_closed.destination phone number not found
                 org_not_found:
                   value: org not found
+                billing_identity:
+                  value: billing_identity not found
         '500':
           $ref: '#/components/responses/ServerError'
         '503':
@@ -906,11 +938,11 @@ components:
       in: header
       required: false
       description: |
-        true: the answer names the extensions, phone numbers and virtual
-        receptionists calls go to by their id only, without looking them up
-        (faster). Any other value, or absent: they are looked up and
-        described.
-      x-description-fr: "true\_: la réponse nomme les numéros de poste, numéros de téléphone et\nréceptionnistes virtuels où vont les appels par leur id seulement, sans\nles chercher (plus rapide). Toute autre valeur, ou absent\_: ils sont\ncherchés et décrits.\n"
+        true: the answer names the billing identity, and the extensions, phone
+        numbers and virtual receptionists calls go to, by their id only,
+        without looking them up (faster). Any other value, or absent: they are
+        looked up and described.
+      x-description-fr: "true\_: la réponse nomme l'identité de facturation, et les numéros de\nposte, numéros de téléphone et réceptionnistes virtuels où vont les\nappels, par leur id seulement, sans les chercher (plus rapide). Toute\nautre valeur, ou absent\_: ils sont cherchés et décrits.\n"
       schema:
         type: string
   responses:
@@ -1055,8 +1087,11 @@ components:
             - creation_timestamp_milli
             - status
             - type
-          description: The field compared.
-          x-description-fr: Le champ comparé.
+            - billing_identity_id
+          description: >-
+            The field compared. billing_identity_id compares the id of the phone number's billing
+            identity: an empty value with = finds the phone numbers without one.
+          x-description-fr: "Le champ comparé. billing_identity_id compare l'id de l'identité de facturation du numéro de téléphone\_: une valeur vide avec = trouve les numéros de téléphone qui n'en ont pas."
         operator:
           type: string
           enum:
@@ -1092,6 +1127,7 @@ components:
             - creation_timestamp_milli
             - status
             - type
+            - billing_identity_id
           description: The field to sort by. Empty sorts by phone_number_e164.
           x-description-fr: Le champ de tri. Vide trie par phone_number_e164.
         is_ascending:
@@ -1233,6 +1269,21 @@ components:
           x-description-fr: >-
             Qui reçoit un courriel quand un fax arrive. Une liste non vide seulement sur un numéro
             FAX.
+        billing_identity_id:
+          allOf:
+            - $ref: '#/components/schemas/StringValue'
+          nullable: true
+          description: |
+            The id of the billing identity the phone number's next costs go
+            to. It must be a billing identity of your organization. An empty
+            value leaves them not categorized. Past costs don't change. Only
+            an Administrator can send it.
+          x-description-fr: |
+            L'id de l'identité de facturation à laquelle iront les prochains
+            coûts du numéro de téléphone. Ce doit être une identité de
+            facturation de votre organisation. Une valeur vide les laisse non
+            catégorisés. Les coûts passés ne changent pas. Seul un
+            administrateur peut l'envoyer.
     IncomingCallsUpdate:
       type: object
       additionalProperties: false
@@ -1447,6 +1498,7 @@ components:
         - order_id
         - emergency_address
         - fax_settings
+        - billing_identity
       properties:
         id:
           type: string
@@ -1527,6 +1579,48 @@ components:
             - $ref: '#/components/schemas/FaxSettings'
           description: Who gets an email when a fax arrives; an empty list on a VOICE number.
           x-description-fr: Qui reçoit un courriel quand un fax arrive ; une liste vide sur un numéro VOICE.
+        billing_identity:
+          allOf:
+            - $ref: '#/components/schemas/GetPhoneNumberResponseBillingIdentity'
+          nullable: true
+          description: >-
+            The billing identity the phone number's costs go to. null when they aren't categorized,
+            and in the answer to UBIK sales staff.
+          x-description-fr: >-
+            L'identité de facturation à laquelle vont les coûts du numéro de téléphone. null quand
+            ils ne sont pas catégorisés, et dans la réponse au personnel des ventes d'UBIK.
+    GetPhoneNumberResponseBillingIdentity:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - name
+        - creation_timestamp_milli
+      description: >-
+        One of the businesses your organization splits its costs between. With X-Flatten-Response
+        true, only id is filled.
+      x-description-fr: >-
+        Une des entreprises entre lesquelles votre organisation répartit ses coûts. Avec
+        X-Flatten-Response à true, seul id est rempli.
+      properties:
+        id:
+          type: string
+          description: The billing identity's id.
+          x-description-fr: L'id de l'identité de facturation.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        name:
+          type: string
+          description: The billing identity's name.
+          x-description-fr: Le nom de l'identité de facturation.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the billing identity was added, in Unix milliseconds.
+          x-description-fr: Le moment où l'identité de facturation a été ajoutée, en millisecondes Unix.
     PublicIncomingCalls:
       type: object
       additionalProperties: false

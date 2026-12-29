@@ -225,6 +225,7 @@ export declare namespace PhoneNumbers {
   export type FaxSettingsUpdate = Types.FaxSettingsUpdate;
   export type StringValue = Types.StringValue;
   export type GetPhoneNumberResponse = Types.GetPhoneNumberResponse;
+  export type GetPhoneNumberResponseBillingIdentity = Types.GetPhoneNumberResponseBillingIdentity;
   export type PublicIncomingCalls = Types.PublicIncomingCalls;
   export type IncomingCallsExtension = Types.IncomingCallsExtension;
   export type IncomingCallsPhoneNumber = Types.IncomingCallsPhoneNumber;

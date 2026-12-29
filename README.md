@@ -181,7 +181,7 @@ Two modules never share a type, even when the shapes are the same today (`Extens
 `PhoneNumbers.Holiday`): a change to one API never changes the other's types. The call history
 types are under `Cdrs`, the webhook types under `Webhooks`, the billing types under
 `BillingAccount`, `Invoices`, `Payments` and `BillingContacts`, the contact types (personal
-contacts and contact views included) under `Contacts`.
+contacts and contact views included) under `Contacts`, the billing identity types under `Org`.
 
 ## Call history
 
@@ -703,6 +703,20 @@ if (org.activation === "ACTIVE" && !org.suspended) {
 org.fax_enabled; // whether the organization has the fax add-on
 ```
 
+An organization made of several businesses has one billing identity per business. Reading them needs
+no right either; only an administrator adds, renames or removes one, in UBIK.
+
+```ts
+for await (const identity of ubik.billingIdentities().list()) {
+  identity.name; // by name, unless sort says otherwise
+}
+
+// The phone numbers whose costs go to one of them; "" for those under none.
+const numbers = ubik.phoneNumbers().list({
+  filter: { operation_list: [{ field_name: "billing_identity_id", operator: "=", values: [id] }] },
+});
+```
+
 `activation` only moves forward: `ONBOARDING`, `PENDING`, `MIGRATION_IN_PROGRESS`, `VETTED`,
 `ACTIVE`, `DELETED`, possibly skipping steps; other values can come. A suspended organization's
 phones can still call 9-1-1.
@@ -1043,6 +1057,13 @@ for await (const invoice of invoices.list({
 
 const link = await invoices.getPdfLink(id, "fr"); // link.download_url, short-lived
 const pdf = await invoices.downloadPdf(id, "fr"); // the PDF, from a new link
+
+// The invoice split by billing identity; empty when it isn't split.
+for (const part of (await invoices.get(id)).billing_identities) {
+  part.name; // empty for the costs under no billing identity
+  part.total_cents; // its share, taxes included
+  await invoices.getDocument(id, "fr", part.id); // its part alone, as a web page
+}
 
 // Replaces the WHOLE list: a contact you don't send is removed.
 const saved = await ubik.billingContacts().replace({

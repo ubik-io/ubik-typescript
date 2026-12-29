@@ -35,6 +35,7 @@ import { Transport } from "./internal/transport.js";
 import { Invoices } from "./invoice/invoices.js";
 import { IVR } from "./ivr/ivr.js";
 import { Moh } from "./moh/moh.js";
+import { BillingIdentities } from "./org/billing-identities.js";
 import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
@@ -233,6 +234,11 @@ export class UBIK {
   /** The emails that receive the organization's billing emails. */
   billingContacts(): BillingContacts {
     return new BillingContacts(transportOf(this));
+  }
+
+  /** The organization's billing identities, which its invoices are split between. */
+  billingIdentities(): BillingIdentities {
+    return new BillingIdentities(transportOf(this));
   }
 
   /** The organization's contacts, which every member sees. */

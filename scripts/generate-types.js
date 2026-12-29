@@ -497,8 +497,25 @@ const MODULES = [
     openapi: "test/openapi/organization.yaml",
     types: "src/org/types.ts",
     namespace: { file: "src/org/org.ts", name: "Org" },
-    skip: [],
-    enums: { Activation: { name: "Activation" } },
+    // The billing identities' list query is src/list.ts's.
+    skip: [
+      "ListBillingIdentityRequest",
+      "BillingIdentityListQuery",
+      "BillingIdentityOperation",
+      "Operator",
+      "Values",
+      "Limit",
+    ],
+    enums: {
+      Activation: { name: "Activation" },
+      "BillingIdentityOperation.field_name": { name: "BillingIdentityFieldName", request: true },
+      "BillingIdentityListQuery.sort.field_name": {
+        name: "BillingIdentityFieldName",
+        request: true,
+        allow: [""],
+      },
+      Operator: { core: "Operator" },
+    },
   },
   {
     openapi: "test/openapi/phones.yaml",

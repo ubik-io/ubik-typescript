@@ -1,5 +1,5 @@
 // The org module against the pinned OpenAPI file (test/openapi/organization.yaml):
-// the one route is called with the file's method, path and scopes, and the
+// every route is called with the file's method, path and scopes, and the
 // file's example comes back as it is.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -32,7 +32,14 @@ for (const [path, item] of Object.entries(openapi.paths)) {
 }
 
 test("the SDK calls every route of the file, and only those", () => {
-  assert.deepEqual([...operations.keys()], ["GET /api/v1/org/{org_id}"]);
+  assert.deepEqual(
+    [...operations.keys()],
+    [
+      "GET /api/v1/org/{org_id}",
+      "POST /api/v1/org/{org_id}/billing-identity/list",
+      "GET /api/v1/org/{org_id}/billing-identity/{billing_identity_id}",
+    ],
+  );
 });
 
 test("GET /api/v1/org/{org_id}: method, path, scopes and no query or body are the file's; the example comes back as is", async () => {
@@ -57,6 +64,47 @@ test("GET /api/v1/org/{org_id}: method, path, scopes and no query or body are th
   ]);
   validate(content.schema.$ref.split("/").pop(), answer);
   assert.deepEqual(result, answer);
+});
+
+test("the billing identity routes: method, path, scopes and body are the file's; the examples come back as is", async () => {
+  const list = operations.get("POST /api/v1/org/{org_id}/billing-identity/list");
+  const get = operations.get("GET /api/v1/org/{org_id}/billing-identity/{billing_identity_id}");
+  const page = list.responses["200"].content["application/json"].example;
+  const identity = get.responses["200"].content["application/json"].example;
+  const sent = list.requestBody.content["application/json"].example;
+  const httpClient = new FakeHttpClient(jsonResponse(200, page), jsonResponse(200, identity));
+  const authClient = new FakeAuthClient();
+  const ubik = new UBIK({ orgId: ORG, authClient, httpClient });
+  const listed = await ubik.billingIdentities().list(sent.list_query);
+  assert.deepEqual({ data: listed.data, total: listed.total }, page);
+  assert.deepEqual(await ubik.billingIdentities().get(identity.id), identity);
+
+  const [listRequest, getRequest] = httpClient.requests;
+  assert.equal(listRequest.method, "POST");
+  assert.equal(new URL(listRequest.url).pathname, `/api/v1/org/${ORG}/billing-identity/list`);
+  assert.equal(new URL(listRequest.url).search, "");
+  assert.deepEqual(JSON.parse(listRequest.body), sent);
+  validate("ListBillingIdentityRequest", JSON.parse(listRequest.body));
+  assert.equal(getRequest.method, "GET");
+  assert.equal(
+    new URL(getRequest.url).pathname,
+    `/api/v1/org/${ORG}/billing-identity/${identity.id}`,
+  );
+  assert.equal(new URL(getRequest.url).search, "");
+  assert.equal(getRequest.body, null);
+  assert.deepEqual(
+    authClient.calls,
+    [list, get].map((o) => o["x-api-key-scopes"].map((scope) => scope.replace("{org_id}", ORG))),
+  );
+  validate("ListBillingIdentityResponse", page);
+  validate("BillingIdentity", identity);
+});
+
+test("billingIdentities().list() without arguments sends a body the file accepts", async () => {
+  const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
+  const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
+  await ubik.billingIdentities().list();
+  validate("ListBillingIdentityRequest", JSON.parse(httpClient.requests[0].body));
 });
 
 test("the file's activations are the ones Org.Activation names", () => {
