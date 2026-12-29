@@ -29,9 +29,9 @@ import type {
   ContactFieldName,
   ContactUpdate,
   ContactViewFieldName,
-  ListContactResponse,
   PhoneNumberList,
   SearchContactResponse,
+  SearchPersonalContactResponse,
 } from "./types.js";
 
 /** What ubik.contacts().add() takes. */
@@ -103,17 +103,35 @@ interface ContactSubscribeOptions extends SubscribeOptions<ChangeNotice> {
    * subscribe(), after a reconnection, and when a websocket is replaced
    * (about every 10 minutes). It lets an app that keeps a copy of a list
    * read it only when it changed:
-   * - the number you hold: nothing changed, keep your copy;
+   * - the number you hold: nothing changed, keep your copy (a view's number
+   *   doesn't cover its members' own names and numbers);
    * - another number: read the list again, and keep the number only if every
    *   page gave the same seq.
    * A notice's seq becomes your number only when it is yours plus one and
    * you have read again what changed; otherwise keep yours, and the next
    * onSeq tells you to read the list. Notices can come before onSeq, and out
-   * of order. When the numbers can't be read, onSeq isn't called for that
-   * websocket: after onReconnect, read your lists if onSeq doesn't come.
+   * of order.
+   * The callbacks aren't awaited: do these reads one at a time, in the order
+   * the calls come, so a late answer never replaces a newer one.
+   * When the numbers can't be read, onSeq isn't called: read your lists if it
+   * hasn't come a few seconds after subscribe() or onReconnect. (When a
+   * websocket is replaced, it can come before onReconnect.)
    */
   onSeq?: (seqList: ListSeq[]) => void | Promise<void>;
 }
+
+/** A contact list route's answer, turned into a page. */
+export interface ListAnswerWithSeq<T> {
+  data: T[];
+  total: number;
+  seq: number;
+}
+
+/** What ubik.contacts().search() answers. */
+type ListContactResponse = SearchContactResponse;
+
+/** What ubik.personalContacts().search() answers. */
+type ListPersonalContactResponse = SearchPersonalContactResponse;
 
 /** What ubik.personalContacts().subscribe() takes. */
 interface PersonalContactSubscribeOptions extends ContactSubscribeOptions {
@@ -130,7 +148,10 @@ export function seqMessage(
   options: ContactSubscribeOptions | undefined,
 ): Record<string, (data: unknown) => unknown> {
   return {
-    SEQ: (data) => options?.onSeq?.((data as { seq_list: ListSeq[] }).seq_list),
+    SEQ: (data) => {
+      const seqList = (data as { seq_list?: ListSeq[] } | null)?.seq_list;
+      return Array.isArray(seqList) ? options?.onSeq?.(seqList) : undefined;
+    },
   };
 }
 
@@ -185,7 +206,7 @@ export class Contacts {
   list(query: ListContactQuery = {}): PagePromiseWithSeq<Contact> {
     const transport = this.#transport;
     return listPages<Contact, PageWithSeq<Contact>>(async (list_query) => {
-      const answer = await transport.request<ListContactResponse>({
+      const answer = await transport.request<ListAnswerWithSeq<Contact>>({
         method: "POST",
         path: "/api/v1/contact/list",
         body: { org_id: transport.orgId, list_query },
@@ -305,8 +326,10 @@ export declare namespace Contacts {
     AddContactRequest,
     ContactSubscribeOptions,
     ListContactQuery,
+    ListContactResponse,
     ListContactViewQuery,
     ListPersonalContactQuery,
+    ListPersonalContactResponse,
     ListSeq,
     PagePromiseWithSeq,
     PageWithSeq,
@@ -328,9 +351,7 @@ export declare namespace Contacts {
   export type Contact = Types.Contact;
   export type PersonalContact = Types.PersonalContact;
   export type SearchContactResponse = Types.SearchContactResponse;
-  export type ListContactResponse = Types.ListContactResponse;
   export type SearchPersonalContactResponse = Types.SearchPersonalContactResponse;
-  export type ListPersonalContactResponse = Types.ListPersonalContactResponse;
   export type AddPersonalContactRequest = Types.AddPersonalContactRequest;
   export type StringValue = Types.StringValue;
   export type BoolValue = Types.BoolValue;

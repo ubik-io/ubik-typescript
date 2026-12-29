@@ -19,12 +19,17 @@ import { segment } from "../internal/segment.js";
 import { subscribe } from "../internal/subscription.js";
 import type { Transport } from "../internal/transport.js";
 import type { Subscription } from "../subscription.js";
-import { type Contacts, checkQ, contactReadScopes, seqMessage } from "./contacts.js";
+import {
+  type Contacts,
+  checkQ,
+  contactReadScopes,
+  type ListAnswerWithSeq,
+  seqMessage,
+} from "./contacts.js";
 import type {
   AddPersonalContactRequest,
   ChangeNotice,
   ContactUpdate,
-  ListPersonalContactResponse,
   PersonalContact,
   SearchPersonalContactResponse,
 } from "./types.js";
@@ -91,7 +96,7 @@ export class PersonalContacts {
   ): Contacts.PagePromiseWithSeq<PersonalContact> {
     const transport = this.#transport;
     return listPages<PersonalContact, Contacts.PageWithSeq<PersonalContact>>(async (list_query) => {
-      const answer = await transport.request<ListPersonalContactResponse>({
+      const answer = await transport.request<ListAnswerWithSeq<PersonalContact>>({
         method: "POST",
         path: "/api/v1/contact/me/list",
         body: { list_query },

@@ -803,18 +803,69 @@ subscription.close();
 is a `PermissionDeniedError`, at the opening or later in `onError`.
 
 An app that keeps a copy of a list can read it only when it changed. Each list has a change number,
-`seq`: one more each time one of its items is added, changed or removed.
+`seq`: one more each time one of its items is added, changed or removed. Every page of `list` has it,
+each notice has the number after its change, and `onSeq` gets it at each opening of the websocket
+(after `subscribe`, a reconnection, and about every 10 minutes).
 
-- Every page of `list` has it (`page.seq`). Keep the number only if every page gave the same one.
-- `onSeq` gets the number of each list followed, at each opening of the websocket (after
-  `subscribe`, a reconnection, and about every 10 minutes):
-  `[{ resource_type: "CONTACT", org_id, seq }]`. The number you hold means nothing changed; another
-  one means: read the list again.
-- A notice has the number after its change. Take it only when it is yours plus one and you have read
-  the contact again; otherwise keep yours, and the next `onSeq` tells you to read the list. Notices
-  can come before `onSeq`, and out of order.
-- When the numbers can't be read, `onSeq` isn't called: after `onReconnect`, read the list if it
-  doesn't come.
+```ts
+const copy = new Map(); // id → contact: keep it with its number, from one start to the next
+let seq = -1; // the copy's number; -1: no good copy
+
+const readAll = async () => {
+  for (let tries = 0; tries < 3; tries++) {
+    const read = [];
+    const numbers = new Set();
+    for (let page = await contacts.list(); page !== null; page = await page.getNextPage()) {
+      read.push(...page.data);
+      numbers.add(page.seq);
+    }
+    copy.clear();
+    for (const contact of read) copy.set(contact.id, contact);
+    // Pages with different numbers aren't one list: a contact can be missing. Read again.
+    seq = numbers.size === 1 ? [...numbers][0] : -1;
+    if (seq !== -1) return;
+  }
+};
+
+const readOne = async (notice) => {
+  if (notice.seq <= seq) return; // the copy already has it
+  try {
+    copy.set(notice.id, await contacts.get(notice.id));
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) throw error;
+    copy.delete(notice.id);
+  }
+  // Another number: a notice is missing or late. Keep yours: the next onSeq tells to read the list.
+  if (notice.seq === seq + 1) seq = notice.seq;
+};
+
+// One read at a time, in the order the calls come: a late answer never replaces a newer one.
+let reads = Promise.resolve();
+const next = (read) => {
+  reads = reads.then(read).catch(() => {
+    seq = -1; // a read failed: the next onSeq reads the list
+  });
+};
+
+// onSeq doesn't come when the numbers can't be read: then read the list anyway.
+let waiting;
+const waitForSeq = () => {
+  clearTimeout(waiting);
+  waiting = setTimeout(() => next(readAll), 5_000);
+};
+
+waitForSeq();
+const subscription = await contacts.subscribe({
+  onSeq: ([list]) => {
+    clearTimeout(waiting);
+    next(async () => {
+      if (list.seq !== seq) await readAll();
+    });
+  },
+  onUpdate: (notice) => next(() => readOne(notice)),
+  onReconnect: waitForSeq,
+});
+```
 
 ## Personal contacts and views
 
@@ -887,8 +938,9 @@ const subscription = await mine.subscribe({
   onUpdate: (notice) => {},
   // The organization's contacts too (resource_type CONTACT), on this same websocket.
   organizationContacts: true,
-  // The change number of each list followed, as for contacts(): your copy of a list whose number
-  // didn't change is still good. (Your views also depend on the organizations your token names.)
+  // The change number of each list followed, as for contacts(). The views' number covers which
+  // members they have, not the members' own names and numbers; and the members you see also depend
+  // on the organizations your token names.
   onSeq: (seqList) => {}, // [{ resource_type, org_id, seq }, ...]
 });
 subscription.close();

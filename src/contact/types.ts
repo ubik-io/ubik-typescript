@@ -123,21 +123,6 @@ export interface SearchContactResponse {
   total: number;
 }
 
-export interface ListContactResponse {
-  /**
-   * The contacts.
-   */
-  data: Contact[];
-  /**
-   * How many contacts match, all pages together.
-   */
-  total: number;
-  /**
-   * The change number of your organization's contacts: one more each time one of them is added, changed or deleted. The same number means the same contacts. It counts the whole list, whatever the filter or the page.
-   */
-  seq: number;
-}
-
 export interface SearchPersonalContactResponse {
   /**
    * The contacts.
@@ -147,21 +132,6 @@ export interface SearchPersonalContactResponse {
    * How many contacts match.
    */
   total: number;
-}
-
-export interface ListPersonalContactResponse {
-  /**
-   * The contacts.
-   */
-  data: PersonalContact[];
-  /**
-   * How many contacts match, all pages together.
-   */
-  total: number;
-  /**
-   * The change number of your personal contacts: one more each time one of them is added, changed or deleted. The same number means the same contacts. It counts the whole list, whatever the filter or the page.
-   */
-  seq: number;
 }
 
 export interface AddPersonalContactRequest {

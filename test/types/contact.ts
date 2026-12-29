@@ -4,7 +4,7 @@ import { type Contacts, NotFoundError, type Subscription, UBIK } from "@ubik-io/
 
 export async function organization(ubik: UBIK): Promise<void> {
   const contacts = ubik.contacts();
-  const found: Contacts.SearchContactResponse = await contacts.search("Gagnon");
+  const found: Contacts.ListContactResponse = await contacts.search("Gagnon");
   const request: Contacts.AddContactRequest = {
     fullname: "Nathalie Roy",
     phone_number_list: [{ phone_number_e164: "+15145550176", description: "Cell" }],
@@ -68,6 +68,9 @@ export async function personal(): Promise<void> {
     fullname: "Isabelle Lavoie",
     phone_number_list: [{ phone_number_e164: "+14185550158", description: "" }],
   });
+  const same: Contacts.ListPersonalContactResponse = await ubik.personalContacts().search("Roy");
+  const total: number = same.total;
+  void total;
   const email: string = mine.auth_user_email;
   const listQuery: Contacts.ListPersonalContactQuery = {
     sort: { field_name: "fullname", is_ascending: true },

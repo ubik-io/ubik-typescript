@@ -530,6 +530,7 @@ test("contacts subscribe: onSeq gets the list's number; without onSeq, when it t
   const { server, ubik } = await subscribeServer({
     script: (socket) => {
       socket.sendMessage("SEQ", null);
+      socket.sendMessage("SEQ", {});
       socket.sendMessage("SEQ", { seq_list: [seqOf("CONTACT", ORG, 7)] });
       socket.sendMessage("DATA", { ...notice("CONTACT", "ADD", ORG, "c1"), seq: 8 });
     },
