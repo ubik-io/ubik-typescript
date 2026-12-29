@@ -4,7 +4,7 @@ import { type Contacts, NotFoundError, type Subscription, UBIK } from "@ubik-io/
 
 export async function organization(ubik: UBIK): Promise<void> {
   const contacts = ubik.contacts();
-  const found: Contacts.ListContactResponse = await contacts.search("Gagnon");
+  const found: Contacts.SearchContactResponse = await contacts.search("Gagnon");
   const request: Contacts.AddContactRequest = {
     fullname: "Nathalie Roy",
     phone_number_list: [{ phone_number_e164: "+15145550176", description: "Cell" }],
@@ -29,11 +29,17 @@ export async function organization(ubik: UBIK): Promise<void> {
     void numbers;
   }
   await contacts.remove(added.id);
+  const page: Contacts.PageWithSeq<Contacts.Contact> = await contacts.list();
+  const next: Contacts.PageWithSeq<Contacts.Contact> | null = await page.getNextPage();
+  const numbers: (number | undefined)[] = [page.seq, next?.seq];
+  void numbers;
 
   const subscription: Subscription = await contacts.subscribe({
     onUpdate: async (notice: Contacts.ChangeNotice) => {
       const kind: Contacts.ChangeNoticeResourceType = notice.resource_type;
       const action: Contacts.Action = notice.action;
+      const seq: number = notice.seq;
+      void seq;
       try {
         await contacts.get(notice.id);
       } catch (error) {
@@ -45,6 +51,8 @@ export async function organization(ubik: UBIK): Promise<void> {
     },
     onReconnect: () => {},
   });
+  // @ts-expect-error: only a person's own socket can follow both
+  await contacts.subscribe({ organizationContacts: true, onUpdate() {} });
   // @ts-expect-error: no id: the socket follows the whole organization list
   await contacts.subscribe("c1", { onUpdate() {} });
   subscription.close();
@@ -94,6 +102,12 @@ export async function personal(): Promise<void> {
     onUpdate: (notice) => {
       if (notice.resource_type === "CONTACT_VIEW") {
         void views.get(notice.id);
+      }
+    },
+    organizationContacts: true,
+    onSeq: (seqList: Contacts.ListSeq[]) => {
+      for (const { resource_type, org_id, seq } of seqList) {
+        void [resource_type, org_id, seq];
       }
     },
   });

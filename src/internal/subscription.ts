@@ -81,6 +81,8 @@ export interface SubscribeRoute {
   path: string;
   query: Record<string, string>;
   scopes: string[];
+  /** The route's own message types besides DATA: each one's data, decoded, goes to its callback. */
+  onMessage?: Record<string, (data: unknown) => unknown>;
 }
 
 /**
@@ -408,19 +410,22 @@ class ReconnectingSubscription<T> {
           void this.#swap(closesAt(message.data_base64));
         }
         return;
-      case "DATA":
-        break;
-      default:
-        // A message type this library doesn't know yet: skipped.
-        return;
     }
-    let update: T;
+    // Of the route's own; a type this library doesn't know yet is skipped.
+    const callback =
+      message.type === "DATA"
+        ? (this.#options.onUpdate as (data: unknown) => unknown)
+        : this.#route.onMessage?.[message.type];
+    if (callback === undefined) {
+      return;
+    }
+    let decoded: unknown;
     try {
-      update = JSON.parse(new TextDecoder().decode(base64Decode(message.data_base64))) as T;
+      decoded = JSON.parse(new TextDecoder().decode(base64Decode(message.data_base64)));
     } catch {
       return;
     }
-    callSafely(this.#options.onUpdate, update);
+    callSafely(callback, decoded);
   }
 
   /**

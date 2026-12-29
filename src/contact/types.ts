@@ -112,6 +112,17 @@ export interface PersonalContact {
   creation_timestamp_milli: number;
 }
 
+export interface SearchContactResponse {
+  /**
+   * The contacts.
+   */
+  data: Contact[];
+  /**
+   * How many contacts match.
+   */
+  total: number;
+}
+
 export interface ListContactResponse {
   /**
    * The contacts.
@@ -119,6 +130,21 @@ export interface ListContactResponse {
   data: Contact[];
   /**
    * How many contacts match, all pages together.
+   */
+  total: number;
+  /**
+   * The change number of your organization's contacts: one more each time one of them is added, changed or deleted. The same number means the same contacts. It counts the whole list, whatever the filter or the page.
+   */
+  seq: number;
+}
+
+export interface SearchPersonalContactResponse {
+  /**
+   * The contacts.
+   */
+  data: PersonalContact[];
+  /**
+   * How many contacts match.
    */
   total: number;
 }
@@ -132,6 +158,10 @@ export interface ListPersonalContactResponse {
    * How many contacts match, all pages together.
    */
   total: number;
+  /**
+   * The change number of your personal contacts: one more each time one of them is added, changed or deleted. The same number means the same contacts. It counts the whole list, whatever the filter or the page.
+   */
+  seq: number;
 }
 
 export interface AddPersonalContactRequest {
@@ -372,6 +402,10 @@ export interface ListContactViewResponse {
    * How many views match, all pages together.
    */
   total: number;
+  /**
+   * The change number of your contact views: one more each time one of them is added, changed or deleted. The same number means the same views with the same members, for a token with the same organizations, but a member's own name or numbers may have changed. It counts the whole list, whatever the filter or the page.
+   */
+  seq: number;
 }
 
 /**
@@ -394,4 +428,8 @@ export interface ChangeNotice {
    * The id of what changed. On the websocket of your personal contacts and views, "favorite" for your favorite view.
    */
   id: string;
+  /**
+   * The change number of the list after this change: one more than the change before it.
+   */
+  seq: number;
 }

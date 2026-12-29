@@ -779,7 +779,7 @@ import { NotFoundError } from "@ubik-io/ubik";
 const shown = new Map(); // id → contact
 const subscription = await contacts.subscribe({
   onUpdate: async (notice) => {
-    // notice: { resource_type: "CONTACT", action: "ADD" | "UPDATE" | "REMOVE", org_id, id }
+    // notice: { resource_type: "CONTACT", action: "ADD" | "UPDATE" | "REMOVE", org_id, id, seq }
     try {
       shown.set(notice.id, await contacts.get(notice.id));
     } catch (error) {
@@ -801,6 +801,20 @@ subscription.close();
 `subscribe` resolves once the websocket is open, then reconnects on its own like the
 [files' subscriptions](#files) until you close it. A token that isn't a member of the organization
 is a `PermissionDeniedError`, at the opening or later in `onError`.
+
+An app that keeps a copy of a list can read it only when it changed. Each list has a change number,
+`seq`: one more each time one of its items is added, changed or removed.
+
+- Every page of `list` has it (`page.seq`). Keep the number only if every page gave the same one.
+- `onSeq` gets the number of each list followed, at each opening of the websocket (after
+  `subscribe`, a reconnection, and about every 10 minutes):
+  `[{ resource_type: "CONTACT", org_id, seq }]`. The number you hold means nothing changed; another
+  one means: read the list again.
+- A notice has the number after its change. Take it only when it is yours plus one and you have read
+  the contact again; otherwise keep yours, and the next `onSeq` tells you to read the list. Notices
+  can come before `onSeq`, and out of order.
+- When the numbers can't be read, `onSeq` isn't called: after `onReconnect`, read the list if it
+  doesn't come.
 
 ## Personal contacts and views
 
@@ -869,7 +883,14 @@ if (!favorites.member_list.some((member) => member.resource_id === extensionId))
 
 // Notices for your personal contacts and views (resource_type PERSONAL_CONTACT or CONTACT_VIEW,
 // org_id empty): read the item again with personalContacts().get() or contactViews().get().
-const subscription = await mine.subscribe({ onUpdate: (notice) => {} });
+const subscription = await mine.subscribe({
+  onUpdate: (notice) => {},
+  // The organization's contacts too (resource_type CONTACT), on this same websocket.
+  organizationContacts: true,
+  // The change number of each list followed, as for contacts(): your copy of a list whose number
+  // didn't change is still good. (Your views also depend on the organizations your token names.)
+  onSeq: (seqList) => {}, // [{ resource_type, org_id, seq }, ...]
+});
 subscription.close();
 ```
 
