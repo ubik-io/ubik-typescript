@@ -595,11 +595,11 @@ paths:
 
             - The token can't write phones, and the request changes the owners.
 
-            - The token can't write phones, and the request gives the phone a user that its login
-            account doesn't own.
+            - The token can't write phones, and the request gives the phone a user that the token's
+            login account doesn't own.
 
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw), et son compte d'accès n'est pas un des propriétaires du téléphone, ni dans un groupe qui en est propriétaire.\n- Le jeton ne peut pas écrire les téléphones, et la requête change les propriétaires.\n- Le jeton ne peut pas écrire les téléphones, et la requête donne au téléphone un utilisateur dont son compte d'accès n'est pas propriétaire.\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw), et son compte d'accès n'est pas un des propriétaires du téléphone, ni dans un groupe qui en est propriétaire.\n- Le jeton ne peut pas écrire les téléphones, et la requête change les propriétaires.\n- Le jeton ne peut pas écrire les téléphones, et la requête donne au téléphone un utilisateur dont le compte d'accès du jeton n'est pas propriétaire.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
