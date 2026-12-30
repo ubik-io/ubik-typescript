@@ -432,12 +432,12 @@ paths:
         recording off, unless the same request sets call_recording_settings. An announcement audio
         file the phone no longer uses is deleted.
 
-        A user who is one of the phone's owners (owner_list), or a member of
+        A login account that is one of the phone's owners (owner_list), or a member of
         a group that owns it (owner_auth_group_list), may update it with
         login:{org_id}:rw alone, except its owners, and may give it only to a
-        user they own. An API key is never an owner: it needs
+        user it owns. An API key is never an owner: it needs
         phone:{org_id}:rw. The phone's own user isn't one of its owners.
-      x-description-fr: "Modifiez certains réglages d'un téléphone. Envoyez seulement les\nréglages à changer, chacun comme un objet qui porte sa nouvelle\nvaleur dans value\_: un réglage absent ou null reste tel quel, et\nun réglage envoyé remplace en entier celui enregistré.\n\nDonner un autre utilisateur au téléphone, ou lui retirer son\nutilisateur, désactive l'enregistrement des appels, sauf si la même\nrequête envoie call_recording_settings.\nUn fichier audio d'annonce que le téléphone n'utilise plus est\nsupprimé.\n\nUn utilisateur qui est un des propriétaires du téléphone (owner_list),\nou un membre d'un groupe qui en est propriétaire\n(owner_auth_group_list), peut le modifier avec login:{org_id}:rw\nseulement, sauf ses propriétaires, et le donner seulement à un\nutilisateur dont il est propriétaire. Une clé d'API n'est jamais\npropriétaire\_: il lui faut phone:{org_id}:rw. L'utilisateur du\ntéléphone n'est pas un de ses propriétaires.\n"
+      x-description-fr: "Modifiez certains réglages d'un téléphone. Envoyez seulement les\nréglages à changer, chacun comme un objet qui porte sa nouvelle\nvaleur dans value\_: un réglage absent ou null reste tel quel, et\nun réglage envoyé remplace en entier celui enregistré.\n\nDonner un autre utilisateur au téléphone, ou lui retirer son\nutilisateur, désactive l'enregistrement des appels, sauf si la même\nrequête envoie call_recording_settings.\nUn fichier audio d'annonce que le téléphone n'utilise plus est\nsupprimé.\n\nUn compte d'accès qui est un des propriétaires du téléphone (owner_list),\nou un membre d'un groupe qui en est propriétaire\n(owner_auth_group_list), peut le modifier avec login:{org_id}:rw\nseulement, sauf ses propriétaires, et le donner seulement à un\nutilisateur dont il est propriétaire. Une clé d'API n'est jamais\npropriétaire\_: il lui faut phone:{org_id}:rw. L'utilisateur du\ntéléphone n'est pas un de ses propriétaires.\n"
       parameters:
         - $ref: '#/components/parameters/PhoneID'
         - $ref: '#/components/parameters/FlattenResponse'
@@ -590,16 +590,16 @@ paths:
 
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
 
-            - The token can't write phones (phone:{org_id}:rw), and its user isn't one of the
-            phone's owners, nor in a group that owns it.
+            - The token can't write phones (phone:{org_id}:rw), and its login account isn't one of
+            the phone's owners, nor in a group that owns it.
 
             - The token can't write phones, and the request changes the owners.
 
-            - The token can't write phones, and the request gives the phone a user that its user
-            doesn't own.
+            - The token can't write phones, and the request gives the phone a user that its login
+            account doesn't own.
 
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw), et son utilisateur n'est pas un des propriétaires du téléphone, ni dans un groupe qui en est propriétaire.\n- Le jeton ne peut pas écrire les téléphones, et la requête change les propriétaires.\n- Le jeton ne peut pas écrire les téléphones, et la requête donne au téléphone un utilisateur dont la personne n'est pas propriétaire.\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw), et son compte d'accès n'est pas un des propriétaires du téléphone, ni dans un groupe qui en est propriétaire.\n- Le jeton ne peut pas écrire les téléphones, et la requête change les propriétaires.\n- Le jeton ne peut pas écrire les téléphones, et la requête donne au téléphone un utilisateur dont son compte d'accès n'est pas propriétaire.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -695,7 +695,7 @@ paths:
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
 
             - The token can't write phones (phone:{org_id}:rw), and the phone doesn't belong only to
-            groups of its user that can create.
+            groups of its login account that can create.
 
             Body: plain text.
           x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw), et le téléphone n'appartient pas seulement à des groupes du membre qui peuvent créer.\nCorps\_: texte brut.\n"
@@ -815,11 +815,11 @@ paths:
             - The token can't write phones (phone:{org_id}:rw), and auth_group_id is empty or the
             token is an API key's.
 
-            - The token can't write phones, and its user isn't in the group of auth_group_id, or the
-            group's members can't create.
+            - The token can't write phones, and its login account isn't in the group of
+            auth_group_id, or the group's members can't create.
 
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw), et auth_group_id est vide ou le jeton est celui d'une clé d'API.\n- Le jeton ne peut pas écrire les téléphones, et son utilisateur n'est pas dans le groupe de auth_group_id, ou les membres du groupe ne peuvent pas créer.\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les téléphones (phone:{org_id}:rw), et auth_group_id est vide ou le jeton est celui d'une clé d'API.\n- Le jeton ne peut pas écrire les téléphones, et son compte d'accès n'est pas dans le groupe de auth_group_id, ou les membres du groupe ne peuvent pas créer.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:

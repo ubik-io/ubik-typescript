@@ -570,27 +570,27 @@ export interface OwnerAuthGroup {
  */
 export interface Owner {
   /**
-   * The user's email.
+   * The login account's email.
    */
   email: string;
   /**
-   * The user's full name; empty with X-Flatten-Response: true.
+   * The login account's full name; empty with X-Flatten-Response: true.
    */
   fullname: string;
   /**
-   * The user's language; empty with X-Flatten-Response: true.
+   * The login account's language; empty with X-Flatten-Response: true.
    */
   language: string;
   /**
-   * The user's rights, as scopes; null with X-Flatten-Response: true.
+   * The login account's rights, as scopes; null with X-Flatten-Response: true.
    */
   scope_list: string[] | null;
   /**
-   * The link to the user's picture; empty when none or with X-Flatten-Response: true.
+   * The link to the login account's picture; empty when none or with X-Flatten-Response: true.
    */
   picture_url: string;
   /**
-   * The user's last activity, in Unix milliseconds; 0 with X-Flatten-Response: true.
+   * The login account's last activity, in Unix milliseconds; 0 with X-Flatten-Response: true.
    */
   last_activity_timestamp_milli: number;
 }

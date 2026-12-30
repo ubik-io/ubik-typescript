@@ -90,9 +90,9 @@ interface UpdatePhoneRequest {
    */
   announcement_settings?: UpdateAnnouncementSettingsValue | null;
   /**
-   * The emails of the people who own the phone, at most 1024, each a user of
-   * your organization. They replace the ones it has; an empty list removes
-   * them all. An owner may change the phone in UBIK, but not its owners.
+   * The emails of the people who own the phone, at most 1024, each a login
+   * account of your organization. They replace the ones it has; an empty list
+   * removes them all. An owner may change the phone in UBIK, but not its owners.
    */
   owner_email_list?: { value: string[] } | null;
   /**

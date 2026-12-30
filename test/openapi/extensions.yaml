@@ -937,12 +937,12 @@ paths:
         change: a part left out or null stays as it is, and a part sent
         replaces the stored one as a whole (a list is replaced, not merged).
 
-        A user who is one of the extension's owners
+        A login account that is one of the extension's owners
         (general_settings.owner_list), or a member of a group that owns it
         (general_settings.owner_auth_group_list), may update it with
         login:{org_id}:rw alone, except its owners. An API key is never an
         owner: it needs extension:{org_id}:rw.
-      x-description-fr: "Modifiez certains réglages d'un numéro de poste. Envoyez seulement\nles parties à changer\_: une partie absente ou null reste telle\nquelle, et une partie envoyée remplace en entier celle enregistrée\n(une liste est remplacée, pas fusionnée).\n\nUn utilisateur qui est un des propriétaires du numéro de poste\n(general_settings.owner_list), ou un membre d'un groupe qui en est\npropriétaire (general_settings.owner_auth_group_list), peut le\nmodifier avec login:{org_id}:rw seulement, sauf ses propriétaires. Une\nclé d'API n'est jamais propriétaire\_: il lui faut\nextension:{org_id}:rw.\n"
+      x-description-fr: "Modifiez certains réglages d'un numéro de poste. Envoyez seulement\nles parties à changer\_: une partie absente ou null reste telle\nquelle, et une partie envoyée remplace en entier celle enregistrée\n(une liste est remplacée, pas fusionnée).\n\nUn compte d'accès qui est un des propriétaires du numéro de poste\n(general_settings.owner_list), ou un membre d'un groupe qui en est\npropriétaire (general_settings.owner_auth_group_list), peut le\nmodifier avec login:{org_id}:rw seulement, sauf ses propriétaires. Une\nclé d'API n'est jamais propriétaire\_: il lui faut\nextension:{org_id}:rw.\n"
       parameters:
         - $ref: '#/components/parameters/ExtensionID'
         - $ref: '#/components/parameters/FlattenResponse'
@@ -1292,11 +1292,11 @@ paths:
 
             - The extension doesn't exist in this organization.
 
-            - The token can't write extensions (extension:{org_id}:rw) and its user isn't one of the
-            extension's owners, nor in a group that owns it.
+            - The token can't write extensions (extension:{org_id}:rw) and its login account isn't
+            one of the extension's owners, nor in a group that owns it.
 
             Body: empty.
-          x-description-fr: "Introuvable\_:\n- Le numéro de poste n'existe pas dans cette organisation.\n- Le jeton ne peut pas écrire les numéros de poste (extension:{org_id}:rw) et son utilisateur n'est pas un des propriétaires du numéro de poste, ni dans un groupe qui en est propriétaire.\nCorps\_: vide.\n"
+          x-description-fr: "Introuvable\_:\n- Le numéro de poste n'existe pas dans cette organisation.\n- Le jeton ne peut pas écrire les numéros de poste (extension:{org_id}:rw) et son compte d'accès n'est pas un des propriétaires du numéro de poste, ni dans un groupe qui en est propriétaire.\nCorps\_: vide.\n"
         '500':
           $ref: '#/components/responses/ServerError'
     delete:
@@ -1348,7 +1348,7 @@ paths:
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
 
             - The token can't write extensions (extension:{org_id}:rw), and the extension doesn't
-            belong only to groups of its user that can create.
+            belong only to groups of its login account that can create.
 
             Body: plain text.
           x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de poste (extension:{org_id}:rw), et le numéro de poste n'appartient pas seulement à des groupes du membre qui peuvent créer.\nCorps\_: texte brut.\n"
@@ -1538,11 +1538,11 @@ paths:
             - The token can't write extensions (extension:{org_id}:rw), and auth_group_id is empty
             or the token is an API key's.
 
-            - The token can't write extensions, and its user isn't in the group of auth_group_id, or
-            the group's members can't create.
+            - The token can't write extensions, and its login account isn't in the group of
+            auth_group_id, or the group's members can't create.
 
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de poste (extension:{org_id}:rw), et auth_group_id est vide ou le jeton est celui d'une clé d'API.\n- Le jeton ne peut pas écrire les numéros de poste, et son utilisateur n'est pas dans le groupe de auth_group_id, ou les membres du groupe ne peuvent pas créer.\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de poste (extension:{org_id}:rw), et auth_group_id est vide ou le jeton est celui d'une clé d'API.\n- Le jeton ne peut pas écrire les numéros de poste, et son compte d'accès n'est pas dans le groupe de auth_group_id, ou les membres du groupe ne peuvent pas créer.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -2562,35 +2562,39 @@ components:
       properties:
         email:
           type: string
-          description: The user's email.
-          x-description-fr: Le courriel de l'utilisateur.
+          description: The login account's email.
+          x-description-fr: Le courriel du compte d'accès.
         fullname:
           type: string
-          description: 'The user''s full name; empty with X-Flatten-Response: true.'
-          x-description-fr: 'Le nom complet de l''utilisateur ; vide avec X-Flatten-Response: true.'
+          description: 'The login account''s full name; empty with X-Flatten-Response: true.'
+          x-description-fr: 'Le nom complet du compte d''accès ; vide avec X-Flatten-Response: true.'
         language:
           type: string
-          description: 'The user''s language; empty with X-Flatten-Response: true.'
-          x-description-fr: 'La langue de l''utilisateur ; vide avec X-Flatten-Response: true.'
+          description: 'The login account''s language; empty with X-Flatten-Response: true.'
+          x-description-fr: 'La langue du compte d''accès ; vide avec X-Flatten-Response: true.'
         scope_list:
           type: array
           nullable: true
-          description: 'The user''s rights, as scopes; null with X-Flatten-Response: true.'
-          x-description-fr: 'Les droits de l''utilisateur, en portées ; null avec X-Flatten-Response: true.'
+          description: 'The login account''s rights, as scopes; null with X-Flatten-Response: true.'
+          x-description-fr: 'Les droits du compte d''accès, en portées ; null avec X-Flatten-Response: true.'
           items:
             type: string
         picture_url:
           type: string
-          description: 'The link to the user''s picture; empty when none or with X-Flatten-Response: true.'
+          description: >-
+            The link to the login account's picture; empty when none or with X-Flatten-Response:
+            true.
           x-description-fr: >-
-            Le lien de la photo de l'utilisateur ; vide s'il n'y en a pas ou avec
+            Le lien de la photo du compte d'accès ; vide s'il n'y en a pas ou avec
             X-Flatten-Response: true.
         last_activity_timestamp_milli:
           type: integer
           format: int64
-          description: 'The user''s last activity, in Unix milliseconds; 0 with X-Flatten-Response: true.'
+          description: >-
+            The login account's last activity, in Unix milliseconds; 0 with X-Flatten-Response:
+            true.
           x-description-fr: >-
-            La dernière activité de l'utilisateur, en millisecondes Unix ; 0 avec
+            La dernière activité du compte d'accès, en millisecondes Unix ; 0 avec
             X-Flatten-Response: true.
     GetPhoneResponse:
       type: object

@@ -529,7 +529,7 @@ paths:
         then registered for 9-1-1 calls. The answer is the phone number after
         the change.
 
-        A user who is one of the phone number's owners
+        A login account that is one of the phone number's owners
         (general_settings.owner_list), or a member of a group that owns it
         (general_settings.owner_auth_group_list), may update it with
         login:{org_id}:rw alone, except its owners. An API key is never an
@@ -537,7 +537,7 @@ paths:
 
         Only an Administrator of your organization can change the billing
         identity: an API key can't send billing_identity_id.
-      x-description-fr: "Changez les parties d'un numéro de téléphone que vous envoyez ; chaque\npartie absente ou null reste telle quelle. Une adresse d'urgence\nenvoyée est d'abord vérifiée auprès du fournisseur du service\nd'urgence, même inchangée ; une adresse changée est ensuite inscrite\npour les appels au 9-1-1. La réponse est le numéro de téléphone après\nle changement.\n\nUn utilisateur qui est un des propriétaires du numéro de téléphone\n(general_settings.owner_list), ou un membre d'un groupe qui en est\npropriétaire (general_settings.owner_auth_group_list), peut le\nmodifier avec login:{org_id}:rw seulement, sauf ses propriétaires. Une\nclé d'API n'est jamais propriétaire\_: il lui faut\nphone-number:{org_id}:rw.\n\nSeul un administrateur de votre organisation peut changer l'identité\nde facturation\_: une clé d'API ne peut pas envoyer\nbilling_identity_id.\n"
+      x-description-fr: "Changez les parties d'un numéro de téléphone que vous envoyez ; chaque\npartie absente ou null reste telle quelle. Une adresse d'urgence\nenvoyée est d'abord vérifiée auprès du fournisseur du service\nd'urgence, même inchangée ; une adresse changée est ensuite inscrite\npour les appels au 9-1-1. La réponse est le numéro de téléphone après\nle changement.\n\nUn compte d'accès qui est un des propriétaires du numéro de téléphone\n(general_settings.owner_list), ou un membre d'un groupe qui en est\npropriétaire (general_settings.owner_auth_group_list), peut le\nmodifier avec login:{org_id}:rw seulement, sauf ses propriétaires. Une\nclé d'API n'est jamais propriétaire\_: il lui faut\nphone-number:{org_id}:rw.\n\nSeul un administrateur de votre organisation peut changer l'identité\nde facturation\_: une clé d'API ne peut pas envoyer\nbilling_identity_id.\n"
       parameters:
         - $ref: '#/components/parameters/PhoneNumberID'
         - $ref: '#/components/parameters/FlattenResponse'
@@ -705,8 +705,8 @@ paths:
 
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
 
-            - The token can't write phone numbers (phone-number:{org_id}:rw), and its user isn't one
-            of the phone number's owners, nor in a group that owns it.
+            - The token can't write phone numbers (phone-number:{org_id}:rw), and its login account
+            isn't one of the phone number's owners, nor in a group that owns it.
 
             - The token can't write phone numbers, and the request changes the owners.
 
@@ -714,7 +714,7 @@ paths:
             admin:{org_id}:rw).
 
             Body: plain text, empty when the token isn't from a member.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw), et son utilisateur n'est pas un des propriétaires du numéro de téléphone, ni dans un groupe qui en est propriétaire.\n- Le jeton ne peut pas écrire les numéros de téléphone, et la requête change les propriétaires.\n- billing_identity_id est envoyé et le jeton n'est pas celui d'un administrateur (il n'a pas admin:{org_id}:rw).\nCorps\_: texte brut, vide quand le jeton n'est pas celui d'un membre.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne peut pas écrire les numéros de téléphone (phone-number:{org_id}:rw), et son compte d'accès n'est pas un des propriétaires du numéro de téléphone, ni dans un groupe qui en est propriétaire.\n- Le jeton ne peut pas écrire les numéros de téléphone, et la requête change les propriétaires.\n- billing_identity_id est envoyé et le jeton n'est pas celui d'un administrateur (il n'a pas admin:{org_id}:rw).\nCorps\_: texte brut, vide quand le jeton n'est pas celui d'un membre.\n"
           content:
             text/plain:
               schema:
