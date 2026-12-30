@@ -65,10 +65,12 @@ function writeScopes(transport: Transport): string[] {
  * Reading (get, listMessages, subscribe): an API key needs the right "Call
  * history: Read". With your own authClient, they ask for login:{org_id}:rw
  * only, which opens the conversations of the calls the signed-in person was
- * on, was invited to or has the voicemail of; any other is a NotFoundError.
- * When the person has the call history right, have your authClient add
- * cdr:{org_id}:r to the scopes it asks for: every conversation then opens.
- * Don't add it for a person without the right: the token is refused.
+ * on, was invited to or has the voicemail of, and of the calls that called
+ * their phone (when it wasn't connected, once the call is in their call
+ * history); any other is a NotFoundError. When the person has the call
+ * history right, have your authClient add cdr:{org_id}:r to the scopes it
+ * asks for: every conversation then opens. Don't add it for a person without
+ * the right: the token is refused.
  *
  * Writing (addMessage, markRead, react, addInvitation) takes the token of a
  * person signed in to a UBIK app. For now, only UBIK's apps can get one;
