@@ -3,7 +3,7 @@
 TypeScript library for the UBIK API, for Node and browsers.
 
 It covers the call history and recordings, phone numbers, phones, extensions, virtual receptionists,
-music on hold, audio files, phone system users, users, contacts, faxes and billing, and verifies the
+music on hold, audio files, users, login accounts, contacts, faxes and billing, and verifies the
 webhooks UBIK sends you.
 
 ## Install
@@ -26,10 +26,10 @@ the install to a first call and a verified webhook.
 
 ## Contents
 
-- Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
+- Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types), [Upgrading to 5.0.0](#upgrading-to-500)
 - Calls: [Call history](#call-history), [Call conversations](#call-conversations)
-- Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones), [Phone system users](#phone-system-users)
-- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
+- Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones), [Users](#users)
+- Organization: [Organization](#organization), [Login accounts](#login-accounts), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
 - Faxes and billing: [Faxes](#faxes), [Billing](#billing)
 - Events: [Webhooks](#webhooks)
 
@@ -182,6 +182,19 @@ Two modules never share a type, even when the shapes are the same today (`Extens
 types are under `Cdrs`, the webhook types under `Webhooks`, the billing types under
 `BillingAccount`, `Invoices`, `Payments` and `BillingContacts`, the contact types (personal
 contacts and contact views included) under `Contacts`, the billing identity types under `Org`.
+
+## Upgrading to 5.0.0
+
+`ubik.users()` was the login accounts people sign in to UBIK with: it is now `ubik.loginAccounts()`,
+and its types moved with it (`Users.GetUserResponse` is `LoginAccounts.GetUserResponse`).
+`ubik.users()` is now the [users](#users): the people your phones and extensions belong to, by id.
+
+TypeScript reports old code that reads what only a login account has (`email`, `scope_list`), or that
+filters or sorts on it. It can't report these, so search your code for `users()`:
+
+- `users().get(email)`: an email isn't a user's id, so it is a `NotFoundError`.
+- `users().search(q)` and `users().list()`, when only `total`, `fullname` or `language` is read: they
+  give the people of the organization, not its login accounts.
 
 ## Call history
 
@@ -687,20 +700,20 @@ with `update` is checked with the emergency call centre first; when it can't be 
 `UBIKError` with `statusCode` 503 and nothing changes. A phone that doesn't exist is a
 `NotFoundError`.
 
-## Phone system users
+## Users
 
-The people of your organization, whose phones and extensions these are. They aren't the login accounts
-people sign in to UBIK with ([Users](#users)): a phone system user may be linked to one, or have none.
+The people of your organization, whose phones and extensions these are. They aren't the
+[login accounts](#login-accounts) people sign in to UBIK with: a user may be linked to one, or have none.
 Reading them needs no right: every API key can. Only an administrator adds, changes or removes one, in
 UBIK.
 
 ```ts
-const phoneSystemUsers = ubik.phoneSystemUsers();
+const users = ubik.users();
 
-const found = await phoneSystemUsers.search("Julie"); // the first 100 matches, and found.total
+const found = await users.search("Julie"); // the first 100 matches, and found.total
 
 // The users of one billing identity; "" finds those without one.
-for await (const user of phoneSystemUsers.list({
+for await (const user of users.list({
   filter: {
     operation_list: [{ field_name: "billing_identity_id", operator: "=", values: [identityId] }],
   },
@@ -709,7 +722,7 @@ for await (const user of phoneSystemUsers.list({
   user.billing_identity?.name; // null when the user's costs aren't categorized
 }
 
-const user = await phoneSystemUsers.get(userId);
+const user = await users.get(userId);
 user.auth_user?.email; // the login account linked to the user; null without one
 ```
 
@@ -752,33 +765,33 @@ const numbers = ubik.phoneNumbers().list({
 `ACTIVE`, `DELETED`, possibly skipping steps; other values can come. A suspended organization's
 phones can still call 9-1-1.
 
-## Users
+## Login accounts
 
-The login accounts people sign in to UBIK with; the people your phones and extensions belong to are the
-[phone system users](#phone-system-users). Reading needs no right: every API key can. A user is found
-by email, the email as is: the library encodes it for the path.
+What people sign in to UBIK with; the people your phones and extensions belong to are the
+[users](#users). Reading needs no right: every API key can. A login account is found by email, the
+email as is: the library encodes it for the path.
 
 ```ts
-const users = ubik.users();
+const loginAccounts = ubik.loginAccounts();
 
-const found = await users.search("julie"); // the first 100 matches, best first, and found.total
-for await (const user of users.list({
+const found = await loginAccounts.search("julie"); // the first 100 matches, best first, and found.total
+for await (const account of loginAccounts.list({
   filter: {
     operation_list: [
       { field_name: "last_activity_timestamp_milli", operator: ">=", values: ["1790000000000"] },
     ],
   },
 })) {
-  user.scope_list; // the user's rights in the organization, e.g. "admin:<org_id>:rw"
+  account.scope_list; // the person's rights in the organization, e.g. "admin:<org_id>:rw"
 }
 
-const user = await users.get("julie.gagnon@example.com");
-user.mfa_config_list; // the second sign-in factors
+const account = await loginAccounts.get("julie.gagnon@example.com");
+account.mfa_config_list; // the second sign-in factors
 ```
 
-`list` gives the users by email, ascending, unless `sort` says otherwise, up to 100 per page:
-every user with a right in the organization, invited users who haven't signed in yet included. An
-email no user of the organization has is a `NotFoundError`. An email the API can't take in its
+`list` gives the login accounts by email, ascending, unless `sort` says otherwise, up to 100 per page:
+every one with a right in the organization, invited people who haven't signed in yet included. An
+email no login account of the organization has is a `NotFoundError`. An email the API can't take in its
 path (its base64 holds a `/`, only with a `?` or a non-ASCII character) is an `Error` before
 anything is sent.
 

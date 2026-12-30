@@ -28,50 +28,50 @@ export type UserFieldName = "email" | "fullname" | "last_activity_timestamp_mill
 
 export interface ListUserResponse {
   /**
-   * The users of this page.
+   * The login accounts of this page.
    */
   data: GetUserResponse[];
   /**
-   * How many users match, all pages together.
+   * How many login accounts match, all pages together.
    */
   total: number;
 }
 
 export interface GetUserResponse {
   /**
-   * The user's email, which identifies them.
+   * The login account's email, which identifies it.
    */
   email: string;
   /**
-   * The user's name.
+   * The login account's name.
    */
   fullname: string;
   /**
-   * The language of the user's emails and screens, en or fr.
+   * The language of the login account's emails and screens, en or fr.
    */
   language: string;
   /**
-   * The user's time zone, an IANA name such as America/Montreal.
+   * The login account's time zone, an IANA name such as America/Montreal.
    */
   timezone: string;
   /**
-   * The user's rights in this organization, as scopes (resource:org_id:action). admin:{org_id}:rw is an administrator of the organization.
+   * The login account's rights in this organization, as scopes (resource:org_id:action). admin:{org_id}:rw is an administrator of the organization.
    */
   scope_list: string[];
   /**
-   * The address of the user's picture, `https://ubik.io/api/v1/auth/picture/{id}`; empty when none. A new picture gets a new address, so an address always shows the same picture and can be kept in a cache.
+   * The address of the login account's picture, `https://ubik.io/api/v1/auth/picture/{id}`; empty when none. A new picture gets a new address, so an address always shows the same picture and can be kept in a cache.
    */
   picture_url: string;
   /**
-   * Where the picture comes from: empty when there is none, UPLOAD when it was uploaded in UBIK, OAUTH2_GOOGLE or OAUTH2_MICROSOFT when it comes from the Google or Microsoft account the user signs in with.
+   * Where the picture comes from: empty when there is none, UPLOAD when it was uploaded in UBIK, OAUTH2_GOOGLE or OAUTH2_MICROSOFT when it comes from the Google or Microsoft account the person signs in with.
    */
   picture_source: PictureSource;
   /**
-   * When the user last signed in or refreshed a session, in Unix milliseconds; 0 if never.
+   * When the login account last signed in or refreshed a session, in Unix milliseconds; 0 if never.
    */
   last_activity_timestamp_milli: number;
   /**
-   * The user's second sign-in factors.
+   * The login account's second sign-in factors.
    */
   mfa_config_list: MFAConfig[];
 }
@@ -90,7 +90,7 @@ export interface MFAConfig {
    */
   passkey_aaguid: string;
   /**
-   * When the factor was added, in Unix milliseconds. For EMAIL, when the user was created.
+   * When the factor was added, in Unix milliseconds. For EMAIL, when the login account was created.
    */
   creation_timestamp_milli: number;
   /**

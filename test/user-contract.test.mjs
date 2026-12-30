@@ -1,5 +1,5 @@
-// The phone system users module against the pinned OpenAPI file
-// (test/openapi/phone-system-users.yaml): every route is called with the
+// The users module against the pinned OpenAPI file
+// (test/openapi/users.yaml): every route is called with the
 // file's method, path, query, scopes and body schema; the file's examples come
 // back as they are; what the README and JSDoc say is still what the file says.
 import assert from "node:assert/strict";
@@ -10,10 +10,10 @@ import Ajv from "ajv";
 import { parse } from "yaml";
 import { FakeAuthClient, FakeHttpClient, jsonResponse } from "./helpers.mjs";
 
-const FILE = new URL("openapi/phone-system-users.yaml", import.meta.url);
+const FILE = new URL("openapi/users.yaml", import.meta.url);
 const openapi = parse(readFileSync(FILE, "utf8"));
 const ajv = new Ajv({ strict: false, validateFormats: false, allErrors: true });
-ajv.addSchema(withNullables(structuredClone(openapi)), "phone-system-users");
+ajv.addSchema(withNullables(structuredClone(openapi)), "users");
 
 /**
  * OpenAPI 3.0's `nullable` next to allOf/$ref (no type), which Ajv refuses,
@@ -35,7 +35,7 @@ function withNullables(node) {
 }
 
 function validate(schemaName, value) {
-  const check = ajv.getSchema(`phone-system-users#/components/schemas/${schemaName}`);
+  const check = ajv.getSchema(`users#/components/schemas/${schemaName}`);
   assert.ok(check(value), `${schemaName}: ${ajv.errorsText(check.errors)}`);
 }
 
@@ -88,12 +88,12 @@ function operationOf(request) {
 
 /** Each SDK call, with the answer it gets (the file's example). */
 const calls = [
-  ["GET /api/v1/user/search", (ubik) => ubik.phoneSystemUsers().search("Julie")],
+  ["GET /api/v1/user/search", (ubik) => ubik.users().search("Julie")],
   [
     "POST /api/v1/user/list",
-    (ubik) => ubik.phoneSystemUsers().list(requestExample("POST /api/v1/user/list").list_query),
+    (ubik) => ubik.users().list(requestExample("POST /api/v1/user/list").list_query),
   ],
-  ["GET /api/v1/user/{user_id}", (ubik) => ubik.phoneSystemUsers().get(USER)],
+  ["GET /api/v1/user/{user_id}", (ubik) => ubik.users().get(USER)],
 ];
 
 test("the SDK calls every route of the file", () => {
@@ -149,7 +149,7 @@ for (const [key, call] of calls) {
 test("the list body without arguments matches ListUserRequest", async () => {
   const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
   const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
-  await ubik.phoneSystemUsers().list();
+  await ubik.users().list();
   validate("ListUserRequest", JSON.parse(httpClient.requests[0].body));
 });
 
@@ -161,7 +161,7 @@ test("the list body takes every filter field, sort field and operator of the fil
     for (const operator of Operation.properties.operator.enum) {
       const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
       const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
-      await ubik.phoneSystemUsers().list({
+      await ubik.users().list({
         filter: { operation_list: [{ field_name, operator, values: ["1"] }] },
         sort: { field_name, is_ascending: false },
       });

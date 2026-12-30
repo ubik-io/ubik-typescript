@@ -34,13 +34,13 @@ import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
 import { Invoices } from "./invoice/invoices.js";
 import { IVR } from "./ivr/ivr.js";
+import { LoginAccounts } from "./login-account/login-accounts.js";
 import { Moh } from "./moh/moh.js";
 import { BillingIdentities } from "./org/billing-identities.js";
 import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
 import { PhoneNumbers } from "./phone-number/phone-numbers.js";
-import { PhoneSystemUsers } from "./phone-system-user/phone-system-users.js";
 import { FileStorage } from "./storage/storage.js";
 import { Users } from "./user/users.js";
 import { VERSION } from "./version.js";
@@ -210,11 +210,11 @@ export class UBIK {
   }
 
   /**
-   * The phone system's users: the people its phones and extensions belong to.
-   * The login accounts people sign in with are users().
+   * The organization's users: the people its phones and extensions belong to.
+   * The login accounts people sign in to UBIK with are loginAccounts().
    */
-  phoneSystemUsers(): PhoneSystemUsers {
-    return new PhoneSystemUsers(transportOf(this));
+  users(): Users {
+    return new Users(transportOf(this));
   }
 
   /** The organization's faxes, sent and received: read only. */
@@ -301,11 +301,11 @@ export class UBIK {
   }
 
   /**
-   * The organization's users: the login accounts people sign in with. The
-   * people its phones and extensions belong to are phoneSystemUsers().
+   * The organization's login accounts: what people sign in to UBIK with. The
+   * people its phones and extensions belong to are users().
    */
-  users(): Users {
-    return new Users(transportOf(this));
+  loginAccounts(): LoginAccounts {
+    return new LoginAccounts(transportOf(this));
   }
 
   /**

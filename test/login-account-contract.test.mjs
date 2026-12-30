@@ -1,5 +1,5 @@
-// The users module against the pinned OpenAPI file (test/openapi/authentication.yaml):
-// every user route is called with the file's method, path, query, scopes and
+// The login accounts module against the pinned OpenAPI file (test/openapi/authentication.yaml):
+// every login account route is called with the file's method, path, query, scopes and
 // body schema; the file's examples come back as they are; what the README and
 // JSDoc say is still what the file says. The file's token route is the API key
 // credentials' (test/api-key-credentials.test.mjs).
@@ -90,15 +90,15 @@ function operationOf(request) {
 
 /** Each SDK call, with the answer it gets (the file's example). */
 const calls = [
-  ["POST /api/v1/auth/user/search", (ubik) => ubik.users().search("julie")],
+  ["POST /api/v1/auth/user/search", (ubik) => ubik.loginAccounts().search("julie")],
   [
     "POST /api/v1/auth/user/list",
-    (ubik) => ubik.users().list(requestExample("POST /api/v1/auth/user/list").list_query),
+    (ubik) => ubik.loginAccounts().list(requestExample("POST /api/v1/auth/user/list").list_query),
   ],
-  ["GET /api/v1/auth/user/{b64Email}", (ubik) => ubik.users().get(EMAIL)],
+  ["GET /api/v1/auth/user/{b64Email}", (ubik) => ubik.loginAccounts().get(EMAIL)],
 ];
 
-test("the SDK calls every user route of the file; the only other route is the token's", () => {
+test("the SDK calls every login account route of the file; the only other route is the token's", () => {
   assert.deepEqual(
     [...calls.map(([key]) => key), TOKEN_ROUTE].sort(),
     [...operations.keys()].sort(),
@@ -156,7 +156,7 @@ test("get sends the answer's email as the file's b64Email: standard base64, as i
   const example = success(operation).content.example;
   const httpClient = new FakeHttpClient(jsonResponse(200, example));
   const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
-  await ubik.users().get(example.email);
+  await ubik.loginAccounts().get(example.email);
   const url = new URL(httpClient.requests[0].url);
   assert.equal(url.pathname, `/api/v1/auth/user/${Buffer.from(example.email).toString("base64")}`);
   const param = parameters(operation).find((p) => p.name === "b64Email");
@@ -171,7 +171,7 @@ test("get sends the answer's email as the file's b64Email: standard base64, as i
 test("the list body without arguments matches ListUserRequest", async () => {
   const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
   const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
-  await ubik.users().list();
+  await ubik.loginAccounts().list();
   validate("ListUserRequest", JSON.parse(httpClient.requests[0].body));
 });
 
