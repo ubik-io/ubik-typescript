@@ -706,7 +706,7 @@ with `update` is checked with the emergency call centre first; when it can't be 
 
 ## Users
 
-The people of your organization, whose phones and extensions these are. They aren't the
+The people of your organization, whose phones these are. They aren't the
 [login accounts](#login-accounts) people sign in to UBIK with: a user may be linked to one, or have none.
 Reading them needs no right: every API key can. Only an administrator adds, changes or removes one, in
 UBIK.
