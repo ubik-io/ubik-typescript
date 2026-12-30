@@ -187,14 +187,18 @@ contacts and contact views included) under `Contacts`, the billing identity type
 
 `ubik.users()` was the login accounts people sign in to UBIK with: it is now `ubik.loginAccounts()`,
 and its types moved with it (`Users.GetUserResponse` is `LoginAccounts.GetUserResponse`).
-`ubik.users()` is now the [users](#users): the people your phones and extensions belong to, by id.
+`ubik.users()` is now the [users](#users): the people your phones belong to, by id.
 
 TypeScript reports old code that reads what only a login account has (`email`, `scope_list`), or that
-filters or sorts on it. It can't report these, so search your code for `users()`:
+filters or sorts on it. It can't report every case, so search your code for `users()`:
 
-- `users().get(email)`: an email isn't a user's id, so it is a `NotFoundError`.
-- `users().search(q)` and `users().list()`, when only `total`, `fullname` or `language` is read: they
-  give the people of the organization, not its login accounts.
+- `users().get(email)`: an email isn't a user's id, so it is a `NotFoundError`, even when the login
+  account exists. Code that removes someone on that error would remove them by mistake.
+- `users().search(q)` and `users().list()`: they give the people of the organization, not its login
+  accounts. Code that counts the rows, copies them whole, or reads only `fullname` or `language`
+  still compiles.
+- JavaScript has no compiler to report anything: `user.email` is `undefined`, and a filter on `email`
+  is refused (400).
 
 ## Call history
 
@@ -767,7 +771,7 @@ phones can still call 9-1-1.
 
 ## Login accounts
 
-What people sign in to UBIK with; the people your phones and extensions belong to are the
+What people sign in to UBIK with; the people your phones belong to are the
 [users](#users). Reading needs no right: every API key can. A login account is found by email, the
 email as is: the library encodes it for the path.
 

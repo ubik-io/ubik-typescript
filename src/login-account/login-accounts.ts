@@ -52,7 +52,7 @@ function emailSegment(email: string): string {
 
 /**
  * The organization's login accounts: what people sign in to UBIK with. The
- * people its phones and extensions belong to are ubik.users(). Get it with
+ * people its phones belong to are ubik.users(). Get it with
  * ubik.loginAccounts(). Reading needs no right: every API key can.
  */
 export class LoginAccounts {

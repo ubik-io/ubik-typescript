@@ -210,7 +210,7 @@ export class UBIK {
   }
 
   /**
-   * The organization's users: the people its phones and extensions belong to.
+   * The organization's users: the people its phones belong to.
    * The login accounts people sign in to UBIK with are loginAccounts().
    */
   users(): Users {
@@ -302,7 +302,7 @@ export class UBIK {
 
   /**
    * The organization's login accounts: what people sign in to UBIK with. The
-   * people its phones and extensions belong to are users().
+   * people its phones belong to are users().
    */
   loginAccounts(): LoginAccounts {
     return new LoginAccounts(transportOf(this));
