@@ -18,15 +18,20 @@ import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import { subscribe } from "../internal/subscription.js";
 import type { Transport } from "../internal/transport.js";
-import type { PagePromise } from "../list.js";
-import type { SubscribeOptions, Subscription } from "../subscription.js";
-import { type Contacts, checkQ } from "./contacts.js";
+import type { Subscription } from "../subscription.js";
+import {
+  type Contacts,
+  checkQ,
+  contactReadScopes,
+  type ListAnswerWithSeq,
+  seqMessage,
+} from "./contacts.js";
 import type {
   AddPersonalContactRequest,
   ChangeNotice,
   ContactUpdate,
-  ListPersonalContactResponse,
   PersonalContact,
+  SearchPersonalContactResponse,
 } from "./types.js";
 
 /**
@@ -69,9 +74,9 @@ export class PersonalContacts {
    *   characters are ignored
    * @throws PermissionDeniedError when the token isn't a person's own
    */
-  async search(q: string): Promise<ListPersonalContactResponse> {
+  async search(q: string): Promise<SearchPersonalContactResponse> {
     checkQ(q);
-    return this.#transport.request<ListPersonalContactResponse>({
+    return this.#transport.request<SearchPersonalContactResponse>({
       method: "GET",
       path: "/api/v1/contact/me/search",
       query: { q },
@@ -82,20 +87,22 @@ export class PersonalContacts {
   /**
    * Your personal contacts, by creation time from the oldest unless
    * query.sort says otherwise. Returns the first page; `for await` walks
-   * every page.
+   * every page. Each page has the list's change number (seq).
    *
    * @throws PermissionDeniedError when the token isn't a person's own
    */
-  list(query: Contacts.ListPersonalContactQuery = {}): PagePromise<PersonalContact> {
+  list(
+    query: Contacts.ListPersonalContactQuery = {},
+  ): Contacts.PagePromiseWithSeq<PersonalContact> {
     const transport = this.#transport;
-    return listPages<PersonalContact>(async (list_query) => {
-      const answer = await transport.request<ListPersonalContactResponse>({
+    return listPages<PersonalContact, Contacts.PageWithSeq<PersonalContact>>(async (list_query) => {
+      const answer = await transport.request<ListAnswerWithSeq<PersonalContact>>({
         method: "POST",
         path: "/api/v1/contact/me/list",
         body: { list_query },
         scopes: personalScopes(),
       });
-      return { data: answer.data, total: answer.total };
+      return { data: answer.data, total: answer.total, seq: answer.seq };
     }, query);
   }
 
@@ -167,16 +174,28 @@ export class PersonalContacts {
    * PERSONAL_CONTACT or CONTACT_VIEW; org_id is empty). A notice holds the
    * id, never the item: read it again with get() or
    * ubik.contactViews().get(), where a NotFoundError means it was removed.
-   * The subscription reconnects on its own (onReconnect: notices sent while
-   * it was down are lost, read what you show again) until you close it.
+   * With organizationContacts, the same websocket also follows the
+   * organization's contacts (resource_type CONTACT, its org_id; read them with
+   * ubik.contacts().get()).
+   * The subscription reconnects on its own until you close it; notices sent
+   * while it was down are lost: read your lists again in onReconnect, or only
+   * those that changed with onSeq.
    *
    * @returns once the websocket is open
-   * @throws PermissionDeniedError when the token isn't a person's own
+   * @throws PermissionDeniedError when the token isn't a person's own, or,
+   *   with organizationContacts, isn't a member's of the organization
    */
-  async subscribe(options: SubscribeOptions<ChangeNotice>): Promise<Subscription> {
+  async subscribe(options: Contacts.PersonalContactSubscribeOptions): Promise<Subscription> {
+    const transport = this.#transport;
+    const organizationContacts = options?.organizationContacts === true;
     return subscribe<ChangeNotice>(
-      this.#transport,
-      { path: "/api/v1/contact/me/subscribe", query: {}, scopes: personalScopes() },
+      transport,
+      {
+        path: "/api/v1/contact/me/subscribe",
+        query: organizationContacts ? { org_id: transport.orgId } : {},
+        scopes: organizationContacts ? contactReadScopes(transport.orgId) : personalScopes(),
+        onMessage: seqMessage(options),
+      },
       options,
     );
   }
