@@ -165,6 +165,11 @@ for (const [key, call] of calls) {
       assert.deepEqual(result.data, json.example.data);
       assert.equal(result.total, json.example.total);
       assert.deepEqual(result.dst_extension_list, json.example.dst_extension_list);
+      assert.deepEqual(result.seq_list, json.example.seq_list);
+      assert.deepEqual(
+        result.seq_list.map((s) => s.dst_extension_id),
+        result.dst_extension_list.map((m) => m.id),
+      );
     } else {
       assert.deepEqual(result, json.example);
     }
@@ -295,6 +300,12 @@ test("the socket's messages are the shape the SDK reads: DATA holds a ChangeNoti
     "PONG",
     "DATA",
     "RECONNECT_SOON",
+    "SEQ",
   ]);
+  // onSeq's SeqList, written by hand: the file has it in this text only.
+  assert.match(
+    site.components.schemas.SocketMessage.properties.data_base64.description,
+    /SEQ: \{"dst_extension_list":\[\.\.\.\],"seq_list":\[\.\.\.\]\}, as in the answer of List your voicemail messages/,
+  );
   assert.deepEqual(site.components.schemas.ChangeNotice.properties.action.enum, ["ADD", "UPDATE"]);
 });

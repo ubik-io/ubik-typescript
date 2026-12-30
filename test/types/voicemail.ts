@@ -20,6 +20,8 @@ export async function voicemail(ubik: UBIK): Promise<void> {
   void own;
   const next: PersonalVoicemail.PersonalVoicemailPage | null = await page.getNextPage();
   void next?.dst_extension_list;
+  const numbers: PersonalVoicemail.MailboxSeq[] = page.seq_list;
+  void numbers;
   const query: PersonalVoicemail.ListPersonalVoicemailQuery = {
     filter: {
       operation_list: [
@@ -81,6 +83,12 @@ export async function voicemail(ubik: UBIK): Promise<void> {
   }
 
   const subscription: Subscription = await mailboxes.subscribe({
+    onSeq: ({ dst_extension_list, seq_list }: PersonalVoicemail.SeqList) => {
+      for (const { dst_extension_id, seq } of seq_list) {
+        void [dst_extension_id, seq];
+      }
+      void dst_extension_list;
+    },
     onUpdate: async (notice: PersonalVoicemail.ChangeNotice) => {
       const kind: PersonalVoicemail.ChangeNoticeResourceType = notice.resource_type;
       const action: PersonalVoicemail.Action = notice.action;

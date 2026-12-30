@@ -27,6 +27,7 @@ import type {
   GetMeMessageResponse,
   GetMeMessageWithTranscriptionResponse,
   ListMeVoicemailResponse,
+  MailboxSeq,
   MeDescriptorUpdate,
   MeOperation,
   VoicemailSortFieldName,
@@ -58,6 +59,13 @@ interface PersonalVoicemailPage extends Page<GetMeMessageResponse> {
    * Empty when you have none.
    */
   readonly dst_extension_list: DstExtension[];
+  /**
+   * The change number of each of your mailboxes, in the order of
+   * dst_extension_list, whatever the filter and the page. The same mailboxes
+   * with the same numbers mean the same messages: pages that give different
+   * ones are not pages of the same list.
+   */
+  readonly seq_list: MailboxSeq[];
   /** The next page, from a new request; null when this is the last one. */
   getNextPage(): Promise<PersonalVoicemailPage | null>;
 }
@@ -70,6 +78,50 @@ interface PersonalVoicemailPage extends Page<GetMeMessageResponse> {
 interface PersonalVoicemailPagePromise
   extends Promise<PersonalVoicemailPage>,
     AsyncIterable<GetMeMessageResponse> {}
+
+/** Your mailboxes and the change number of each, as a page of list() gives them. */
+interface SeqList {
+  /** Your mailboxes, sorted by number. Empty when you have none. */
+  dst_extension_list: DstExtension[];
+  /** The change number of each, in the same order. */
+  seq_list: MailboxSeq[];
+}
+
+/** What subscribe() takes. */
+interface VoicemailSubscribeOptions extends SubscribeOptions<ChangeNotice> {
+  /**
+   * Your mailboxes and their change numbers, once per websocket: after
+   * subscribe(), after a reconnection, and when a websocket is replaced
+   * (about every 10 minutes). It lets an app that keeps a copy of the
+   * messages read them only when they changed:
+   * - the dst_extension_list and the seq_list you hold: nothing changed, keep
+   *   your copy;
+   * - another one of either: read the list again, and keep both only if every
+   *   page gave the same ones.
+   * A notice has no number: after one, read what it names, and the list again
+   * when you want its new numbers. Notices can come before onSeq.
+   * The callbacks aren't awaited: do these reads one at a time, in the order
+   * the calls come, so a late answer never replaces a newer one.
+   * When the numbers can't be read, onSeq isn't called: read the list if it
+   * hasn't come a few seconds after subscribe() or onReconnect. (When a
+   * websocket is replaced, it can come before onReconnect.)
+   */
+  onSeq?: (list: SeqList) => void | Promise<void>;
+}
+
+/** The SEQ message's data to onSeq. */
+function seqMessage(
+  options: VoicemailSubscribeOptions | undefined,
+): Record<string, (data: unknown) => unknown> {
+  return {
+    SEQ: (data) => {
+      const list = data as SeqList | null;
+      return Array.isArray(list?.dst_extension_list) && Array.isArray(list.seq_list)
+        ? options?.onSeq?.(list)
+        : undefined;
+    },
+  };
+}
 
 /**
  * The scopes of the voicemail routes: the file's security for them. The
@@ -105,7 +157,8 @@ export class PersonalVoicemail {
    * message stays listed after its audio is deleted (voicemail_state
    * EXPIRED). With an is_archived = "false" filter alone, total is your
    * number of new messages. Every page has your mailboxes too
-   * (dst_extension_list), even when no message matches.
+   * (dst_extension_list) and their change numbers (seq_list), even when no
+   * message matches.
    *
    * @throws PermissionDeniedError when the token isn't a person's own, or a
    *   dst_extension_id isn't one of your mailboxes
@@ -125,6 +178,7 @@ export class PersonalVoicemail {
         data: answer.data,
         total: answer.total,
         dst_extension_list: answer.dst_extension_list,
+        seq_list: answer.seq_list,
       };
     }, query);
   }
@@ -196,14 +250,15 @@ export class PersonalVoicemail {
    * its id only; for DST_EXTENSION_LIST (its id is empty), read the first page
    * and the count of new messages again, they can change with your mailboxes.
    * The subscription reconnects on its own (onReconnect: notices sent while it
-   * was down are lost, read both again too) until you close it.
+   * was down are lost, read both again too, or only when they changed with
+   * onSeq) until you close it.
    *
    * @returns once the websocket is open
    * @throws PermissionDeniedError when the token isn't a person's own
    * @throws NotFoundError when the token's person isn't a user of the
    *   organization
    */
-  async subscribe(options: SubscribeOptions<ChangeNotice>): Promise<Subscription> {
+  async subscribe(options: VoicemailSubscribeOptions): Promise<Subscription> {
     const transport = this.#transport;
     return subscribe<ChangeNotice>(
       transport,
@@ -211,6 +266,7 @@ export class PersonalVoicemail {
         path: "/api/v1/voicemail/me/subscribe",
         query: { org_id: transport.orgId },
         scopes: voicemailScopes(transport.orgId),
+        onMessage: seqMessage(options),
       },
       options,
     );
@@ -222,7 +278,13 @@ export class PersonalVoicemail {
  * give, as the API names them.
  */
 export declare namespace PersonalVoicemail {
-  export type { ListPersonalVoicemailQuery, PersonalVoicemailPage, PersonalVoicemailPagePromise };
+  export type {
+    ListPersonalVoicemailQuery,
+    PersonalVoicemailPage,
+    PersonalVoicemailPagePromise,
+    SeqList,
+    VoicemailSubscribeOptions,
+  };
 }
 
 // generate-types:namespace:start
@@ -232,12 +294,14 @@ export declare namespace PersonalVoicemail {
   export type VoicemailFieldName = Types.VoicemailFieldName;
   export type VoicemailOperator = Types.VoicemailOperator;
   export type VoicemailSortFieldName = Types.VoicemailSortFieldName;
+  export type MailboxSeqResourceType = Types.MailboxSeqResourceType;
   export type VoicemailState = Types.VoicemailState;
   export type ChangeNoticeResourceType = Types.ChangeNoticeResourceType;
   export type Action = Types.Action;
   export type CallerID = Types.CallerID;
   export type MeOperation = Types.MeOperation;
   export type ListMeVoicemailResponse = Types.ListMeVoicemailResponse;
+  export type MailboxSeq = Types.MailboxSeq;
   export type GetMeMessageResponse = Types.GetMeMessageResponse;
   export type GetMeMessageWithTranscriptionResponse = Types.GetMeMessageWithTranscriptionResponse;
   export type DstExtension = Types.DstExtension;

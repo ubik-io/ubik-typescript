@@ -27,6 +27,9 @@ export type VoicemailOperator = "=" | ">" | ">=" | "<" | "<=";
 export type VoicemailSortFieldName = "creation_timestamp_milli";
 
 /** The values known to this library; new values can come, as they are. */
+export type MailboxSeqResourceType = "VOICEMAIL_MESSAGE" | (string & {});
+
+/** The values known to this library; new values can come, as they are. */
 export type VoicemailState = "PROCESSED" | "EXPIRED" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
@@ -83,6 +86,32 @@ export interface ListMeVoicemailResponse {
    * All your mailboxes, sorted by number, whatever the filter and the page. Empty when you have none.
    */
   dst_extension_list: DstExtension[];
+  /**
+   * The change number of each of your mailboxes, in the order of dst_extension_list, whatever the filter and the page; read at the same moment as the page.
+   */
+  seq_list: MailboxSeq[];
+}
+
+/**
+ * The change number of one of your mailboxes.
+ */
+export interface MailboxSeq {
+  /**
+   * What the number counts the changes of.
+   */
+  resource_type: MailboxSeqResourceType;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * The mailbox's id, as in dst_extension_list.
+   */
+  dst_extension_id: string;
+  /**
+   * Goes up each time a message of this mailbox arrives or changes, and sometimes without a change. The same number means the same messages.
+   */
+  seq: number;
 }
 
 /**

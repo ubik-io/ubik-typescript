@@ -25,19 +25,44 @@ paths:
         number of new messages. To page while messages arrive or are archived,
         ask page 1 with creation_timestamp_milli <= the oldest message shown,
         and skip the ids already shown.
-      x-description-fr: |
+
+        seq_list gives the change number of each of your mailboxes: keep it and
+        dst_extension_list with the page, to know later, from the websocket's SEQ
+        message, whether the page is still right. When you read several pages, keep the numbers only
+        if every page gave the same ones.
+      x-description-fr: >
         Listez les messages de vos boîtes vocales, une page à la fois, du plus
+
         récent au plus ancien. Vos boîtes vocales sont les numéros de poste dont
+
         la messagerie vocale avise un de vos téléphones. Être propriétaire d'un
+
         poste, ou avoir un téléphone qu'il fait sonner, ne donne pas accès à sa
+
         messagerie vocale. Un message reste dans la liste après la suppression
+
         de son audio à la fin de sa conservation (voicemail_state EXPIRED).
 
+
         Avec is_archived = false et sans filtre dst_extension_id, total est
+
         votre nombre de nouveaux messages. Pour parcourir les pages pendant que
+
         des messages arrivent ou sont archivés, demandez la page 1 avec
+
         creation_timestamp_milli <= le plus ancien message affiché, et sautez
+
         les id déjà affichés.
+
+
+        seq_list donne le numéro de changement de chacune de vos boîtes vocales :
+
+        gardez-le avec la page, ainsi que dst_extension_list, pour savoir plus
+
+        tard, avec le message SEQ du websocket, si la page est toujours bonne. Quand vous lisez
+        plusieurs
+
+        pages, gardez les numéros seulement si chaque page a donné les mêmes.
       requestBody:
         required: true
         description: The request, as JSON. A body sent with no Content-Type is read as JSON.
@@ -124,6 +149,19 @@ paths:
                   - id: 8e4a6d2b-1f9c-4a7e-b3d5-9c2f0a8e4b36
                     number: 203
                     description: Reception
+                seq_list:
+                  - resource_type: VOICEMAIL_MESSAGE
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    dst_extension_id: 5b8e2c4f-9a1d-4e6b-8f3c-2d7a0e5b9c14
+                    seq: 2
+                  - resource_type: VOICEMAIL_MESSAGE
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    dst_extension_id: 6c1f9a3e-2b7d-4c5a-9e8f-4a0d3b6c1e72
+                    seq: 3
+                  - resource_type: VOICEMAIL_MESSAGE
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    dst_extension_id: 8e4a6d2b-1f9c-4a7e-b3d5-9c2f0a8e4b36
+                    seq: 0
         '400':
           description: >
             Request refused:
@@ -435,19 +473,34 @@ paths:
         follows the new mailboxes.
 
 
+        Once open, the websocket sends one SEQ message: your mailboxes, and the
+
+        change number of each, as your list gives them in dst_extension_list and
+
+        seq_list. The number goes up each time a message of the mailbox arrives
+
+        or changes. Compare both with what you kept with your list: when they are
+
+        the same, nothing changed, so read nothing; otherwise re-read your list. A
+
+        DATA message may come before the SEQ. When the numbers can't be read, no
+
+        SEQ message comes: re-read your list.
+
+
         RECONNECT_SOON says the websocket closes in close_in_ms milliseconds (the time left):
 
-        open the next one now, re-read your list, and keep reading this one
+        open the next one now, compare its SEQ message with your list, and keep
 
-        until it closes. The same change can then come twice. It comes 30
+        reading this one until it closes. The same change can then come twice. It comes 30
 
         seconds before the websocket's 10 minutes end, or earlier when the
 
         websocket can no longer follow your mailboxes. After
 
-        a dropped connection, open a new websocket and re-read your list, since
+        a dropped connection, open a new websocket: changes made in between are
 
-        changes made in between are not sent again.
+        not sent again. Its SEQ message says whether to re-read your list.
 
 
         Every 20 seconds the websocket sends a PING message. You may answer it
@@ -473,14 +526,24 @@ paths:
         vos boîtes vocales (une ajoutée, retirée, renommée ou renumérotée), relisez votre
         liste ; le websocket suit déjà les nouvelles boîtes vocales.
 
+        Une fois ouvert, le websocket envoie un message SEQ : vos boîtes vocales,
+        et le numéro de changement de chacune, comme votre liste les donne dans
+        dst_extension_list et seq_list. Le numéro augmente chaque fois qu'un
+        message de la boîte vocale arrive ou change. Comparez les deux avec ce que
+        vous avez gardé avec votre liste : s'ils sont pareils, rien n'a changé, ne
+        relisez rien ; sinon, relisez votre liste. Un message DATA peut arriver
+        avant le SEQ. Quand les numéros ne peuvent pas être lus, aucun message SEQ
+        ne vient : relisez votre liste.
+
         RECONNECT_SOON dit que le websocket se ferme dans close_in_ms
-        millisecondes (le temps qui reste) : ouvrez le prochain maintenant, relisez votre liste, et
-        continuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même
+        millisecondes (le temps qui reste) : ouvrez le prochain maintenant,
+        comparez son message SEQ avec votre liste, et continuez de lire celui-ci
+        jusqu'à ce qu'il se ferme. Le même
         changement peut alors arriver deux fois. Il arrive 30 secondes avant la
         fin des 10 minutes du websocket, ou plus tôt quand le websocket ne peut
-        plus suivre vos boîtes vocales. Après une connexion perdue, ouvrez un nouveau websocket et
-        relisez votre liste, car les changements faits entre-temps ne sont pas
-        renvoyés.
+        plus suivre vos boîtes vocales. Après une connexion perdue, ouvrez un nouveau websocket :
+        les changements faits entre-temps ne sont pas renvoyés. Son message SEQ
+        dit s'il faut relire votre liste.
 
         Toutes les 20 secondes, le websocket envoie un message PING. Vous
         pouvez y répondre par un message PONG qui porte le même data_base64 ;
@@ -903,6 +966,7 @@ components:
         - data
         - total
         - dst_extension_list
+        - seq_list
       properties:
         data:
           type: array
@@ -925,6 +989,51 @@ components:
             quand vous n'en avez aucune.
           items:
             $ref: '#/components/schemas/DstExtension'
+        seq_list:
+          type: array
+          description: >-
+            The change number of each of your mailboxes, in the order of dst_extension_list,
+            whatever the filter and the page; read at the same moment as the page.
+          x-description-fr: >-
+            Le numéro de changement de chacune de vos boîtes vocales, dans l'ordre de
+            dst_extension_list, peu importe le filtre et la page ; lu au même moment que la page.
+          items:
+            $ref: '#/components/schemas/MailboxSeq'
+    MailboxSeq:
+      type: object
+      additionalProperties: false
+      required:
+        - resource_type
+        - org_id
+        - dst_extension_id
+        - seq
+      description: The change number of one of your mailboxes.
+      x-description-fr: Le numéro de changement d'une de vos boîtes vocales.
+      properties:
+        resource_type:
+          type: string
+          enum:
+            - VOICEMAIL_MESSAGE
+          description: What the number counts the changes of.
+          x-description-fr: Ce dont le numéro compte les changements.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        dst_extension_id:
+          type: string
+          description: The mailbox's id, as in dst_extension_list.
+          x-description-fr: L'id de la boîte vocale, comme dans dst_extension_list.
+        seq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            Goes up each time a message of this mailbox arrives or changes, and sometimes without a
+            change. The same number means the same messages.
+          x-description-fr: >-
+            Augmente chaque fois qu'un message de cette boîte vocale arrive ou change, et parfois
+            sans changement. Le même numéro veut dire les mêmes messages.
     GetMeMessageResponse:
       type: object
       additionalProperties: false
@@ -1133,12 +1242,15 @@ components:
             - PONG
             - DATA
             - RECONNECT_SOON
+            - SEQ
           description: >-
             DATA, a change to re-read; PING, a check that the websocket is alive; RECONNECT_SOON,
-            the websocket closes soon; PONG, your answer to a PING.
+            the websocket closes soon; SEQ, your mailboxes and their change numbers, sent once when
+            it opens; PONG, your answer to a PING.
           x-description-fr: >-
             DATA, un changement à relire ; PING, une vérification que le websocket est actif ;
-            RECONNECT_SOON, le websocket se ferme bientôt ; PONG, votre réponse à un PING.
+            RECONNECT_SOON, le websocket se ferme bientôt ; SEQ, vos boîtes vocales et leurs numéros
+            de changement, envoyés une fois à l'ouverture ; PONG, votre réponse à un PING.
         data_base64:
           type: string
           format: byte
@@ -1149,14 +1261,17 @@ components:
             {"id":"..."}, to send back unchanged in your PONG. RECONNECT_SOON:
             {"close_in_ms":30000}, the time left before this websocket closes, in milliseconds:
             30000 at the end of its life, up to about 10 minutes when the websocket can no longer
-            follow your mailboxes; open the next one now. PONG: the PING's data_base64.
+            follow your mailboxes; open the next one now. SEQ:
+            {"dst_extension_list":[...],"seq_list":[...]}, as in the answer of List your voicemail
+            messages. PONG: the PING's data_base64.
           x-description-fr: >-
             Les données du message, du JSON en base64. DATA : un changement, ses champs ci-dessous.
             PING : {"id":"..."}, à renvoyer tel quel dans votre PONG. RECONNECT_SOON :
             {"close_in_ms":30000}, le temps qui reste avant que ce websocket se ferme, en
             millisecondes : 30000 à la fin de sa vie, jusqu'à environ 10 minutes quand le websocket
-            ne peut plus suivre vos boîtes vocales ; ouvrez le prochain maintenant. PONG : le
-            data_base64 du PING.
+            ne peut plus suivre vos boîtes vocales ; ouvrez le prochain maintenant. SEQ :
+            {"dst_extension_list":[...],"seq_list":[...]}, comme dans la réponse de la liste de vos
+            messages vocaux. PONG : le data_base64 du PING.
       example:
         type: DATA
         data_base64: >-

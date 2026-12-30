@@ -48,7 +48,8 @@ routes that write in a call conversation are marked `x-person-token-only: true`;
 person's own calls (`/api/v1/cdr/me`) are marked `x-person-token-only: true`, with
 `login:{org_id}:rw` alone; `test/personal-cdr-contract.test.mjs` requires both.
 
-`voicemail.yaml` is the developer site's build of 2026-12-28, byte for byte. Its five routes are
+`voicemail.yaml` is the developer site's build of 2026-12-30, byte for byte (from ringo-voicemail
+8d0adf69). A socket's SEQ data is in `SocketMessage`'s text only: `SeqList` is written by hand. Its five routes are
 marked `x-person-token-only: true`, with `login:{org_id}:rw` alone; `test/voicemail-contract.test.mjs`
 requires both.
 

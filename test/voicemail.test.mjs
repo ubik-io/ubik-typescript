@@ -60,22 +60,41 @@ const MAILBOXES = [
   { id: "ext-2", number: 202, description: "" },
 ];
 
-test("list: every page has all the mailboxes, a page with no message too", async () => {
+const mailboxSeq = (dst_extension_id, seq) => ({
+  resource_type: "VOICEMAIL_MESSAGE",
+  org_id: ORG,
+  dst_extension_id,
+  seq,
+});
+const SEQ_LIST = [mailboxSeq("ext-1", Number.MAX_SAFE_INTEGER), mailboxSeq("ext-2", 0)];
+
+test("list: every page has all the mailboxes and their change numbers, a page with no message too", async () => {
+  const lists = { dst_extension_list: MAILBOXES, seq_list: SEQ_LIST };
   const { ubik } = client(
-    bare(200, { data: [message("m1")], total: 2, dst_extension_list: MAILBOXES }),
-    bare(200, { data: [message("m2")], total: 2, dst_extension_list: MAILBOXES }),
-    bare(200, { data: [], total: 0, dst_extension_list: MAILBOXES }),
-    bare(200, { data: [], total: 0, dst_extension_list: [] }),
+    bare(200, { data: [message("m1")], total: 2, ...lists }),
+    bare(200, {
+      data: [message("m2")],
+      total: 2,
+      ...lists,
+      seq_list: [mailboxSeq("ext-1", 7), mailboxSeq("ext-2", 1)],
+    }),
+    bare(200, { data: [], total: 0, ...lists }),
+    bare(200, { data: [], total: 0, dst_extension_list: [], seq_list: [] }),
   );
   const voicemail = ubik.personalVoicemail();
   const first = await voicemail.list({ limit: { nb_per_page: 1, page: 1 } });
   assert.deepEqual(first.dst_extension_list, MAILBOXES);
+  assert.deepEqual(first.seq_list, SEQ_LIST);
   const second = await first.getNextPage();
   assert.deepEqual(second.data, [message("m2")]);
   assert.deepEqual(second.dst_extension_list, MAILBOXES);
+  // Each page has its own numbers: they tell when a message came in between.
+  assert.deepEqual(second.seq_list, [mailboxSeq("ext-1", 7), mailboxSeq("ext-2", 1)]);
   assert.equal(await second.getNextPage(), null);
-  assert.deepEqual((await voicemail.list()).dst_extension_list, MAILBOXES);
-  assert.deepEqual((await voicemail.list()).dst_extension_list, []);
+  const none = await voicemail.list();
+  assert.deepEqual([none.dst_extension_list, none.seq_list], [MAILBOXES, SEQ_LIST]);
+  const noMailbox = await voicemail.list();
+  assert.deepEqual([noMailbox.dst_extension_list, noMailbox.seq_list], [[], []]);
 });
 
 test("list without arguments: POST /api/v1/voicemail/me/list, the default list_query, org_id in the body, login rw; JSON sent as text/plain is read", async () => {
@@ -301,4 +320,55 @@ test("subscribe: a 403 (an API key, an impersonation) is a PermissionDeniedError
       e.message === "You cannot use personal voicemail while impersonating",
   );
   assert.equal(server.requests.filter((r) => r.kind === "websocket").length, 1);
+});
+
+test("subscribe: onSeq gets the mailboxes and their numbers, in the order the messages came; without onSeq, when it throws, or for data that is no list, the notices still come", async (t) => {
+  const seqList = { dst_extension_list: MAILBOXES, seq_list: SEQ_LIST };
+  const { server, ubik } = await subscribeServer({
+    script: (socket) => {
+      socket.sendMessage("DATA", notice("ADD", "m1"));
+      socket.sendMessage("SEQ", null);
+      socket.sendMessage("SEQ", { seq_list: SEQ_LIST });
+      socket.sendMessage("SEQ", { dst_extension_list: MAILBOXES });
+      socket.sendMessage("SEQ", seqList);
+      socket.sendMessage("SEQ", { dst_extension_list: [], seq_list: [] });
+      socket.sendMessage("DATA", notice("UPDATE", "m1"));
+    },
+  });
+  t.after(() => server.close());
+  const received = async (onSeq) => {
+    const seen = [];
+    let done;
+    const last = new Promise((resolve) => {
+      done = resolve;
+    });
+    const subscription = await ubik.personalVoicemail().subscribe({
+      onUpdate: (item) => {
+        seen.push(item);
+        if (item.action === "UPDATE") {
+          done();
+        }
+      },
+      onSeq: onSeq && ((list) => onSeq(seen, list)),
+    });
+    await last;
+    subscription.close();
+    return seen;
+  };
+  const notices = [notice("ADD", "m1"), notice("UPDATE", "m1")];
+  assert.deepEqual(await received(undefined), notices);
+  const withLists = [
+    notices[0],
+    seqList,
+    { dst_extension_list: [], seq_list: [] }, // no mailbox: still told
+    notices[1],
+  ];
+  assert.deepEqual(await received((seen, list) => seen.push(list)), withLists);
+  assert.deepEqual(
+    await received((seen, list) => {
+      seen.push(list);
+      throw new Error("the app's bug");
+    }),
+    withLists,
+  );
 });

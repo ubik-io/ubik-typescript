@@ -269,6 +269,8 @@ const MODULES = [
       // Named as contacts' notice: ChangeNotice's resource_type, and action.
       "ChangeNotice.resource_type": { name: "ChangeNoticeResourceType" },
       "ChangeNotice.action": { name: "Action" },
+      // One value only: what a mailbox's number counts the changes of.
+      "MailboxSeq.resource_type": { name: "MailboxSeqResourceType" },
       "SocketMessage.type": { plain: true },
     },
   },
