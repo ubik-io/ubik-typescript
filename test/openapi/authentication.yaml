@@ -141,18 +141,18 @@ paths:
       x-api-key-rights:
         - en: 'None: every API key has this access'
           fr: "Aucun\_: toute clé d'API a cet accès"
-      summary: Search users
-      x-summary-fr: Chercher des utilisateurs
+      summary: Search login accounts
+      x-summary-fr: Chercher des comptes d'accès
       description: |
-        Search your organization's users by text, as typed in a search
+        Search your organization's login accounts by text, as typed in a search
         box. You get the first 100 matches, best first, and
-        how many match in all. To page through every user, use List users.
+        how many match in all. To page through every login account, use List login accounts.
       x-description-fr: |
-        Cherchez les utilisateurs de votre organisation par du texte, comme
+        Cherchez les comptes d'accès de votre organisation par du texte, comme
         dans une boîte de recherche. Vous recevez les
         100 premiers résultats, les meilleurs d'abord, et le nombre total de
-        résultats. Pour parcourir tous les utilisateurs page par page,
-        utilisez Lister les utilisateurs.
+        résultats. Pour parcourir tous les comptes d'accès page par page,
+        utilisez Lister les comptes d'accès.
       requestBody:
         required: true
         description: The request, in JSON. A body sent without a Content-Type is read as JSON.
@@ -167,9 +167,9 @@ paths:
       responses:
         '200':
           description: |
-            The first 100 matches, best first, and how many users match in all.
+            The first 100 matches, best first, and how many login accounts match in all.
             Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
-          x-description-fr: "Les 100 premiers résultats, les meilleurs d'abord, et le nombre\ntotal d'utilisateurs correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          x-description-fr: "Les 100 premiers résultats, les meilleurs d'abord, et le nombre\ntotal de comptes d'accès correspondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
           content:
             application/json:
               schema:
@@ -236,13 +236,13 @@ paths:
       x-api-key-rights:
         - en: 'None: every API key has this access'
           fr: "Aucun\_: toute clé d'API a cet accès"
-      summary: List users
-      x-summary-fr: Lister les utilisateurs
+      summary: List login accounts
+      x-summary-fr: Lister les comptes d'accès
       description: |
-        List your organization's users, one page at a time, filtered and
+        List your organization's login accounts, one page at a time, filtered and
         sorted as you ask.
       x-description-fr: |
-        Listez les utilisateurs de votre organisation, une page à la fois,
+        Listez les comptes d'accès de votre organisation, une page à la fois,
         filtrés et triés comme vous le demandez.
       requestBody:
         required: true
@@ -270,9 +270,9 @@ paths:
       responses:
         '200':
           description: |
-            One page of users, and how many users match in all.
+            One page of login accounts, and how many login accounts match in all.
             Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
-          x-description-fr: "Une page d'utilisateurs, et le nombre total d'utilisateurs\ncorrespondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          x-description-fr: "Une page de comptes d'accès, et le nombre total de comptes d'accès\ncorrespondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
           content:
             application/json:
               schema:
@@ -348,30 +348,30 @@ paths:
       x-api-key-rights:
         - en: 'None: every API key has this access'
           fr: "Aucun\_: toute clé d'API a cet accès"
-      summary: Get a user
-      x-summary-fr: Lire un utilisateur
+      summary: Get a login account
+      x-summary-fr: Lire un compte d'accès
       description: |
-        Get one of your organization's users by email.
+        Get one of your organization's login accounts by email.
       x-description-fr: |
-        Lisez un utilisateur de votre organisation par son courriel.
+        Lisez un compte d'accès de votre organisation par son courriel.
       parameters:
         - name: b64Email
           in: path
           required: true
           description: |
-            The user's email, encoded in base64 (standard alphabet, with =
+            The login account's email, encoded in base64 (standard alphabet, with =
             padding), as is: not percent-encoded. An encoding with a / in it
             can't be sent.
-          x-description-fr: "Le courriel de l'utilisateur, encodé en base64 (alphabet standard,\navec le remplissage =), tel quel\_: sans encodage en pourcentage.\nUn encodage qui contient un / ne peut pas être envoyé.\n"
+          x-description-fr: "Le courriel du compte d'accès, encodé en base64 (alphabet standard,\navec le remplissage =), tel quel\_: sans encodage en pourcentage.\nUn encodage qui contient un / ne peut pas être envoyé.\n"
           schema:
             type: string
         - $ref: '#/components/parameters/OrgID'
       responses:
         '200':
           description: |
-            The user.
+            The login account.
             Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
-          x-description-fr: "L'utilisateur.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          x-description-fr: "Le compte d'accès.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
           content:
             application/json:
               schema:
@@ -448,9 +448,9 @@ paths:
         '404':
           description: |
             Not found:
-            - No user of this organization has this email.
+            - No login account of this organization has this email.
             Body: empty.
-          x-description-fr: "Introuvable\_:\n- Aucun utilisateur de cette organisation n'a ce courriel.\nCorps\_: vide.\n"
+          x-description-fr: "Introuvable\_:\n- Aucun compte d'accès de cette organisation n'a ce courriel.\nCorps\_: vide.\n"
         '500':
           $ref: '#/components/responses/ServerError'
   /api/v1/auth/group/list:
@@ -865,15 +865,15 @@ components:
       properties:
         data:
           type: array
-          description: The users of this page.
-          x-description-fr: Les utilisateurs de cette page.
+          description: The login accounts of this page.
+          x-description-fr: Les comptes d'accès de cette page.
           items:
             $ref: '#/components/schemas/GetUserResponse'
         total:
           type: integer
           minimum: 0
-          description: How many users match, all pages together.
-          x-description-fr: Le nombre d'utilisateurs correspondants, toutes pages confondues.
+          description: How many login accounts match, all pages together.
+          x-description-fr: Le nombre de comptes d'accès correspondants, toutes pages confondues.
     GetUserResponse:
       type: object
       additionalProperties: false
@@ -892,38 +892,38 @@ components:
       properties:
         email:
           type: string
-          description: The user's email, which identifies them.
-          x-description-fr: Le courriel de l'utilisateur, qui l'identifie.
+          description: The login account's email, which identifies it.
+          x-description-fr: Le courriel du compte d'accès, qui l'identifie.
         fullname:
           type: string
-          description: The user's name.
-          x-description-fr: Le nom de l'utilisateur.
+          description: The login account's name.
+          x-description-fr: Le nom du compte d'accès.
         language:
           type: string
-          description: The language of the user's emails and screens, en or fr.
-          x-description-fr: La langue des courriels et des écrans de l'utilisateur, en ou fr.
+          description: The language of the login account's emails and screens, en or fr.
+          x-description-fr: La langue des courriels et des écrans du compte d'accès, en ou fr.
         timezone:
           type: string
-          description: The user's time zone, an IANA name such as America/Montreal.
-          x-description-fr: Le fuseau horaire de l'utilisateur, un nom IANA comme America/Montreal.
+          description: The login account's time zone, an IANA name such as America/Montreal.
+          x-description-fr: Le fuseau horaire du compte d'accès, un nom IANA comme America/Montreal.
         scope_list:
           type: array
           description: >-
-            The user's rights in this organization, as scopes (resource:org_id:action).
+            The login account's rights in this organization, as scopes (resource:org_id:action).
             admin:{org_id}:rw is an administrator of the organization.
           x-description-fr: >-
-            Les droits de l'utilisateur dans cette organisation, en portées
+            Les droits du compte d'accès dans cette organisation, en portées
             (ressource:org_id:action). admin:{org_id}:rw est un administrateur de l'organisation.
           items:
             type: string
         picture_url:
           type: string
           description: >-
-            The address of the user's picture, `https://ubik.io/api/v1/auth/picture/{id}`; empty
-            when none. A new picture gets a new address, so an address always shows the same picture
-            and can be kept in a cache.
+            The address of the login account's picture, `https://ubik.io/api/v1/auth/picture/{id}`;
+            empty when none. A new picture gets a new address, so an address always shows the same
+            picture and can be kept in a cache.
           x-description-fr: >-
-            L'adresse de la photo de l'utilisateur, `https://ubik.io/api/v1/auth/picture/{id}` ;
+            L'adresse de la photo du compte d'accès, `https://ubik.io/api/v1/auth/picture/{id}` ;
             vide s'il n'en a pas. Une nouvelle photo a une nouvelle adresse, donc une adresse montre
             toujours la même photo et peut être gardée en cache.
         picture_source:
@@ -936,37 +936,39 @@ components:
           description: >-
             Where the picture comes from: empty when there is none, UPLOAD when it was uploaded in
             UBIK, OAUTH2_GOOGLE or OAUTH2_MICROSOFT when it comes from the Google or Microsoft
-            account the user signs in with.
-          x-description-fr: "La provenance de la photo\_: vide s'il n'y en a pas, UPLOAD si elle a été téléversée dans UBIK, OAUTH2_GOOGLE ou OAUTH2_MICROSOFT si elle vient du compte Google ou Microsoft avec lequel l'utilisateur se connecte."
+            account the person signs in with.
+          x-description-fr: "La provenance de la photo\_: vide s'il n'y en a pas, UPLOAD si elle a été téléversée dans UBIK, OAUTH2_GOOGLE ou OAUTH2_MICROSOFT si elle vient du compte Google ou Microsoft avec lequel la personne se connecte."
         last_activity_timestamp_milli:
           type: integer
           format: int64
-          description: When the user last signed in or refreshed a session, in Unix milliseconds; 0 if never.
+          description: >-
+            When the login account last signed in or refreshed a session, in Unix milliseconds; 0 if
+            never.
           x-description-fr: >-
-            La dernière connexion ou le dernier renouvellement de session de l'utilisateur, en
+            La dernière connexion ou le dernier renouvellement de session du compte d'accès, en
             millisecondes Unix ; 0 si jamais.
         mfa_config_list:
           type: array
-          description: The user's second sign-in factors.
-          x-description-fr: Les seconds facteurs de connexion de l'utilisateur.
+          description: The login account's second sign-in factors.
+          x-description-fr: Les seconds facteurs de connexion du compte d'accès.
           items:
             $ref: '#/components/schemas/MFAConfig'
         group_list:
           type: array
-          description: The groups of this organization the user is a member of, by name. Empty when none.
+          description: >-
+            The groups of this organization the login account is a member of, by name. Empty when
+            none.
           x-description-fr: >-
-            Les groupes de cette organisation dont l'utilisateur est membre, par nom. Vide s'il n'y
-            en a aucun.
+            Les groupes de cette organisation dont le compte d'accès est membre, par nom. Vide s'il
+            n'y en a aucun.
           items:
             $ref: '#/components/schemas/UserGroup'
         owner_auth_group_id_list:
           type: array
-          description: >-
-            The ids of the groups of this organization that own the user's login account. Empty when
-            none.
+          description: The ids of the groups of this organization that own the login account. Empty when none.
           x-description-fr: >-
-            Les id des groupes de cette organisation qui sont propriétaires du compte d'accès de
-            l'utilisateur. Vide s'il n'y en a aucun.
+            Les id des groupes de cette organisation qui sont propriétaires du compte d'accès. Vide
+            s'il n'y en a aucun.
           items:
             type: string
     UserGroup:
@@ -1027,8 +1029,10 @@ components:
         creation_timestamp_milli:
           type: integer
           format: int64
-          description: When the factor was added, in Unix milliseconds. For EMAIL, when the user was created.
-          x-description-fr: L'ajout du facteur, en millisecondes Unix. Pour EMAIL, la création de l'utilisateur.
+          description: >-
+            When the factor was added, in Unix milliseconds. For EMAIL, when the login account was
+            created.
+          x-description-fr: L'ajout du facteur, en millisecondes Unix. Pour EMAIL, la création du compte d'accès.
         last_activity_timestamp_milli:
           type: integer
           format: int64
@@ -1307,31 +1311,31 @@ components:
         filter:
           allOf:
             - $ref: '#/components/schemas/Filter'
-          description: Which users to keep. Left out, every user.
-          x-description-fr: Les utilisateurs à garder. Absent, tous les utilisateurs.
+          description: Which login accounts to keep. Left out, every login account.
+          x-description-fr: Les comptes d'accès à garder. Absent, tous les comptes d'accès.
         sort:
           allOf:
             - $ref: '#/components/schemas/Sort'
-          description: The order of the users. Left out, by email, descending.
-          x-description-fr: L'ordre des utilisateurs. Absent, par courriel (email), en ordre décroissant.
+          description: The order of the login accounts. Left out, by email, descending.
+          x-description-fr: L'ordre des comptes d'accès. Absent, par courriel (email), en ordre décroissant.
         limit:
           allOf:
             - $ref: '#/components/schemas/Limit'
-          description: Which page, and how many users per page.
-          x-description-fr: Quelle page, et combien d'utilisateurs par page.
+          description: Which page, and how many login accounts per page.
+          x-description-fr: Quelle page, et combien de comptes d'accès par page.
     Filter:
       type: object
       additionalProperties: false
-      description: The filters. Without any, every user.
-      x-description-fr: Les filtres. Sans filtre, tous les utilisateurs.
+      description: The filters. Without any, every login account.
+      x-description-fr: Les filtres. Sans filtre, tous les comptes d'accès.
       properties:
         operation_list:
           type: array
           nullable: true
           description: |
-            The conditions. A user is kept when they meet every one of them.
+            The conditions. A login account is kept when it meets every one of them.
           x-description-fr: |
-            Les conditions. Un utilisateur est gardé s'il les remplit toutes.
+            Les conditions. Un compte d'accès est gardé s'il les remplit toutes.
           items:
             $ref: '#/components/schemas/Operation'
     Operation:
@@ -1342,12 +1346,12 @@ components:
         - operator
         - values
       description: |
-        One filter. Its values are alternatives: a user matches when one of
+        One filter. Its values are alternatives: a login account matches when one of
         them matches, whatever the operator (so != with two values matches
-        every user). The values of last_activity_timestamp_milli are whole
+        every login account). The values of last_activity_timestamp_milli are whole
         numbers. email values compare exactly, and emails are stored in
         lowercase.
-      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: un utilisateur correspond\nquand l'une d'elles correspond, quel que soit l'opérateur (donc !=\navec deux valeurs correspond à tous les utilisateurs). Les valeurs de\nlast_activity_timestamp_milli sont des nombres entiers. Les valeurs\nde email se comparent exactement, et les courriels sont enregistrés\nen minuscules.\n"
+      x-description-fr: "Un filtre. Ses valeurs sont des choix\_: un compte d'accès correspond\nquand l'une d'elles correspond, quel que soit l'opérateur (donc !=\navec deux valeurs correspond à tous les comptes d'accès). Les valeurs de\nlast_activity_timestamp_milli sont des nombres entiers. Les valeurs\nde email se comparent exactement, et les courriels sont enregistrés\nen minuscules.\n"
       properties:
         field_name:
           type: string
@@ -1372,11 +1376,11 @@ components:
           type: array
           minItems: 1
           description: |
-            The values to compare with. A user meets the condition when they
-            meet it for any one of them. Whatever the operator, the values of
+            The values to compare with. A login account meets the condition when it
+            meets it for any one of them. Whatever the operator, the values of
             last_activity_timestamp_milli are whole numbers.
           x-description-fr: |
-            Les valeurs avec lesquelles comparer. Un utilisateur remplit la
+            Les valeurs avec lesquelles comparer. Un compte d'accès remplit la
             condition s'il la remplit pour au moins l'une d'entre elles. Quel
             que soit l'opérateur, les valeurs de last_activity_timestamp_milli
             sont des nombres entiers.

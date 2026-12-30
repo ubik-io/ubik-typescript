@@ -263,7 +263,7 @@ export interface GetUserResponse {
    */
   creation_timestamp_milli: number;
   /**
-   * The user's sign-in account; null when the user has none, and in a flattened answer.
+   * The user's login account; null when the user has none, and in a flattened answer.
    */
   auth_user: GetUserResponseAuthUser | null;
   /**

@@ -18,13 +18,12 @@ import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
 import type { PagePromise } from "../list.js";
+import type { LoginAccounts } from "./login-accounts.js";
 import type { GetGroupResponse, GroupInList, ListGroupResponse } from "./types.js";
-import type { Users } from "./users.js";
 
 /**
- * The organization's groups. A group is a set of users (login accounts) that
- * can own users, phones, extensions and so on: its members may change what it
- * owns. Get it with ubik.groups(). Reading them needs no right: every API key
+ * The organization's groups. A group is a set of login accounts that can own
+ * users, phones, extensions and so on: its members may change what it owns. Get it with ubik.groups(). Reading them needs no right: every API key
  * can. Only an administrator adds, changes or removes one, in UBIK.
  */
 export class Groups {
@@ -40,9 +39,9 @@ export class Groups {
    * members it has: get() names them. Returns the first page; `for await`
    * walks every page.
    */
-  list(query: Users.ListGroupQuery = {}): PagePromise<GroupInList> {
+  list(query: LoginAccounts.ListGroupQuery = {}): PagePromise<GroupInList> {
     const transport = this.#transport;
-    const sorted: Users.ListGroupQuery = {
+    const sorted: LoginAccounts.ListGroupQuery = {
       ...query,
       sort: query.sort ?? { field_name: "name", is_ascending: true },
     };

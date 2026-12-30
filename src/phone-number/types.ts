@@ -209,7 +209,7 @@ export interface GeneralSettingsUpdate {
    */
   language?: StringValue | null;
   /**
-   * The emails of the people who own the phone number, each a user of your organization. They replace the ones it has; an empty list removes them all. An owner may update the phone number without phone-number:{org_id}:rw, but not change its owners.
+   * The emails of the people who own the phone number, each a login account of your organization. They replace the ones it has; an empty list removes them all. An owner may update the phone number without phone-number:{org_id}:rw, but not change its owners.
    */
   owner_email_list?: {
     /**

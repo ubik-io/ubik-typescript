@@ -66,7 +66,7 @@ export interface DescriptorUpdate {
     value: OrderedFileUpdate[];
   } | null;
   /**
-   * The emails of the people who own the music on hold, each a user of your organization. They replace the ones it has; an empty list removes them all. An owner may update the music on hold without moh:{org_id}:rw, but not change its owners. Refused for the default one.
+   * The emails of the people who own the music on hold, each a login account of your organization. They replace the ones it has; an empty list removes them all. An owner may update the music on hold without moh:{org_id}:rw, but not change its owners. Refused for the default one.
    */
   owner_email_list?: {
     /**

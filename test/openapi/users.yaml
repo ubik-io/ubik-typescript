@@ -1,0 +1,784 @@
+openapi: 3.0.3
+info:
+  title: UBIK API users
+  x-title-fr: Utilisateurs de l'API UBIK
+  version: '1'
+paths:
+  /api/v1/user/search:
+    get:
+      operationId: SearchUser
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Search users
+      x-summary-fr: Chercher des utilisateurs
+      description: |
+        Search your organization's users by text, as typed in a search box.
+        You get the first 100 matches and how many match in all. To page
+        through every user, use List users.
+
+        In this answer, language is always empty, call_recording_enabled is
+        always false and call_recording_updated_timestamp_milli is always 0,
+        whatever the user's: read them with Get a user or List users. The
+        owners are the user's own.
+      x-description-fr: "Cherchez les utilisateurs de votre organisation par du texte, comme\ndans une boîte de recherche. Vous recevez les 100 premiers résultats\net le nombre total de résultats. Pour parcourir tous les utilisateurs\npage par page, utilisez Lister les utilisateurs.\n\nDans cette réponse, language est toujours vide, call_recording_enabled\nest toujours false et call_recording_updated_timestamp_milli est\ntoujours 0, quels que soient ceux de l'utilisateur\_: lisez-les avec\nLire un utilisateur ou Lister les utilisateurs. Les propriétaires sont\nbien ceux de l'utilisateur.\n"
+      parameters:
+        - $ref: '#/components/parameters/OrgID'
+        - name: q
+          in: query
+          required: true
+          description: The text to search for. Spaces at both ends and control characters are ignored.
+          x-description-fr: >-
+            Le texte à chercher. Les espaces au début et à la fin et les caractères de contrôle sont
+            ignorés.
+          example: Julie
+          schema:
+            type: string
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The first 100 matching users, and how many match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Les 100 premiers utilisateurs correspondants, et le nombre total\nde résultats.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListUserResponse'
+              example:
+                data:
+                  - id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    fullname: Julie Gagnon
+                    language: ''
+                    creation_timestamp_milli: 1790806470000
+                    auth_user_email: julie.gagnon@example.com
+                    auth_user:
+                      email: julie.gagnon@example.com
+                      fullname: Julie Gagnon
+                      language: fr
+                      scope_list:
+                        - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                        - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                      picture_url: ''
+                      last_activity_timestamp_milli: 1793620000000
+                    call_recording_enabled: false
+                    call_recording_updated_timestamp_milli: 0
+                    billing_identity:
+                      id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      name: Garage Tremblay
+                      creation_timestamp_milli: 1793628840000
+                    owner_list:
+                      - email: sophie.roy@example.com
+                        fullname: Sophie Roy
+                        picture_url: ''
+                    owner_auth_group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
+                total: 1
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            - q is empty.
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\n- q est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLoginResource'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/user/list:
+    post:
+      operationId: ListUser
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: List users
+      x-summary-fr: Lister les utilisateurs
+      description: |
+        List your organization's users, one page at a time, filtered and
+        sorted as you ask.
+      x-description-fr: |
+        Listez les utilisateurs de votre organisation, une page à la fois,
+        filtrés et triés comme vous le demandez.
+      parameters:
+        - $ref: '#/components/parameters/FlattenResponse'
+      requestBody:
+        required: true
+        description: The request, in JSON. A body sent without a Content-Type is read as JSON.
+        x-description-fr: La requête, en JSON. Un corps envoyé sans Content-Type est lu comme du JSON.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListUserRequest'
+            example:
+              org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+              list_query:
+                filter:
+                  operation_list: []
+                sort:
+                  field_name: fullname
+                  is_ascending: true
+                limit:
+                  nb_per_page: 50
+                  page: 1
+      responses:
+        '200':
+          description: |
+            One page of users, and how many users match in all.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "Une page d'utilisateurs, et le nombre total d'utilisateurs\ncorrespondants.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListUserResponse'
+              example:
+                data:
+                  - id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    fullname: Julie Gagnon
+                    language: fr
+                    creation_timestamp_milli: 1790806470000
+                    auth_user_email: julie.gagnon@example.com
+                    auth_user:
+                      email: julie.gagnon@example.com
+                      fullname: Julie Gagnon
+                      language: fr
+                      scope_list:
+                        - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                        - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                      picture_url: ''
+                      last_activity_timestamp_milli: 1793620000000
+                    call_recording_enabled: false
+                    call_recording_updated_timestamp_milli: 0
+                    billing_identity:
+                      id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                      org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                      name: Garage Tremblay
+                      creation_timestamp_milli: 1793628840000
+                    owner_list:
+                      - email: sophie.roy@example.com
+                        fullname: Sophie Roy
+                        picture_url: ''
+                    owner_auth_group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
+                  - id: 3c9e1b7a-5d2f-4a8e-b6c1-9f4d2e7a1b35
+                    org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                    fullname: Marc Tremblay
+                    language: en
+                    creation_timestamp_milli: 1791000000000
+                    auth_user_email: ''
+                    auth_user: null
+                    call_recording_enabled: true
+                    call_recording_updated_timestamp_milli: 1793000000000
+                    billing_identity: null
+                    owner_list: []
+                    owner_auth_group_list: []
+                total: 2
+        '400':
+          description: >
+            Request refused:
+
+            - The body isn't JSON, or a field has the wrong type.
+
+            - org_id is empty.
+
+            - list_query has no page: page or nb_per_page is under 1, or nb_per_page is over 100.
+
+            - A filter or the sort names a field that can't be used (only id, fullname,
+            auth_user_email, billing_identity_id and creation_timestamp_milli can), or a filter has
+            an unknown operator.
+
+            - A filter on creation_timestamp_milli with an operator other than = and != has a value
+            that isn't a number.
+
+            Body: plain text, naming the problem.
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- list_query n'a pas de page\_: page ou nb_per_page est sous 1, ou nb_per_page dépasse 100.\n- Un filtre ou le tri nomme un champ qui ne peut pas servir (seuls id, fullname, auth_user_email, billing_identity_id et creation_timestamp_milli le peuvent), ou un filtre a un opérateur inconnu.\n- Un filtre sur creation_timestamp_milli avec un opérateur autre que = et != a une valeur qui n'est pas un nombre.\nCorps\_: texte brut, qui nomme le problème.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLoginResource'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /api/v1/user/{user_id}:
+    get:
+      operationId: GetUser
+      security:
+        - ubikToken:
+            - login:{org_id}:rw
+      x-api-key-scopes:
+        - login:{org_id}:rw
+      x-api-key-rights:
+        - en: 'None: every API key has this access'
+          fr: "Aucun\_: toute clé d'API a cet accès"
+      summary: Get a user
+      x-summary-fr: Lire un utilisateur
+      description: |
+        Read one user: its name, its language, its login account, its call
+        recording add-on, its billing identity and its owners.
+      x-description-fr: "Lisez un utilisateur\_: son nom, sa langue, son compte d'accès, son\nmodule complémentaire Enregistrement des appels, son identité de\nfacturation et ses propriétaires.\n"
+      parameters:
+        - $ref: '#/components/parameters/UserID'
+        - $ref: '#/components/parameters/OrgID'
+        - $ref: '#/components/parameters/FlattenResponse'
+      responses:
+        '200':
+          description: |
+            The user.
+            Body: JSON, sent with the header Content-Type: text/plain; read it as JSON.
+          x-description-fr: "L'utilisateur.\nCorps\_: JSON, envoyé avec l'en-tête Content-Type: text/plain ; lisez-le comme du JSON.\n"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetUserResponse'
+              example:
+                id: e8f6a65d-7b33-55ee-ad17-5b11f8a459b2
+                org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                fullname: Julie Gagnon
+                language: fr
+                creation_timestamp_milli: 1790806470000
+                auth_user_email: julie.gagnon@example.com
+                auth_user:
+                  email: julie.gagnon@example.com
+                  fullname: Julie Gagnon
+                  language: fr
+                  scope_list:
+                    - login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                    - admin:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw
+                  picture_url: ''
+                  last_activity_timestamp_milli: 1793620000000
+                call_recording_enabled: false
+                call_recording_updated_timestamp_milli: 0
+                billing_identity:
+                  id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                  org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                  name: Garage Tremblay
+                  creation_timestamp_milli: 1793628840000
+                owner_list:
+                  - email: sophie.roy@example.com
+                    fullname: Sophie Roy
+                    picture_url: ''
+                owner_auth_group_list:
+                  - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                    name: Clinique Rosemont
+        '400':
+          description: |
+            Request refused:
+            - org_id is empty.
+            Body: plain text.
+          x-description-fr: "Requête refusée\_:\n- org_id est vide.\nCorps\_: texte brut.\n"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: field org_id is mandatory
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLogin'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    ubikToken:
+      type: oauth2
+      description: |
+        An access token, sent in the header Authorization: Bearer <token>.
+        Get it from Get a token with your API key, asking in scope for every
+        scope the request needs: the token holds only the scopes you ask for.
+        The flow type below is a placeholder: OpenAPI 3.0 has no jwt-bearer
+        flow. Request the token with
+        grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, your signed
+        assertion in assertion, and the scopes in scope.
+      x-description-fr: "Un jeton d'accès, envoyé dans l'en-tête Authorization: Bearer <jeton>.\nObtenez-le avec Obtenir un jeton et votre clé d'API, en demandant dans\nscope chaque portée dont la requête a besoin\_: le jeton n'a que les\nportées demandées.\nLe type de flux ci-dessous est un substitut\_: OpenAPI 3.0 n'a pas de\nflux jwt-bearer. Demandez le jeton avec\ngrant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, votre assertion\nsignée dans assertion, et les portées dans scope.\n"
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/auth/oauth/token
+          scopes:
+            login:{org_id}:rw: Member of the organization. Every API key has it.
+            admin:{org_id}:rw: The organization's administrator. Never an API key.
+          x-scopes-fr:
+            login:{org_id}:rw: Membre de l'organisation. Toute clé d'API l'a.
+            admin:{org_id}:rw: L'administrateur de l'organisation. Jamais une clé d'API.
+  parameters:
+    UserID:
+      name: user_id
+      in: path
+      required: true
+      description: The user's id.
+      x-description-fr: L'id de l'utilisateur.
+      schema:
+        type: string
+    OrgID:
+      name: org_id
+      in: query
+      required: true
+      description: Your organization's id.
+      x-description-fr: L'id de votre organisation.
+      schema:
+        type: string
+    FlattenResponse:
+      name: X-Flatten-Response
+      in: header
+      required: false
+      description: |
+        true: auth_user holds only the login account's email and
+        billing_identity only the billing identity's id, read from the user
+        itself, without looking them up (faster); their other fields are empty
+        and scope_list is null. The owners hold only their email, and the
+        groups the last name known. Any other value, or absent: the login
+        account, the billing identity and the owners are looked up and
+        described.
+      x-description-fr: "true\_: auth_user contient seulement le courriel du compte d'accès, et\nbilling_identity seulement l'id de l'identité de facturation, lus dans\nl'utilisateur lui-même, sans les chercher (plus rapide) ; leurs\nautres champs sont vides et scope_list est null. Les propriétaires\nn'ont que leur courriel, et les groupes leur dernier nom connu. Toute\nautre valeur, ou absent\_: le compte d'accès, l'identité de facturation\net les propriétaires sont cherchés et décrits.\n"
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: |
+        Access token refused:
+        - The access token is missing.
+        - The access token has expired.
+        - The access token is invalid.
+        Body: plain text.
+      x-description-fr: "Jeton d'accès refusé\_:\n- Le jeton d'accès est absent.\n- Le jeton d'accès a expiré.\n- Le jeton d'accès est invalide.\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Invalid access token
+    ForbiddenLogin:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this company
+    ForbiddenLoginResource:
+      description: |
+        Refused:
+        - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
+        Body: plain text.
+      x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\nCorps\_: texte brut.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Your access_token does not give you access to this resource
+    UserNotFound:
+      description: |
+        Not found:
+        - The user doesn't exist in this organization.
+        Body: empty.
+      x-description-fr: "Introuvable\_:\n- L'utilisateur n'existe pas dans cette organisation.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 0
+    ServerError:
+      description: |
+        Server error:
+        - Try again later.
+        Body: empty.
+      x-description-fr: "Erreur du serveur\_:\n- Réessayez plus tard.\nCorps\_: vide.\n"
+  schemas:
+    ListUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - org_id
+        - list_query
+      properties:
+        org_id:
+          type: string
+          minLength: 1
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        list_query:
+          allOf:
+            - $ref: '#/components/schemas/ListQuery'
+          description: The filters, the order and the page.
+          x-description-fr: Les filtres, l'ordre et la page.
+    ListUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          description: The users of this page.
+          x-description-fr: Les utilisateurs de cette page.
+          items:
+            $ref: '#/components/schemas/GetUserResponse'
+        total:
+          type: integer
+          minimum: 0
+          description: How many users match, all pages together.
+          x-description-fr: Le nombre d'utilisateurs correspondants, toutes pages confondues.
+    GetUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - fullname
+        - language
+        - creation_timestamp_milli
+        - auth_user_email
+        - auth_user
+        - call_recording_enabled
+        - call_recording_updated_timestamp_milli
+        - billing_identity
+        - owner_list
+        - owner_auth_group_list
+      properties:
+        id:
+          type: string
+          description: The user's id.
+          x-description-fr: L'id de l'utilisateur.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        fullname:
+          type: string
+          description: The user's name.
+          x-description-fr: Le nom de l'utilisateur.
+        language:
+          type: string
+          description: The user's language, en or fr. Always empty in Search users.
+          x-description-fr: La langue de l'utilisateur, en ou fr. Toujours vide dans Chercher des utilisateurs.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the user was added, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: Le moment où l'utilisateur a été ajouté, en millisecondes depuis le 1970-01-01 UTC.
+        auth_user_email:
+          type: string
+          description: The email of the login account linked to the user; empty without one.
+          x-description-fr: Le courriel du compte d'accès lié à l'utilisateur ; vide sans compte d'accès.
+        auth_user:
+          allOf:
+            - $ref: '#/components/schemas/GetUserResponseAuthUser'
+          nullable: true
+          description: >-
+            The login account linked to the user. null when the user has none, or when it isn't
+            found.
+          x-description-fr: >-
+            Le compte d'accès lié à l'utilisateur. null quand l'utilisateur n'en a pas, ou quand il
+            est introuvable.
+        call_recording_enabled:
+          type: boolean
+          description: true while the user has the call recording add-on. Always false in Search users.
+          x-description-fr: >-
+            true tant que l'utilisateur a le module complémentaire Enregistrement des appels.
+            Toujours false dans Chercher des utilisateurs.
+        call_recording_updated_timestamp_milli:
+          type: integer
+          format: int64
+          description: >-
+            When the call recording add-on was last added or removed, in milliseconds since
+            1970-01-01 UTC; 0 until it is first added. Always 0 in Search users.
+          x-description-fr: >-
+            Le moment où le module complémentaire Enregistrement des appels a été ajouté ou retiré
+            la dernière fois, en millisecondes depuis le 1970-01-01 UTC ; 0 jusqu'à son premier
+            ajout. Toujours 0 dans Chercher des utilisateurs.
+        billing_identity:
+          allOf:
+            - $ref: '#/components/schemas/GetUserResponseBillingIdentity'
+          nullable: true
+          description: The billing identity the user's costs go to. null when they aren't categorized.
+          x-description-fr: >-
+            L'identité de facturation à laquelle vont les coûts de l'utilisateur. null quand ils ne
+            sont pas catégorisés.
+        owner_list:
+          type: array
+          description: >-
+            The people who own the user, and can edit it without being an Administrator. Empty when
+            none.
+          x-description-fr: >-
+            Les personnes propriétaires de l'utilisateur, qui peuvent le modifier sans être
+            administrateur. Vide s'il n'y en a aucune.
+          items:
+            $ref: '#/components/schemas/Owner'
+        owner_auth_group_list:
+          type: array
+          description: >-
+            The groups that own the user; their members can edit it without being an Administrator.
+            Empty when none.
+          x-description-fr: >-
+            Les groupes propriétaires de l'utilisateur ; leurs membres peuvent le modifier sans être
+            administrateur. Vide s'il n'y en a aucun.
+          items:
+            $ref: '#/components/schemas/OwnerAuthGroup'
+    Owner:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - picture_url
+      description: A person who owns the user. With X-Flatten-Response true, only email is filled.
+      x-description-fr: >-
+        Une personne propriétaire de l'utilisateur. Avec X-Flatten-Response à true, seul email est
+        rempli.
+      properties:
+        email:
+          type: string
+          description: The person's email.
+          x-description-fr: Le courriel de la personne.
+        fullname:
+          type: string
+          description: The person's name.
+          x-description-fr: Le nom de la personne.
+        picture_url:
+          type: string
+          description: The address of the person's picture; empty without one.
+          x-description-fr: L'adresse de la photo de la personne ; vide sans photo.
+    OwnerAuthGroup:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      description: A group that owns the user.
+      x-description-fr: Un groupe propriétaire de l'utilisateur.
+      properties:
+        id:
+          type: string
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+        name:
+          type: string
+          description: The group's name.
+          x-description-fr: Le nom du groupe.
+    GetUserResponseBillingIdentity:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - org_id
+        - name
+        - creation_timestamp_milli
+      description: >-
+        One of the businesses your organization splits its costs between. With X-Flatten-Response
+        true, only id is filled.
+      x-description-fr: >-
+        Une des entreprises entre lesquelles votre organisation répartit ses coûts. Avec
+        X-Flatten-Response à true, seul id est rempli.
+      properties:
+        id:
+          type: string
+          description: The billing identity's id.
+          x-description-fr: L'id de l'identité de facturation.
+        org_id:
+          type: string
+          description: Your organization's id.
+          x-description-fr: L'id de votre organisation.
+        name:
+          type: string
+          description: The billing identity's name.
+          x-description-fr: Le nom de l'identité de facturation.
+        creation_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the billing identity was added, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: >-
+            Le moment où l'identité de facturation a été ajoutée, en millisecondes depuis le
+            1970-01-01 UTC.
+    GetUserResponseAuthUser:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - language
+        - scope_list
+        - picture_url
+        - last_activity_timestamp_milli
+      description: A login account. With X-Flatten-Response true, only email is filled.
+      x-description-fr: Un compte d'accès. Avec X-Flatten-Response à true, seul email est rempli.
+      properties:
+        email:
+          type: string
+          description: The login account's email.
+          x-description-fr: Le courriel du compte d'accès.
+        fullname:
+          type: string
+          description: The login account's name.
+          x-description-fr: Le nom du compte d'accès.
+        language:
+          type: string
+          description: The login account's language.
+          x-description-fr: La langue du compte d'accès.
+        scope_list:
+          type: array
+          nullable: true
+          description: The login account's rights, as scopes.
+          x-description-fr: Les droits du compte d'accès, en portées.
+          items:
+            type: string
+        picture_url:
+          type: string
+          description: The address of the login account's picture; empty without one.
+          x-description-fr: L'adresse de la photo du compte d'accès ; vide sans photo.
+        last_activity_timestamp_milli:
+          type: integer
+          format: int64
+          description: When the login account was last active, in milliseconds since 1970-01-01 UTC.
+          x-description-fr: >-
+            Le moment de la dernière activité du compte d'accès, en millisecondes depuis le
+            1970-01-01 UTC.
+    ListQuery:
+      type: object
+      additionalProperties: false
+      required:
+        - limit
+      description: The filters, the order and the page.
+      x-description-fr: Les filtres, l'ordre et la page.
+      properties:
+        filter:
+          allOf:
+            - $ref: '#/components/schemas/Filter'
+          description: The filters. Left out, every user.
+          x-description-fr: Les filtres. Absents, tous les utilisateurs.
+        sort:
+          allOf:
+            - $ref: '#/components/schemas/Sort'
+          description: The order. Left out, by fullname, descending.
+          x-description-fr: L'ordre. Absent, par fullname, en ordre décroissant.
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          description: The page.
+          x-description-fr: La page.
+    Filter:
+      type: object
+      additionalProperties: false
+      description: The filters. Without any, every user.
+      x-description-fr: Les filtres. Sans filtre, tous les utilisateurs.
+      properties:
+        operation_list:
+          type: array
+          nullable: true
+          description: All must match; the values of one operation are alternatives, whatever its operator.
+          x-description-fr: >-
+            Toutes doivent correspondre ; les valeurs d'une même opération sont des options, quel
+            que soit son opérateur.
+          items:
+            $ref: '#/components/schemas/Operation'
+    Operation:
+      type: object
+      additionalProperties: false
+      required:
+        - field_name
+        - operator
+        - values
+      description: |
+        One filter. Its values are alternatives: a row matches when one of
+        them matches, whatever the operator (so != with two values matches
+        every row). With an operator other than = and !=, the values of
+        creation_timestamp_milli must be numbers.
+      x-description-fr: "Un filtre. Ses valeurs sont des options\_: une ligne correspond quand\nl'une d'elles correspond, quel que soit l'opérateur (donc != avec deux\nvaleurs correspond à toutes les lignes). Avec un opérateur autre que\n= et !=, les valeurs de creation_timestamp_milli doivent être des\nnombres.\n"
+      properties:
+        field_name:
+          type: string
+          enum:
+            - id
+            - fullname
+            - auth_user_email
+            - billing_identity_id
+            - creation_timestamp_milli
+          description: >-
+            The field compared. billing_identity_id compares the id of the user's billing identity:
+            an empty value with = finds the users without one.
+          x-description-fr: "Le champ comparé. billing_identity_id compare l'id de l'identité de facturation de l'utilisateur\_: une valeur vide avec = trouve les utilisateurs qui n'en ont pas."
+        operator:
+          type: string
+          enum:
+            - '='
+            - '!='
+            - '>'
+            - '>='
+            - <
+            - <=
+          description: How the field compares to the values.
+          x-description-fr: Comment le champ se compare aux valeurs.
+        values:
+          type: array
+          minItems: 1
+          description: The values, as strings; at least one.
+          x-description-fr: Les valeurs, en chaînes ; au moins une.
+          items:
+            type: string
+    Sort:
+      type: object
+      additionalProperties: false
+      description: The order.
+      x-description-fr: L'ordre.
+      properties:
+        field_name:
+          type: string
+          description: The field to sort by. Empty sorts by fullname.
+          x-description-fr: Le champ de tri. Vide trie par fullname.
+          enum:
+            - ''
+            - id
+            - fullname
+            - auth_user_email
+            - billing_identity_id
+            - creation_timestamp_milli
+        is_ascending:
+          type: boolean
+          description: true sorts ascending; false (or left out) sorts descending.
+          x-description-fr: true trie en ordre croissant ; false (ou absent) trie en ordre décroissant.
+    Limit:
+      type: object
+      additionalProperties: false
+      required:
+        - nb_per_page
+        - page
+      description: The page.
+      x-description-fr: La page.
+      properties:
+        nb_per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Users per page.
+          x-description-fr: Utilisateurs par page.
+        page:
+          type: integer
+          minimum: 1
+          description: The page number; 1 is the first.
+          x-description-fr: Le numéro de la page ; 1 est la première.

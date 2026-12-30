@@ -157,7 +157,7 @@ export interface GeneralSettingsUpdate {
     value?: boolean;
   } | null;
   /**
-   * The emails of the people who own the virtual receptionist, each a user of your organization. They replace the ones it has; an empty list removes them all. An owner may update the virtual receptionist without ivr:{org_id}:rw, but not change its owners.
+   * The emails of the people who own the virtual receptionist, each a login account of your organization. They replace the ones it has; an empty list removes them all. An owner may update the virtual receptionist without ivr:{org_id}:rw, but not change its owners.
    */
   owner_email_list?: {
     /**

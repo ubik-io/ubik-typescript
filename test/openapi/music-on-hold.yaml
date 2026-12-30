@@ -387,7 +387,7 @@ paths:
             - A SYSTEM file's id isn't one of the system music's.
 
             - owner_email_list has no value, more than 1024 emails, or an email that isn't valid or
-            isn't a user of your organization.
+            isn't a login account of your organization.
 
             - owner_auth_group_id_list has no value, more than 100 groups, or one that doesn't exist
             in your organization.
@@ -396,7 +396,7 @@ paths:
             default.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- description change celle de la musique en attente par défaut, default.\n- audio_file_list a plus de 16 fichiers.\n- Les ordres ne sont pas 1, 2, 3... sans trou ni répétition.\n- Le même fichier est deux fois dans la liste.\n- Un file_type n'est pas CUSTOM ou SYSTEM.\n- Un fichier CUSTOM n'est pas un fichier audio converti de votre organisation, sa conversion n'est pas terminée (DONE), ou il a été supprimé depuis.\n- L'id d'un fichier SYSTEM n'est pas celui d'une musique du système.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas un utilisateur de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\n- owner_email_list ou owner_auth_group_id_list est envoyé pour la musique en attente par défaut, default.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- description change celle de la musique en attente par défaut, default.\n- audio_file_list a plus de 16 fichiers.\n- Les ordres ne sont pas 1, 2, 3... sans trou ni répétition.\n- Le même fichier est deux fois dans la liste.\n- Un file_type n'est pas CUSTOM ou SYSTEM.\n- Un fichier CUSTOM n'est pas un fichier audio converti de votre organisation, sa conversion n'est pas terminée (DONE), ou il a été supprimé depuis.\n- L'id d'un fichier SYSTEM n'est pas celui d'une musique du système.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas celui d'un compte d'accès de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\n- owner_email_list ou owner_auth_group_id_list est envoyé pour la musique en attente par défaut, default.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -1105,13 +1105,13 @@ components:
           required:
             - value
           description: >-
-            The emails of the people who own the music on hold, each a user of your organization.
-            They replace the ones it has; an empty list removes them all. An owner may update the
-            music on hold without moh:{org_id}:rw, but not change its owners. Refused for the
-            default one.
+            The emails of the people who own the music on hold, each a login account of your
+            organization. They replace the ones it has; an empty list removes them all. An owner may
+            update the music on hold without moh:{org_id}:rw, but not change its owners. Refused for
+            the default one.
           x-description-fr: >-
-            Les courriels des personnes propriétaires de la musique en attente, chacun un
-            utilisateur de votre organisation. Ils remplacent ceux en place ; une liste vide les
+            Les courriels des personnes propriétaires de la musique en attente, chacun celui d'un
+            compte d'accès de votre organisation. Ils remplacent ceux en place ; une liste vide les
             retire tous. Un propriétaire peut modifier la musique en attente sans moh:{org_id}:rw,
             mais pas changer ses propriétaires. Refusé pour celle par défaut.
           properties:

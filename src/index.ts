@@ -55,6 +55,8 @@ export type {
   PagePromise,
   Sort,
 } from "./list.js";
+export { Groups } from "./login-account/groups.js";
+export { LoginAccounts } from "./login-account/login-accounts.js";
 export { Moh } from "./moh/moh.js";
 export { BillingIdentities } from "./org/billing-identities.js";
 export { Org } from "./org/org.js";
@@ -65,7 +67,6 @@ export { FileStatusError } from "./storage/file-status-error.js";
 export { FileStorage } from "./storage/storage.js";
 export type { SubscribeOptions, Subscription } from "./subscription.js";
 export { UBIK, type UBIKOptions } from "./ubik.js";
-export { Groups } from "./user/groups.js";
 export { Users } from "./user/users.js";
 export { VERSION } from "./version.js";
 export { PersonalVoicemail } from "./voicemail/personal-voicemail.js";

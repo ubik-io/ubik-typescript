@@ -571,13 +571,13 @@ paths:
             audio file.
 
             - owner_email_list has no value, more than 1024 emails, or an email that isn't valid or
-            isn't a user of your organization.
+            isn't a login account of your organization.
 
             - owner_auth_group_id_list has no value, more than 100 groups, or one that doesn't exist
             in your organization.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide, ou a plus de 320 caractères.\n- music_on_hold_id est vide, ou n'est pas une musique en attente de votre organisation.\n- user_id n'est pas un utilisateur de votre organisation.\n- Un afficheur qui n'est pas anonyme n'a pas de nom (une fois nettoyé), ou pas de numéro.\n- Le numéro de l'afficheur interne n'est ni un des numéros de poste (9 caractères ou moins) ni un des numéros de téléphone de votre organisation.\n- Le numéro de l'afficheur externe n'est pas un des numéros de téléphone de votre organisation.\n- L'adresse n'a pas de line1, city, zone_code, postal_code ou country_code, a un code de région ou un code postal qui ne correspond pas à son pays, ou n'est pas au CA ou aux US.\n- Le centre d'appels d'urgence n'accepte pas l'adresse (le message en donne la raison).\n- Votre organisation n'a aucun numéro de téléphone auquel lier une adresse d'urgence.\n- Le fichier audio d'annonce n'existe pas dans votre organisation ou n'est pas un fichier audio converti.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas un utilisateur de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide, ou a plus de 320 caractères.\n- music_on_hold_id est vide, ou n'est pas une musique en attente de votre organisation.\n- user_id n'est pas un utilisateur de votre organisation.\n- Un afficheur qui n'est pas anonyme n'a pas de nom (une fois nettoyé), ou pas de numéro.\n- Le numéro de l'afficheur interne n'est ni un des numéros de poste (9 caractères ou moins) ni un des numéros de téléphone de votre organisation.\n- Le numéro de l'afficheur externe n'est pas un des numéros de téléphone de votre organisation.\n- L'adresse n'a pas de line1, city, zone_code, postal_code ou country_code, a un code de région ou un code postal qui ne correspond pas à son pays, ou n'est pas au CA ou aux US.\n- Le centre d'appels d'urgence n'accepte pas l'adresse (le message en donne la raison).\n- Votre organisation n'a aucun numéro de téléphone auquel lier une adresse d'urgence.\n- Le fichier audio d'annonce n'existe pas dans votre organisation ou n'est pas un fichier audio converti.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas celui d'un compte d'accès de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -1233,13 +1233,13 @@ components:
               items:
                 type: string
           description: |
-            The emails of the people who own the phone, each a user of your
-            organization. They replace the ones it has; an empty list removes
+            The emails of the people who own the phone, each a login account of
+            your organization. They replace the ones it has; an empty list removes
             them all. An owner may update the phone without phone:{org_id}:rw,
             but not change its owners.
           x-description-fr: |
-            Les courriels des personnes propriétaires du téléphone, chacun un
-            utilisateur de votre organisation. Ils remplacent ceux en place ;
+            Les courriels des personnes propriétaires du téléphone, chacun
+            celui d'un compte d'accès de votre organisation. Ils remplacent ceux en place ;
             une liste vide les retire tous. Un propriétaire peut modifier le
             téléphone sans phone:{org_id}:rw, mais pas changer ses
             propriétaires.
@@ -1631,10 +1631,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/GetUserResponseAuthUser'
           nullable: true
-          description: The user's sign-in account; null when the user has none, and in a flattened answer.
-          x-description-fr: >-
-            Le compte de connexion de l'utilisateur ; null s'il n'en a pas, et dans une réponse
-            aplatie.
+          description: The user's login account; null when the user has none, and in a flattened answer.
+          x-description-fr: Le compte d'accès de l'utilisateur ; null s'il n'en a pas, et dans une réponse aplatie.
         call_recording_enabled:
           type: boolean
           description: Whether the user has the call recording add-on; false in a flattened answer.

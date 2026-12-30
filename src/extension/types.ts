@@ -209,9 +209,9 @@ export interface GeneralSettingsUpdate {
    */
   internal_extension_only?: BoolValue | null;
   /**
-   * The owners' emails, at most 1024, each a user of your organization.
-   * An owner may update the extension without extension:{org_id}:rw, but
-   * not change its owners.
+   * The owners' emails, at most 1024, each a login account of your
+   * organization. An owner may update the extension without
+   * extension:{org_id}:rw, but not change its owners.
    */
   owner_email_list?: ArrStringValue | null;
   /**
@@ -536,8 +536,8 @@ export interface GeneralSettings {
   internal_extension_only: boolean;
   /**
    * The extension's owners: they may update it without
-   * extension:{org_id}:rw. An owner who is no longer a user is left out
-   * (with X-Flatten-Response: true, every owner is kept, by email).
+   * extension:{org_id}:rw. An owner who no longer has a login
+   * account in your organization is left out (with X-Flatten-Response: true, every owner is kept, by email).
    */
   owner_list: Owner[];
   /**
@@ -566,7 +566,7 @@ export interface OwnerAuthGroup {
 }
 
 /**
- * An owner of the extension, a user of your organization.
+ * An owner of the extension, a login account of your organization.
  */
 export interface Owner {
   /**
@@ -754,7 +754,7 @@ export interface GetUserResponse {
    */
   creation_timestamp_milli: number;
   /**
-   * The user's sign-in account; null when the user has none.
+   * The user's login account; null when the user has none.
    */
   auth_user: GetUserResponseAuthUser | null;
   /**
@@ -764,7 +764,7 @@ export interface GetUserResponse {
 }
 
 /**
- * A user's sign-in account.
+ * A user's login account.
  */
 export interface GetUserResponseAuthUser {
   /**

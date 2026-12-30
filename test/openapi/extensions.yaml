@@ -1245,7 +1245,7 @@ paths:
             - timezone is empty or isn't a time zone.
 
             - owner_email_list has more than 1024 emails, or an email that isn't valid or isn't a
-            user of your organization.
+            login account of your organization.
 
             - owner_auth_group_id_list has no value, more than 100 groups, or one that doesn't exist
             in your organization.
@@ -1257,7 +1257,7 @@ paths:
             - An audio file doesn't exist in your organization or isn't a converted audio file.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide.\n- Un phone_list a trop de téléphones (48 qui sonnent, 100 à aviser), ou un téléphone n'existe pas dans votre organisation ou n'est pas assigné à un utilisateur.\n- Un ring_time_seconds d'un phone_list_config, ou d'un transfert CELLPHONE, n'est pas entre 5 et 120.\n- Un type de transfert n'est pas permis à cet endroit (appels entrants\_: CELLPHONE, EXTENSION, IVR ou DISABLED ; congés\_: CELLPHONE, EXTENSION, IVR ou VOICEMAIL).\n- Une destination de transfert n'existe pas, n'est pas un numéro E.164 valide, ou ne peut pas être appelée, ou le numéro de poste se transfère à lui-même.\n- Le numéro de poste de la boîte vocale (voicemail_config.extension_id) n'existe pas dans votre organisation.\n- Un jour de business_hours est null, ou a un intervalle invalide ou qui en chevauche un autre.\n- incoming_calls_closed est envoyé alors que le numéro de poste est ouvert toute la semaine.\n- holiday_list est null, a plus de 500 congés, ou a un congé invalide ou qui en chevauche un autre.\n- timezone est vide ou n'est pas un fuseau horaire.\n- owner_email_list a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas un utilisateur de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\n- email_list a plus de 72 courriels, ou un courriel ou une langue invalide.\n- Le mot de passe de la boîte vocale n'est pas un nombre d'au moins 4 caractères.\n- Un fichier audio n'existe pas dans votre organisation ou n'est pas un fichier audio converti.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide.\n- Un phone_list a trop de téléphones (48 qui sonnent, 100 à aviser), ou un téléphone n'existe pas dans votre organisation ou n'est pas assigné à un utilisateur.\n- Un ring_time_seconds d'un phone_list_config, ou d'un transfert CELLPHONE, n'est pas entre 5 et 120.\n- Un type de transfert n'est pas permis à cet endroit (appels entrants\_: CELLPHONE, EXTENSION, IVR ou DISABLED ; congés\_: CELLPHONE, EXTENSION, IVR ou VOICEMAIL).\n- Une destination de transfert n'existe pas, n'est pas un numéro E.164 valide, ou ne peut pas être appelée, ou le numéro de poste se transfère à lui-même.\n- Le numéro de poste de la boîte vocale (voicemail_config.extension_id) n'existe pas dans votre organisation.\n- Un jour de business_hours est null, ou a un intervalle invalide ou qui en chevauche un autre.\n- incoming_calls_closed est envoyé alors que le numéro de poste est ouvert toute la semaine.\n- holiday_list est null, a plus de 500 congés, ou a un congé invalide ou qui en chevauche un autre.\n- timezone est vide ou n'est pas un fuseau horaire.\n- owner_email_list a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas celui d'un compte d'accès de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\n- email_list a plus de 72 courriels, ou un courriel ou une langue invalide.\n- Le mot de passe de la boîte vocale n'est pas un nombre d'au moins 4 caractères.\n- Un fichier audio n'existe pas dans votre organisation ou n'est pas un fichier audio converti.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -2021,13 +2021,13 @@ components:
             - $ref: '#/components/schemas/ArrStringValue'
           nullable: true
           description: |
-            The owners' emails, at most 1024, each a user of your organization.
-            An owner may update the extension without extension:{org_id}:rw, but
-            not change its owners.
+            The owners' emails, at most 1024, each a login account of your
+            organization. An owner may update the extension without
+            extension:{org_id}:rw, but not change its owners.
           x-description-fr: |
-            Les courriels des propriétaires, au plus 1024, chacun un utilisateur
-            de votre organisation. Un propriétaire peut modifier le numéro de
-            poste sans extension:{org_id}:rw, mais pas changer ses propriétaires.
+            Les courriels des propriétaires, au plus 1024, chacun celui d'un
+            compte d'accès de votre organisation. Un propriétaire peut modifier
+            le numéro de poste sans extension:{org_id}:rw, mais pas changer ses propriétaires.
         owner_auth_group_id_list:
           allOf:
             - $ref: '#/components/schemas/ArrStringValue'
@@ -2504,11 +2504,14 @@ components:
             poste.
         owner_list:
           type: array
-          description: |
+          description: >
             The extension's owners: they may update it without
-            extension:{org_id}:rw. An owner who is no longer a user is left out
-            (with X-Flatten-Response: true, every owner is kept, by email).
-          x-description-fr: "Les propriétaires du numéro de poste\_: ils peuvent le modifier sans\nextension:{org_id}:rw. Un propriétaire qui n'est plus un utilisateur\nest omis (avec X-Flatten-Response: true, chaque propriétaire est\ngardé, par courriel).\n"
+
+            extension:{org_id}:rw. An owner who no longer has a login
+
+            account in your organization is left out (with X-Flatten-Response: true, every owner is
+            kept, by email).
+          x-description-fr: "Les propriétaires du numéro de poste\_: ils peuvent le modifier sans\nextension:{org_id}:rw. Un propriétaire qui n'a plus de compte\nd'accès dans votre organisation est omis (avec X-Flatten-Response: true, chaque propriétaire est\ngardé, par courriel).\n"
           items:
             $ref: '#/components/schemas/Owner'
         owner_auth_group_list:
@@ -2547,8 +2550,8 @@ components:
     Owner:
       type: object
       additionalProperties: false
-      description: An owner of the extension, a user of your organization.
-      x-description-fr: Un propriétaire du numéro de poste, un utilisateur de votre organisation.
+      description: An owner of the extension, a login account of your organization.
+      x-description-fr: Un propriétaire du numéro de poste, un compte d'accès de votre organisation.
       required:
         - email
         - fullname
@@ -2835,8 +2838,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/GetUserResponseAuthUser'
           nullable: true
-          description: The user's sign-in account; null when the user has none.
-          x-description-fr: Le compte de connexion de l'utilisateur ; null s'il n'en a pas.
+          description: The user's login account; null when the user has none.
+          x-description-fr: Le compte d'accès de l'utilisateur ; null s'il n'en a pas.
         call_recording_enabled:
           type: boolean
           description: true when the user has the call recording add-on.
@@ -2844,8 +2847,8 @@ components:
     GetUserResponseAuthUser:
       type: object
       additionalProperties: false
-      description: A user's sign-in account.
-      x-description-fr: Le compte de connexion d'un utilisateur.
+      description: A user's login account.
+      x-description-fr: Le compte d'accès d'un utilisateur.
       required:
         - email
         - org_id

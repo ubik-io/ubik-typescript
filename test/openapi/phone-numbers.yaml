@@ -685,13 +685,13 @@ paths:
             - fax_settings is invalid, or lists emails for a number that is not a FAX number.
 
             - owner_email_list has no value, more than 1024 emails, or an email that isn't valid or
-            isn't a user of your organization.
+            isn't a login account of your organization.
 
             - owner_auth_group_id_list has no value, more than 100 groups, or one that doesn't exist
             in your organization.
 
             Body: plain text.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou org_id est vide (vérifié avant le jeton d'accès).\n- La description est vide.\n- Un destination_type est absent ou n'est pas permis à cet endroit, ou la destination qu'il demande est vide.\n- Les congés, les heures d'ouverture, le fuseau horaire ou la langue sont invalides.\n- L'adresse d'urgence est incomplète ou invalide, est hors du Canada, ou le fournisseur du service d'urgence la refuse (le message est celui du fournisseur).\n- fax_settings est invalide, ou liste des courriels pour un numéro qui n'est pas un numéro FAX.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas un utilisateur de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou org_id est vide (vérifié avant le jeton d'accès).\n- La description est vide.\n- Un destination_type est absent ou n'est pas permis à cet endroit, ou la destination qu'il demande est vide.\n- Les congés, les heures d'ouverture, le fuseau horaire ou la langue sont invalides.\n- L'adresse d'urgence est incomplète ou invalide, est hors du Canada, ou le fournisseur du service d'urgence la refuse (le message est celui du fournisseur).\n- fax_settings est invalide, ou liste des courriels pour un numéro qui n'est pas un numéro FAX.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas celui d'un compte d'accès de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -1500,14 +1500,14 @@ components:
           required:
             - value
           description: >-
-            The emails of the people who own the phone number, each a user of your organization.
-            They replace the ones it has; an empty list removes them all. An owner may update the
-            phone number without phone-number:{org_id}:rw, but not change its owners.
+            The emails of the people who own the phone number, each a login account of your
+            organization. They replace the ones it has; an empty list removes them all. An owner may
+            update the phone number without phone-number:{org_id}:rw, but not change its owners.
           x-description-fr: >-
-            Les courriels des personnes propriétaires du numéro de téléphone, chacun un utilisateur
-            de votre organisation. Ils remplacent ceux en place ; une liste vide les retire tous. Un
-            propriétaire peut modifier le numéro de téléphone sans phone-number:{org_id}:rw, mais
-            pas changer ses propriétaires.
+            Les courriels des personnes propriétaires du numéro de téléphone, chacun celui d'un
+            compte d'accès de votre organisation. Ils remplacent ceux en place ; une liste vide les
+            retire tous. Un propriétaire peut modifier le numéro de téléphone sans
+            phone-number:{org_id}:rw, mais pas changer ses propriétaires.
           properties:
             value:
               type: array

@@ -645,13 +645,13 @@ paths:
             - play_audio_nb_times isn't between 1 and 5.
 
             - owner_email_list has no value, more than 1024 emails, or an email that isn't valid or
-            isn't a user of your organization.
+            isn't a login account of your organization.
 
             - owner_auth_group_id_list has no value, more than 100 groups, or one that doesn't exist
             in your organization.
 
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- audio_file_id n'est pas un fichier audio converti de votre organisation.\n- language n'est pas en ou fr.\n- Le type d'une option n'est pas EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP ou DISABLED.\n- Une option EXTENSION ou VOICEMAIL n'a pas de destination, ou nomme un numéro de poste qui n'existe pas dans votre organisation.\n- Une option IVR envoie à ce réceptionniste virtuel lui-même, ou à un réceptionniste virtuel qui n'existe pas dans votre organisation.\n- wait_nb_seconds n'est pas entre 0 et 5.\n- play_audio_nb_times n'est pas entre 1 et 5.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas un utilisateur de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- audio_file_id n'est pas un fichier audio converti de votre organisation.\n- language n'est pas en ou fr.\n- Le type d'une option n'est pas EXTENSION, IVR, VOICEMAIL, DIRECTORY, HANGUP ou DISABLED.\n- Une option EXTENSION ou VOICEMAIL n'a pas de destination, ou nomme un numéro de poste qui n'existe pas dans votre organisation.\n- Une option IVR envoie à ce réceptionniste virtuel lui-même, ou à un réceptionniste virtuel qui n'existe pas dans votre organisation.\n- wait_nb_seconds n'est pas entre 0 et 5.\n- play_audio_nb_times n'est pas entre 1 et 5.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas celui d'un compte d'accès de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -1434,12 +1434,12 @@ components:
           required:
             - value
           description: >-
-            The emails of the people who own the virtual receptionist, each a user of your
+            The emails of the people who own the virtual receptionist, each a login account of your
             organization. They replace the ones it has; an empty list removes them all. An owner may
             update the virtual receptionist without ivr:{org_id}:rw, but not change its owners.
           x-description-fr: >-
-            Les courriels des personnes propriétaires du réceptionniste virtuel, chacun un
-            utilisateur de votre organisation. Ils remplacent ceux en place ; une liste vide les
+            Les courriels des personnes propriétaires du réceptionniste virtuel, chacun celui d'un
+            compte d'accès de votre organisation. Ils remplacent ceux en place ; une liste vide les
             retire tous. Un propriétaire peut modifier le réceptionniste virtuel sans
             ivr:{org_id}:rw, mais pas changer ses propriétaires.
           properties:
