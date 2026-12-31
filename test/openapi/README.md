@@ -40,8 +40,10 @@ built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).
 `music-on-hold.yaml` is the live site's file byte for byte (ubik-www 1.28.0, built from ringo-moh
 8df24c6).
 
-`contacts.yaml`, `extensions.yaml` and `phones.yaml` are the live site's files byte for byte
-(developer site 1.28.1).
+`extensions.yaml` and `phones.yaml` are the live site's files byte for byte (developer site 1.28.1).
+
+`contacts.yaml` is the developer site's build of 2026-12-29, byte for byte (from ringo-contact
+b621f10). A socket's SEQ data is in `SocketMessage`'s text only: `ListSeq` is written by hand.
 
 `call-conversations.yaml` is the live site's file byte for byte, as published on 2026-12-27. The four
 routes that write in a call conversation are marked `x-person-token-only: true`;

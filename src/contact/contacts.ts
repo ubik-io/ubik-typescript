@@ -19,17 +19,19 @@ import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import { subscribe } from "../internal/subscription.js";
 import type { Transport } from "../internal/transport.js";
-import type { ListQuery, PagePromise } from "../list.js";
+import type { ListQuery, Page } from "../list.js";
 import type { SubscribeOptions, Subscription } from "../subscription.js";
 import type * as Types from "./types.js";
 import type {
   ChangeNotice,
+  ChangeNoticeResourceType,
   Contact,
   ContactFieldName,
   ContactUpdate,
   ContactViewFieldName,
-  ListContactResponse,
   PhoneNumberList,
+  SearchContactResponse,
+  SearchPersonalContactResponse,
 } from "./types.js";
 
 /** What ubik.contacts().add() takes. */
@@ -64,8 +66,97 @@ type ListPersonalContactQuery = ListQuery<ContactFieldName>;
  */
 type ListContactViewQuery = ListQuery<ContactViewFieldName>;
 
+/** One page of a contact list, with the list's change number. */
+interface PageWithSeq<T> extends Page<T> {
+  /**
+   * The list's change number: one more each time one of its items is added,
+   * changed or removed. The same number means the same items. It counts the
+   * whole list, whatever the filter or the page: pages that give different
+   * numbers are not pages of the same list.
+   */
+  readonly seq: number;
+  /** The next page, from a new request; null when this is the last one. */
+  getNextPage(): Promise<PageWithSeq<T> | null>;
+}
+
+/**
+ * The first page of a contact list. Used with `for await`, it gives every
+ * item, requesting each further page as the loop reaches it: an item added or
+ * removed during the loop can shift the pages.
+ */
+interface PagePromiseWithSeq<T> extends Promise<PageWithSeq<T>>, AsyncIterable<T> {}
+
+/** The change number of one list. */
+interface ListSeq {
+  /** CONTACT, the organization's contacts; PERSONAL_CONTACT, yours; CONTACT_VIEW, your views. */
+  resource_type: ChangeNoticeResourceType;
+  /** The contacts' organization; empty for your personal contacts and views. */
+  org_id: string;
+  /** Its change number, the seq its list() gives. */
+  seq: number;
+}
+
+/** What the contacts' subscribe calls take. */
+interface ContactSubscribeOptions extends SubscribeOptions<ChangeNotice> {
+  /**
+   * The change number of each list followed, once per websocket: after
+   * subscribe(), after a reconnection, and when a websocket is replaced
+   * (about every 10 minutes). It lets an app that keeps a copy of a list
+   * read it only when it changed:
+   * - the number you hold: nothing changed, keep your copy (a view's number
+   *   doesn't cover its members' own names and numbers);
+   * - another number: read the list again, and keep the number only if every
+   *   page gave the same seq.
+   * A notice's seq becomes your number only when it is yours plus one and
+   * you have read again what changed; otherwise keep yours, and the next
+   * onSeq tells you to read the list. Notices can come before onSeq, and out
+   * of order.
+   * The callbacks aren't awaited: do these reads one at a time, in the order
+   * the calls come, so a late answer never replaces a newer one.
+   * When the numbers can't be read, onSeq isn't called: read your lists if it
+   * hasn't come a few seconds after subscribe() or onReconnect. (When a
+   * websocket is replaced, it can come before onReconnect.)
+   */
+  onSeq?: (seqList: ListSeq[]) => void | Promise<void>;
+}
+
+/** A contact list route's answer, turned into a page. */
+export interface ListAnswerWithSeq<T> {
+  data: T[];
+  total: number;
+  seq: number;
+}
+
+/** What ubik.contacts().search() answers. */
+type ListContactResponse = SearchContactResponse;
+
+/** What ubik.personalContacts().search() answers. */
+type ListPersonalContactResponse = SearchPersonalContactResponse;
+
+/** What ubik.personalContacts().subscribe() takes. */
+interface PersonalContactSubscribeOptions extends ContactSubscribeOptions {
+  /**
+   * true: the organization's contacts too, on the same websocket (notices
+   * with resource_type CONTACT and the org_id), instead of a second one with
+   * ubik.contacts().subscribe(). The token must hold login:{org_id}:rw.
+   */
+  organizationContacts?: boolean;
+}
+
+/** The SEQ message's data to onSeq. */
+export function seqMessage(
+  options: ContactSubscribeOptions | undefined,
+): Record<string, (data: unknown) => unknown> {
+  return {
+    SEQ: (data) => {
+      const seqList = (data as { seq_list?: ListSeq[] } | null)?.seq_list;
+      return Array.isArray(seqList) ? options?.onSeq?.(seqList) : undefined;
+    },
+  };
+}
+
 /** The scopes to read the organization's contacts, or follow them. */
-function contactReadScopes(orgId: string): string[] {
+export function contactReadScopes(orgId: string): string[] {
   return [`login:${orgId}:rw`];
 }
 
@@ -96,10 +187,10 @@ export class Contacts {
    * @param q the text to search for; spaces at both ends and control
    *   characters are ignored
    */
-  async search(q: string): Promise<ListContactResponse> {
+  async search(q: string): Promise<SearchContactResponse> {
     checkQ(q);
     const transport = this.#transport;
-    return transport.request<ListContactResponse>({
+    return transport.request<SearchContactResponse>({
       method: "GET",
       path: "/api/v1/contact/search",
       query: { org_id: transport.orgId, q },
@@ -110,18 +201,18 @@ export class Contacts {
   /**
    * The organization's contacts, by creation time from the oldest unless
    * query.sort says otherwise. Returns the first page; `for await` walks
-   * every page.
+   * every page. Each page has the list's change number (seq).
    */
-  list(query: ListContactQuery = {}): PagePromise<Contact> {
+  list(query: ListContactQuery = {}): PagePromiseWithSeq<Contact> {
     const transport = this.#transport;
-    return listPages<Contact>(async (list_query) => {
-      const answer = await transport.request<ListContactResponse>({
+    return listPages<Contact, PageWithSeq<Contact>>(async (list_query) => {
+      const answer = await transport.request<ListAnswerWithSeq<Contact>>({
         method: "POST",
         path: "/api/v1/contact/list",
         body: { org_id: transport.orgId, list_query },
         scopes: contactReadScopes(transport.orgId),
       });
-      return { data: answer.data, total: answer.total };
+      return { data: answer.data, total: answer.total, seq: answer.seq };
     }, query);
   }
 
@@ -193,15 +284,17 @@ export class Contacts {
    * Follows the organization's contacts: onUpdate gets a notice each time
    * one is added, changed or removed. A notice holds the contact's id, never
    * the contact: read it again with get(), where a NotFoundError means it was
-   * removed. The subscription reconnects on its own (onReconnect: notices
-   * sent while it was down are lost, read what you show again) until you
-   * close it.
+   * removed. The subscription reconnects on its own until you close it;
+   * notices sent while it was down are lost: read the list again in
+   * onReconnect, or only when it changed with onSeq. A signed-in person's
+   * app follows them on the websocket of their own contacts instead:
+   * ubik.personalContacts().subscribe() with organizationContacts.
    *
    * @returns once the websocket is open
    * @throws PermissionDeniedError when the token isn't a member of the
    *   organization
    */
-  async subscribe(options: SubscribeOptions<ChangeNotice>): Promise<Subscription> {
+  async subscribe(options: ContactSubscribeOptions): Promise<Subscription> {
     const transport = this.#transport;
     return subscribe<ChangeNotice>(
       transport,
@@ -209,6 +302,7 @@ export class Contacts {
         path: "/api/v1/contact/list/subscribe",
         query: { org_id: transport.orgId },
         scopes: contactReadScopes(transport.orgId),
+        onMessage: seqMessage(options),
       },
       options,
     );
@@ -230,9 +324,16 @@ export function checkQ(q: string): void {
 export declare namespace Contacts {
   export type {
     AddContactRequest,
+    ContactSubscribeOptions,
     ListContactQuery,
+    ListContactResponse,
     ListContactViewQuery,
     ListPersonalContactQuery,
+    ListPersonalContactResponse,
+    ListSeq,
+    PagePromiseWithSeq,
+    PageWithSeq,
+    PersonalContactSubscribeOptions,
   };
 }
 
@@ -249,8 +350,8 @@ export declare namespace Contacts {
   export type PhoneNumberList = Types.PhoneNumberList;
   export type Contact = Types.Contact;
   export type PersonalContact = Types.PersonalContact;
-  export type ListContactResponse = Types.ListContactResponse;
-  export type ListPersonalContactResponse = Types.ListPersonalContactResponse;
+  export type SearchContactResponse = Types.SearchContactResponse;
+  export type SearchPersonalContactResponse = Types.SearchPersonalContactResponse;
   export type AddPersonalContactRequest = Types.AddPersonalContactRequest;
   export type StringValue = Types.StringValue;
   export type BoolValue = Types.BoolValue;

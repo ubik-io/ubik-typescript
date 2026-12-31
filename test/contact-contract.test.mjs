@@ -456,7 +456,7 @@ test("the sockets: opened with the file's query, the token only in the header", 
   const authClient = new FakeAuthClient();
   const ubik = new UBIK({ orgId: ORG, authClient, host: server.host });
   (await ubik.contacts().subscribe({ onUpdate() {} })).close();
-  (await ubik.personalContacts().subscribe({ onUpdate() {} })).close();
+  (await ubik.personalContacts().subscribe({ organizationContacts: true, onUpdate() {} })).close();
   const openings = server.requests.filter((r) => r.kind === "websocket");
   for (const [index, key] of SOCKETS.entries()) {
     const entry = entryOf(key);
@@ -472,10 +472,17 @@ test("the sockets: opened with the file's query, the token only in the header", 
       query.filter((name) => name !== "access_token"),
     );
     assert.match(openings[index].headers.authorization, /^Bearer token-\d+$/);
-    assert.deepEqual(authClient.calls[index], fileScopes(entry));
+    assert.equal(url.searchParams.get("org_id"), ORG);
     assert.ok(entry.operation.responses["403"]);
   }
-  assert.equal(new URL(openings[0].url, server.host).searchParams.get("org_id"), ORG);
+  // Following the organization's contacts too takes the scope its own socket takes.
+  assert.deepEqual(authClient.calls, [
+    fileScopes(entryOf(SOCKETS[0])),
+    fileScopes(entryOf(SOCKETS[0])),
+  ]);
+  const orgId = parameters(entryOf(SOCKETS[1])).find((p) => p.name === "org_id");
+  assert.equal(orgId.required, false);
+  assert.match(orgId.description, /login:\{org_id\}:rw/);
 });
 
 test("the sockets' refusals: the 400 is the route's own text, not the websocket library's « Bad Request »", () => {
@@ -505,19 +512,26 @@ test("the sockets' messages are the shape the SDK reads: DATA holds a ChangeNoti
   assert.equal(examples["GET /api/v1/contact/me/subscribe"].name, "SwitchingProtocolsPersonal");
   assert.deepEqual(
     { ...examples["GET /api/v1/contact/me/subscribe"].notice, id: "" },
-    { resource_type: "PERSONAL_CONTACT", action: "UPDATE", org_id: "", id: "" },
+    { resource_type: "PERSONAL_CONTACT", action: "UPDATE", org_id: "", id: "", seq: 3 },
   );
   assert.deepEqual(site.components.schemas.SocketMessage.properties.type.enum, [
     "PING",
     "PONG",
     "DATA",
     "RECONNECT_SOON",
+    "SEQ",
   ]);
+  // onSeq's ListSeq, written by hand: the file has it in this text only.
+  assert.match(
+    site.components.schemas.SocketMessage.properties.data_base64.description,
+    /SEQ: \{"seq_list":\[\{"resource_type":"CONTACT","org_id":"[^"]*","seq":\d+\}\]\}/,
+  );
   assert.deepEqual(Object.keys(site.components.schemas.ChangeNotice.properties), [
     "resource_type",
     "action",
     "org_id",
     "id",
+    "seq",
   ]);
   assert.match(
     site.paths["/api/v1/contact/me/subscribe"].get.description,
@@ -528,6 +542,7 @@ test("the sockets' messages are the shape the SDK reads: DATA holds a ChangeNoti
     action: "REMOVE",
     org_id: "",
     id: ID,
+    seq: 1,
   });
 });
 
@@ -581,4 +596,13 @@ test("a view answer as the service builds it (only the visible members, a member
     site.components.schemas.MemberList.description,
     /at most 100 with those of other organizations/,
   );
+});
+
+test("the two contact lists answer data, total and seq, which ListAnswerWithSeq is written for by hand", () => {
+  for (const name of ["ListContactResponse", "ListPersonalContactResponse"]) {
+    const { properties, required } = site.components.schemas[name];
+    assert.deepEqual(Object.keys(properties).sort(), ["data", "seq", "total"], name);
+    assert.deepEqual([...required].sort(), ["data", "seq", "total"], name);
+    assert.equal(properties.seq.type, "integer", name);
+  }
 });

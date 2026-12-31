@@ -17,7 +17,6 @@
 import { listPages } from "../internal/pages.js";
 import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
-import type { PagePromise } from "../list.js";
 import type { Contacts } from "./contacts.js";
 import { personalScopes } from "./personal-contacts.js";
 import type {
@@ -67,19 +66,22 @@ export class ContactViews {
   /**
    * Your contact views, by creation time from the oldest unless query.sort
    * says otherwise. Returns the first page; `for await` walks every page.
+   * Each page has the list's change number (seq): the same number means the
+   * same views with the same members, for a token of the same organizations;
+   * a member's own name or numbers may have changed.
    *
    * @throws PermissionDeniedError when the token isn't a person's own
    */
-  list(query: Contacts.ListContactViewQuery = {}): PagePromise<ContactView> {
+  list(query: Contacts.ListContactViewQuery = {}): Contacts.PagePromiseWithSeq<ContactView> {
     const transport = this.#transport;
-    return listPages<ContactView>(async (list_query) => {
+    return listPages<ContactView, Contacts.PageWithSeq<ContactView>>(async (list_query) => {
       const answer = await transport.request<ListContactViewResponse>({
         method: "POST",
         path: "/api/v1/contact/me/view/list",
         body: { list_query },
         scopes: personalScopes(),
       });
-      return { data: answer.data, total: answer.total };
+      return { data: answer.data, total: answer.total, seq: answer.seq };
     }, query);
   }
 
