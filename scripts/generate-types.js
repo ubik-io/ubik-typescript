@@ -204,6 +204,10 @@ const MODULES = [
       "ListContactRequest",
       "ListPersonalContactRequest",
       "ListContactViewRequest",
+      // The lists' answers, turned into pages. The namespace keeps these two
+      // names for what the searches answer, as before the lists had a seq.
+      "ListContactResponse",
+      "ListPersonalContactResponse",
       "ContactListQuery",
       "ContactOperation",
       "ContactViewListQuery",

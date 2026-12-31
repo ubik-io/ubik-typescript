@@ -475,6 +475,130 @@ test("personal subscribe: opens /api/v1/contact/me/subscribe with no query and n
   assert.deepEqual(authClient.calls, [[]]);
 });
 
+const seqOf = (resource_type, org_id, seq) => ({ resource_type, org_id, seq });
+
+test("personal subscribe with organizationContacts: one websocket with org_id, asked with login rw; the numbers come to onSeq, notices keep their seq", async (t) => {
+  const { server, ubik, authClient } = await subscribeServer({
+    script: (socket) => {
+      socket.sendMessage("DATA", { ...notice("CONTACT", "ADD", ORG, "c1"), seq: 4 });
+      socket.sendMessage("SEQ", {
+        seq_list: [
+          seqOf("CONTACT", ORG, 4),
+          seqOf("PERSONAL_CONTACT", "", 0),
+          seqOf("CONTACT_VIEW", "", Number.MAX_SAFE_INTEGER),
+        ],
+      });
+      socket.sendMessage("DATA", { ...notice("PERSONAL_CONTACT", "ADD", "", "p1"), seq: 1 });
+    },
+  });
+  t.after(() => server.close());
+  const received = collector();
+  const subscription = await ubik.personalContacts().subscribe({
+    organizationContacts: true,
+    onUpdate: received.push,
+    onSeq: received.push,
+  });
+  // In the order they came: a notice can come before the numbers.
+  assert.deepEqual(await received.waitFor(3), [
+    { ...notice("CONTACT", "ADD", ORG, "c1"), seq: 4 },
+    [
+      seqOf("CONTACT", ORG, 4),
+      seqOf("PERSONAL_CONTACT", "", 0),
+      seqOf("CONTACT_VIEW", "", Number.MAX_SAFE_INTEGER),
+    ],
+    { ...notice("PERSONAL_CONTACT", "ADD", "", "p1"), seq: 1 },
+  ]);
+  subscription.close();
+  assert.equal(server.requests.length, 1);
+  assert.equal(server.requests[0].url, `/api/v1/contact/me/subscribe?org_id=${ORG}`);
+  assert.deepEqual(authClient.calls, [READ]);
+});
+
+test("personal subscribe: organizationContacts false, or not a boolean, is the websocket without org_id", async (t) => {
+  const { server, ubik } = await subscribeServer({});
+  t.after(() => server.close());
+  for (const organizationContacts of [false, undefined, "false"]) {
+    (await ubik.personalContacts().subscribe({ organizationContacts, onUpdate() {} })).close();
+  }
+  assert.deepEqual(
+    server.requests.map((r) => r.url),
+    Array(3).fill("/api/v1/contact/me/subscribe"),
+  );
+});
+
+test("contacts subscribe: onSeq gets the list's number; without onSeq, when it throws, or for data that is no list, the notices still come", async (t) => {
+  const { server, ubik } = await subscribeServer({
+    script: (socket) => {
+      socket.sendMessage("SEQ", null);
+      socket.sendMessage("SEQ", {});
+      socket.sendMessage("SEQ", { seq_list: [seqOf("CONTACT", ORG, 7)] });
+      socket.sendMessage("DATA", { ...notice("CONTACT", "ADD", ORG, "c1"), seq: 8 });
+    },
+  });
+  t.after(() => server.close());
+  const seen = [];
+  for (const onSeq of [
+    undefined,
+    (list) => {
+      seen.push(list);
+      throw new Error("the app's bug");
+    },
+  ]) {
+    const received = collector();
+    const subscription = await ubik.contacts().subscribe({ onUpdate: received.push, onSeq });
+    assert.equal((await received.waitFor(1))[0].seq, 8);
+    subscription.close();
+  }
+  assert.deepEqual(seen, [[seqOf("CONTACT", ORG, 7)]]);
+});
+
+test("onSeq comes at each opening: after a dropped connection, once onReconnect was called; and on a planned renewal, while the old websocket still delivers", async (t) => {
+  const calls = collector();
+  const opened = [];
+  const { server, ubik } = await subscribeServer({
+    script: (socket, n) => {
+      opened.push(socket);
+      socket.sendMessage("SEQ", { seq_list: [seqOf("CONTACT", ORG, n)] });
+      if (n === 0) {
+        setTimeout(() => socket.close(), 20);
+      } else if (n === 1) {
+        socket.sendMessage("RECONNECT_SOON", { close_in_ms: 30_000 });
+      } else {
+        // The old websocket gives a change once the next one is open.
+        opened[1].sendMessage("DATA", { ...notice("CONTACT", "ADD", ORG, "c1"), seq: 3 });
+      }
+    },
+  });
+  t.after(() => server.close());
+  const subscription = await ubik.contacts().subscribe({
+    onUpdate: (update) => calls.push(`update ${update.seq}`),
+    onSeq: ([{ seq }]) => calls.push(`seq ${seq}`),
+    onReconnect: () => calls.push("reconnect"),
+  });
+  await calls.waitFor(5);
+  subscription.close();
+  assert.deepEqual(calls.items.slice(0, 3), ["seq 0", "reconnect", "seq 1"]);
+  // Two websockets: the last two come in either order.
+  assert.deepEqual(calls.items.slice(3).sort(), ["seq 2", "update 3"]);
+});
+
+test("the lists: every page has its seq, the largest one exact; the searches have none", async () => {
+  for (const list of [
+    (ubik) => ubik.contacts().list({ limit: { nb_per_page: 1, page: 1 } }),
+    (ubik) => ubik.personalContacts().list({ limit: { nb_per_page: 1, page: 1 } }),
+    (ubik) => ubik.contactViews().list({ limit: { nb_per_page: 1, page: 1 } }),
+  ]) {
+    const httpClient = new FakeHttpClient(
+      jsonResponse(200, { data: [{ id: "1" }], total: 2, seq: 0 }),
+      jsonResponse(200, { data: [{ id: "2" }], total: 2, seq: Number.MAX_SAFE_INTEGER }),
+    );
+    const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
+    const first = await list(ubik);
+    const second = await first.getNextPage();
+    assert.deepEqual([first.seq, second.seq], [0, Number.MAX_SAFE_INTEGER]);
+  }
+});
+
 test("subscribe: the route's own 400 « field org_id cannot be empty » is a refusal, not « would open »: rejected at once", async (t) => {
   reconnectWith(t);
   const { server, ubik } = await subscribeServer({

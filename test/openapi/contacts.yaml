@@ -40,7 +40,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListContactResponse'
+                $ref: '#/components/schemas/SearchContactResponse'
               example:
                 data:
                   - id: 4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48
@@ -141,6 +141,7 @@ paths:
                         description: Bureau
                     creation_timestamp_milli: 1793628900000
                 total: 2
+                seq: 2
         '400':
           description: >
             Request refused:
@@ -465,15 +466,28 @@ paths:
         was deleted. RECONNECT_SOON says the websocket closes in close_in_ms
         milliseconds: open the next one now, and keep reading this one until
         it closes. The same change can then come twice. A websocket lives 10
-        minutes at most; after a dropped connection, open a new one and re-read
-        what you show, since changes made in between are not sent again.
+        minutes at most; after a dropped connection, open a new one: changes
+        made in between are not sent again, its SEQ message says which lists
+        to read again.
+
+        Once open, the websocket sends one SEQ message with the change number
+        of each list it follows, the seq its list route answers. The number
+        you hold: nothing changed, don't read the list again. Another number:
+        read it again, and keep the number only if all its pages gave the
+        same one. Each change moves the number by exactly one, and its DATA
+        message carries the new number in seq. Take that number only when it
+        is yours plus one and you have re-read what changed. Otherwise keep
+        yours: the next SEQ tells you to read the list. DATA messages may come
+        before the SEQ, and out of order. Do these reads one at a time: a late
+        answer must not replace a newer one. If the numbers can't be read, no
+        SEQ message comes: read your lists again.
 
         Every 20 seconds the websocket sends a PING message. You may answer it
         with a PONG message holding the same data_base64; the websocket stays
         open whether you answer or not. PONG is the only message to send: a
         message that isn't JSON, whose data_base64 isn't base64 or JSON, or
         whose type isn't PONG closes the websocket.
-      x-description-fr: "Recevez un avis quand un contact de votre organisation est ajouté,\nmodifié ou supprimé. Un websocket\_: envoyez votre jeton dans l'en-tête\nAuthorization ; une page du site d'UBIK, qui ne peut pas mettre\nd'en-tête sur un websocket, l'envoie plutôt dans access_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, et\ncontinuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même changement\npeut alors arriver deux fois. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau et relisez ce que vous\naffichez, car les changements faits entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
+      x-description-fr: "Recevez un avis quand un contact de votre organisation est ajouté,\nmodifié ou supprimé. Un websocket\_: envoyez votre jeton dans l'en-tête\nAuthorization ; une page du site d'UBIK, qui ne peut pas mettre\nd'en-tête sur un websocket, l'envoie plutôt dans access_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, et\ncontinuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même changement\npeut alors arriver deux fois. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau\_: les changements faits\nentre-temps ne sont pas renvoyés, son message SEQ dit quelles listes\nrelire.\n\nUne fois ouvert, le websocket envoie un message SEQ avec le numéro de\nchangement de chaque liste qu'il suit, le seq que donne la route de\ncette liste. Le numéro que vous avez\_: rien n'a changé, ne relisez pas\nla liste. Un autre numéro\_: relisez-la, et gardez le numéro seulement si\ntoutes ses pages ont donné le même. Chaque changement avance le numéro\nd'exactement un, et son message DATA porte le nouveau numéro dans seq.\nPrenez ce numéro seulement s'il est le vôtre plus un et que vous avez\nrelu ce qui a changé. Sinon, gardez le vôtre\_: le prochain SEQ vous dira\nde relire la liste. Des messages DATA peuvent arriver avant le SEQ, et\ndans le désordre. Faites ces lectures une à la fois\_: une réponse en\nretard ne doit pas remplacer une réponse plus récente. Si les numéros ne\npeuvent pas être lus, aucun message SEQ ne vient\_: relisez vos listes.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
       parameters:
         - $ref: '#/components/parameters/AccessTokenQuery'
         - $ref: '#/components/parameters/OrgIDQuery'
@@ -510,7 +524,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListPersonalContactResponse'
+                $ref: '#/components/schemas/SearchPersonalContactResponse'
               example:
                 data:
                   - id: 6c1e8f3b-5a9d-4e2c-8b7f-3a6d9e2c1f54
@@ -598,6 +612,7 @@ paths:
                         description: Cellulaire
                     creation_timestamp_milli: 1793628900000
                 total: 2
+                seq: 2
         '400':
           description: >
             Request refused:
@@ -951,6 +966,7 @@ paths:
                               description: Cellulaire
                     creation_timestamp_milli: 1793628840000
                 total: 2
+                seq: 2
         '400':
           description: >
             Request refused:
@@ -1345,47 +1361,49 @@ paths:
         - ubikToken: []
       summary: Follow your personal contacts and views
       x-summary-fr: Suivre vos contacts personnels et vos vues
-      description: >
+      description: |
         Get a notice when one of your personal contacts or contact views is
-
-        added, changed or deleted (org_id is empty in these notices). A websocket: send your token
-        in the Authorization header; a
-
-        page of UBIK's site, which cannot set headers on a websocket, sends it
-
-        in access_token instead.
-
+        added, changed or deleted (org_id is empty in these notices). With
+        org_id, the same websocket also announces that organization's contacts:
+        one websocket for all your contacts. A websocket: send your token in
+        the Authorization header; a page of UBIK's site, which cannot set
+        headers on a websocket, sends it in access_token instead.
 
         Each DATA message says what changed and how, with its id (the 101
-
         answer shows its fields): re-read it with its route, a 404 means it
-
         was deleted. RECONNECT_SOON says the websocket closes in close_in_ms
-
         milliseconds: open the next one now, and keep reading this one until
-
         it closes. The same change can then come twice. A websocket lives 10
+        minutes at most; after a dropped connection, open a new one: changes
+        made in between are not sent again, its SEQ message says which lists
+        to read again.
 
-        minutes at most; after a dropped connection, open a new one and re-read
-
-        what you show, since changes made in between are not sent again.
-
+        Once open, the websocket sends one SEQ message with the change number
+        of each list it follows, the seq its list route answers. The number
+        you hold: nothing changed, don't read the list again. Another number:
+        read it again, and keep the number only if all its pages gave the
+        same one. Each change moves the number by exactly one, and its DATA
+        message carries the new number in seq. Take that number only when it
+        is yours plus one and you have re-read what changed. Otherwise keep
+        yours: the next SEQ tells you to read the list. DATA messages may come
+        before the SEQ, and out of order. Do these reads one at a time: a late
+        answer must not replace a newer one. If the numbers can't be read, no
+        SEQ message comes: read your lists again.
 
         Every 20 seconds the websocket sends a PING message. You may answer it
-
         with a PONG message holding the same data_base64; the websocket stays
-
         open whether you answer or not. PONG is the only message to send: a
-
         message that isn't JSON, whose data_base64 isn't base64 or JSON, or
-
         whose type isn't PONG closes the websocket.
-      x-description-fr: "Recevez un avis quand un de vos contacts personnels ou une de vos vues\nde contacts est ajouté, modifié ou supprimé (org_id est vide dans ces\navis). Un websocket\_: envoyez\nvotre jeton dans l'en-tête Authorization ; une page du site d'UBIK, qui\nne peut pas mettre d'en-tête sur un websocket, l'envoie plutôt dans\naccess_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, et\ncontinuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même changement\npeut alors arriver deux fois. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau et relisez ce que vous\naffichez, car les changements faits entre-temps ne sont pas renvoyés.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
+      x-description-fr: "Recevez un avis quand un de vos contacts personnels ou une de vos vues\nde contacts est ajouté, modifié ou supprimé (org_id est vide dans ces\navis). Avec org_id, le même websocket annonce aussi les contacts de cette\norganisation\_: un seul websocket pour tous vos contacts. Un websocket\_:\nenvoyez votre jeton dans l'en-tête Authorization ; une page du site\nd'UBIK, qui ne peut pas mettre d'en-tête sur un websocket, l'envoie\nplutôt dans access_token.\n\nChaque message DATA dit ce qui a changé et comment, avec son id (la\nréponse 101 montre ses champs)\_: relisez-le avec sa route, un 404 veut\ndire qu'il a été supprimé. RECONNECT_SOON dit que le websocket se ferme\ndans close_in_ms millisecondes\_: ouvrez le prochain maintenant, et\ncontinuez de lire celui-ci jusqu'à ce qu'il se ferme. Le même changement\npeut alors arriver deux fois. Un websocket vit 10 minutes au plus ;\naprès une connexion perdue, ouvrez-en un nouveau\_: les changements faits\nentre-temps ne sont pas renvoyés, son message SEQ dit quelles listes\nrelire.\n\nUne fois ouvert, le websocket envoie un message SEQ avec le numéro de\nchangement de chaque liste qu'il suit, le seq que donne la route de\ncette liste. Le numéro que vous avez\_: rien n'a changé, ne relisez pas\nla liste. Un autre numéro\_: relisez-la, et gardez le numéro seulement si\ntoutes ses pages ont donné le même. Chaque changement avance le numéro\nd'exactement un, et son message DATA porte le nouveau numéro dans seq.\nPrenez ce numéro seulement s'il est le vôtre plus un et que vous avez\nrelu ce qui a changé. Sinon, gardez le vôtre\_: le prochain SEQ vous dira\nde relire la liste. Des messages DATA peuvent arriver avant le SEQ, et\ndans le désordre. Faites ces lectures une à la fois\_: une réponse en\nretard ne doit pas remplacer une réponse plus récente. Si les numéros ne\npeuvent pas être lus, aucun message SEQ ne vient\_: relisez vos listes.\n\nToutes les 20 secondes, le websocket envoie un message PING. Vous\npouvez y répondre par un message PONG qui porte le même data_base64 ;\nle websocket reste ouvert que vous répondiez ou non. Le PONG est le\nseul message à envoyer\_: un message qui n'est pas du JSON, dont le\ndata_base64 n'est pas du base64 ou du JSON, ou dont le type n'est pas\nPONG ferme le websocket.\n"
       parameters:
         - $ref: '#/components/parameters/AccessTokenQuery'
+        - $ref: '#/components/parameters/OrgIDFollowQuery'
       responses:
         '101':
           $ref: '#/components/responses/SwitchingProtocolsPersonal'
+        '400':
+          $ref: '#/components/responses/BadRequestOrgID'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1441,6 +1459,19 @@ components:
       example: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
       schema:
         type: string
+    OrgIDFollowQuery:
+      name: org_id
+      in: query
+      required: false
+      description: >-
+        Your organization's id, to follow its contacts on the same websocket too. The token must
+        then hold login:{org_id}:rw.
+      x-description-fr: >-
+        L'id de votre organisation, pour suivre aussi ses contacts sur le même websocket. Le jeton
+        doit alors avoir login:{org_id}:rw.
+      example: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+      schema:
+        type: string
     Q:
       name: q
       in: query
@@ -1480,7 +1511,7 @@ components:
           example:
             type: DATA
             data_base64: >-
-              eyJyZXNvdXJjZV90eXBlIjoiQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZCIsImlkIjoiNGU3YjJkOWEtMWM1Zi00YThlLWIzZDYtOWYyYTdjMWU1YjQ4In0=
+              eyJyZXNvdXJjZV90eXBlIjoiQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZCIsImlkIjoiNGU3YjJkOWEtMWM1Zi00YThlLWIzZDYtOWYyYTdjMWU1YjQ4Iiwic2VxIjozfQ==
     SwitchingProtocolsPersonal:
       description: >
         The websocket is open. The answer has no body; the content below is the JSON of each message
@@ -1495,7 +1526,7 @@ components:
           example:
             type: DATA
             data_base64: >-
-              eyJyZXNvdXJjZV90eXBlIjoiUEVSU09OQUxfQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IiIsImlkIjoiZDhiNWEyZjctM2U2Yy00YjlkLWExZjgtN2M0ZTJiOWQ2YTEzIn0=
+              eyJyZXNvdXJjZV90eXBlIjoiUEVSU09OQUxfQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IiIsImlkIjoiZDhiNWEyZjctM2U2Yy00YjlkLWExZjgtN2M0ZTJiOWQ2YTEzIiwic2VxIjozfQ==
     BadRequestOrgID:
       description: |
         Request refused:
@@ -1594,14 +1625,22 @@ components:
               value: |
                 Forbidden
     ForbiddenSocketMe:
-      description: |
+      description: >
         Refused:
+
         - The token is an API key's or a client's.
+
         - The token is an agent's impersonating someone.
+
         - The token names no person.
+
+        - org_id is sent and the token isn't from a member of that organization (it lacks
+        login:{org_id}:rw).
+
         - The request comes from a web page of another site.
+
         Body: plain text.
-      x-description-fr: "Refusé\_:\n- Le jeton est celui d'une clé d'API ou d'un client.\n- Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.\n- Le jeton ne nomme aucune personne.\n- La requête vient d'une page web d'un autre site.\nCorps\_: texte brut.\n"
+      x-description-fr: "Refusé\_:\n- Le jeton est celui d'une clé d'API ou d'un client.\n- Le jeton est celui d'un agent UBIK connecté à la place de quelqu'un.\n- Le jeton ne nomme aucune personne.\n- org_id est envoyé et le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- La requête vient d'une page web d'un autre site.\nCorps\_: texte brut.\n"
       content:
         text/plain:
           schema:
@@ -1613,6 +1652,10 @@ components:
               value: You cannot use personal contacts or views while impersonating
             no_person:
               value: access token has no identity
+            not_a_member:
+              value: >-
+                You need scope 'login:7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d:rw' to perform this
+                request
             other_site:
               value: |
                 Forbidden
@@ -1737,7 +1780,7 @@ components:
           format: int64
           description: When the contact was added, in Unix milliseconds.
           x-description-fr: Quand le contact a été ajouté, en millisecondes Unix.
-    ListContactResponse:
+    SearchContactResponse:
       type: object
       additionalProperties: false
       required:
@@ -1753,9 +1796,37 @@ components:
         total:
           type: integer
           minimum: 0
+          description: How many contacts match.
+          x-description-fr: Le nombre de contacts correspondants.
+    ListContactResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+        - seq
+      properties:
+        data:
+          type: array
+          description: The contacts.
+          x-description-fr: Les contacts.
+          items:
+            $ref: '#/components/schemas/Contact'
+        total:
+          type: integer
+          minimum: 0
           description: How many contacts match, all pages together.
           x-description-fr: Le nombre de contacts correspondants, toutes pages confondues.
-    ListPersonalContactResponse:
+        seq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            The change number of your organization's contacts: one more each time one of them is
+            added, changed or deleted. The same number means the same contacts. It counts the whole
+            list, whatever the filter or the page.
+          x-description-fr: "Le numéro de changement des contacts de votre organisation\_: un de plus chaque fois que l'un d'eux est ajouté, modifié ou supprimé. Le même numéro veut dire les mêmes contacts. Il compte toute la liste, peu importe le filtre ou la page."
+    SearchPersonalContactResponse:
       type: object
       additionalProperties: false
       required:
@@ -1771,8 +1842,36 @@ components:
         total:
           type: integer
           minimum: 0
+          description: How many contacts match.
+          x-description-fr: Le nombre de contacts correspondants.
+    ListPersonalContactResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - total
+        - seq
+      properties:
+        data:
+          type: array
+          description: The contacts.
+          x-description-fr: Les contacts.
+          items:
+            $ref: '#/components/schemas/PersonalContact'
+        total:
+          type: integer
+          minimum: 0
           description: How many contacts match, all pages together.
           x-description-fr: Le nombre de contacts correspondants, toutes pages confondues.
+        seq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            The change number of your personal contacts: one more each time one of them is added,
+            changed or deleted. The same number means the same contacts. It counts the whole list,
+            whatever the filter or the page.
+          x-description-fr: "Le numéro de changement de vos contacts personnels\_: un de plus chaque fois que l'un d'eux est ajouté, modifié ou supprimé. Le même numéro veut dire les mêmes contacts. Il compte toute la liste, peu importe le filtre ou la page."
     AddContactRequest:
       type: object
       additionalProperties: false
@@ -2325,6 +2424,7 @@ components:
       required:
         - data
         - total
+        - seq
       properties:
         data:
           type: array
@@ -2337,6 +2437,16 @@ components:
           minimum: 0
           description: How many views match, all pages together.
           x-description-fr: Le nombre de vues correspondantes, toutes pages confondues.
+        seq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            The change number of your contact views: one more each time one of them is added,
+            changed or deleted. The same number means the same views with the same members, for a
+            token with the same organizations, but a member's own name or numbers may have changed.
+            It counts the whole list, whatever the filter or the page.
+          x-description-fr: "Le numéro de changement de vos vues de contacts\_: un de plus chaque fois que l'une d'elles est ajoutée, modifiée ou supprimée. Le même numéro veut dire les mêmes vues avec les mêmes membres, pour un jeton qui a les mêmes organisations, mais le nom ou les numéros d'un membre peuvent avoir changé. Il compte toute la liste, peu importe le filtre ou la page."
     SocketMessage:
       type: object
       additionalProperties: false
@@ -2353,12 +2463,15 @@ components:
             - PONG
             - DATA
             - RECONNECT_SOON
+            - SEQ
           description: >-
             DATA, a change to re-read; PING, a check that the websocket is alive; RECONNECT_SOON,
-            the websocket closes soon; PONG, your answer to a PING.
+            the websocket closes soon; SEQ, the change numbers of the lists it follows, sent once
+            when it opens; PONG, your answer to a PING.
           x-description-fr: >-
             DATA, un changement à relire ; PING, une vérification que le websocket est actif ;
-            RECONNECT_SOON, le websocket se ferme bientôt ; PONG, votre réponse à un PING.
+            RECONNECT_SOON, le websocket se ferme bientôt ; SEQ, les numéros de changement des
+            listes qu'il suit, envoyés une fois à l'ouverture ; PONG, votre réponse à un PING.
         data_base64:
           type: string
           format: byte
@@ -2368,12 +2481,15 @@ components:
             The message's data, JSON in base64. DATA: a change, its fields below. PING:
             {"id":"..."}, to send back unchanged in your PONG. RECONNECT_SOON:
             {"close_in_ms":30000}, in how many milliseconds this websocket closes: open the next one
-            now. PONG: the PING's data_base64.
-          x-description-fr: "Les données du message, du JSON en base64. DATA\_: un changement, ses champs ci-dessous. PING\_: {\"id\":\"...\"}, à renvoyer tel quel dans votre PONG. RECONNECT_SOON\_: {\"close_in_ms\":30000}, dans combien de millisecondes ce websocket se ferme\_: ouvrez le prochain maintenant. PONG\_: le data_base64 du PING."
+            now. SEQ:
+            {"seq_list":[{"resource_type":"CONTACT","org_id":"7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d","seq":2}]},
+            one entry per list, resource_type and org_id as in a change. PONG: the PING's
+            data_base64.
+          x-description-fr: "Les données du message, du JSON en base64. DATA\_: un changement, ses champs ci-dessous. PING\_: {\"id\":\"...\"}, à renvoyer tel quel dans votre PONG. RECONNECT_SOON\_: {\"close_in_ms\":30000}, dans combien de millisecondes ce websocket se ferme\_: ouvrez le prochain maintenant. SEQ\_: {\"seq_list\":[{\"resource_type\":\"CONTACT\",\"org_id\":\"7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d\",\"seq\":2}]}, une entrée par liste, resource_type et org_id comme dans un changement. PONG\_: le data_base64 du PING."
       example:
         type: DATA
         data_base64: >-
-          eyJyZXNvdXJjZV90eXBlIjoiQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZCIsImlkIjoiNGU3YjJkOWEtMWM1Zi00YThlLWIzZDYtOWYyYTdjMWU1YjQ4In0=
+          eyJyZXNvdXJjZV90eXBlIjoiQ09OVEFDVCIsImFjdGlvbiI6IlVQREFURSIsIm9yZ19pZCI6IjdkMWYzYTVjLTJiNGUtNGY2YS04YzlkLTBlMWYyYTNiNGM1ZCIsImlkIjoiNGU3YjJkOWEtMWM1Zi00YThlLWIzZDYtOWYyYTdjMWU1YjQ4Iiwic2VxIjozfQ==
     ChangeNotice:
       type: object
       additionalProperties: false
@@ -2382,6 +2498,7 @@ components:
         - action
         - org_id
         - id
+        - seq
       description: >-
         Something changed, the data of a DATA message; re-read it with its route (a 404 means it was
         deleted).
@@ -2419,8 +2536,15 @@ components:
             The id of what changed. On the websocket of your personal contacts and views, "favorite"
             for your favorite view.
           x-description-fr: "L'id de ce qui a changé. Sur le websocket de vos contacts personnels et de vos vues, «\_favorite\_» pour votre vue favorite."
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 'The change number of the list after this change: one more than the change before it.'
+          x-description-fr: "Le numéro de changement de la liste après ce changement\_: un de plus que le changement d'avant."
       example:
         resource_type: CONTACT
         action: UPDATE
         org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
         id: 4e7b2d9a-1c5f-4a8e-b3d6-9f2a7c1e5b48
+        seq: 3
