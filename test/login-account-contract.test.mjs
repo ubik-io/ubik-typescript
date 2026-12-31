@@ -42,6 +42,7 @@ function validate(schemaName, value) {
 
 const ORG = "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d";
 const EMAIL = "julie.gagnon@example.com";
+const GROUP = "9b1f6c2e-5a3d-4f7b-8e1c-2d4a6b8c0e1f";
 const TOKEN_ROUTE = "POST /api/v1/auth/oauth/token";
 
 /** The file's operations: "METHOD /path/{param}" → operation. */
@@ -96,9 +97,14 @@ const calls = [
     (ubik) => ubik.loginAccounts().list(requestExample("POST /api/v1/auth/user/list").list_query),
   ],
   ["GET /api/v1/auth/user/{b64Email}", (ubik) => ubik.loginAccounts().get(EMAIL)],
+  [
+    "POST /api/v1/auth/group/list",
+    (ubik) => ubik.groups().list(requestExample("POST /api/v1/auth/group/list").list_query),
+  ],
+  ["GET /api/v1/auth/group/{group_id}", (ubik) => ubik.groups().get(GROUP)],
 ];
 
-test("the SDK calls every login account route of the file; the only other route is the token's", () => {
+test("the SDK calls every login account and group route of the file; the only other route is the token's", () => {
   assert.deepEqual(
     [...calls.map(([key]) => key), TOKEN_ROUTE].sort(),
     [...operations.keys()].sort(),
@@ -142,7 +148,7 @@ for (const [key, call] of calls) {
     }
 
     validate(content.schema.$ref.split("/").pop(), answer);
-    if (key === "POST /api/v1/auth/user/list") {
+    if (key.endsWith("/list")) {
       assert.deepEqual(result.data, answer.data);
       assert.equal(result.total, answer.total);
     } else {
@@ -173,6 +179,16 @@ test("the list body without arguments matches ListUserRequest", async () => {
   const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
   await ubik.loginAccounts().list();
   validate("ListUserRequest", JSON.parse(httpClient.requests[0].body));
+});
+
+test("the group list body without arguments matches ListGroupRequest; its page is the most the file takes", async () => {
+  const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
+  const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
+  await ubik.groups().list();
+  validate("ListGroupRequest", JSON.parse(httpClient.requests[0].body));
+  const { schemas } = openapi.components;
+  assert.equal(schemas.Limit.properties.nb_per_page.maximum, 100);
+  assert.match(schemas.GroupSort.properties.field_name.description, /Empty sorts by name/);
 });
 
 test("the file still says what the README and JSDoc say: list_query parts, empty sort by email, at most 100 per page, search's 100", () => {

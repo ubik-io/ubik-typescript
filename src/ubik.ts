@@ -34,6 +34,7 @@ import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
 import { Invoices } from "./invoice/invoices.js";
 import { IVR } from "./ivr/ivr.js";
+import { Groups } from "./login-account/groups.js";
 import { LoginAccounts } from "./login-account/login-accounts.js";
 import { Moh } from "./moh/moh.js";
 import { BillingIdentities } from "./org/billing-identities.js";
@@ -306,6 +307,11 @@ export class UBIK {
    */
   loginAccounts(): LoginAccounts {
     return new LoginAccounts(transportOf(this));
+  }
+
+  /** The organization's groups of login accounts, which can own users, phones, extensions and so on. */
+  groups(): Groups {
+    return new Groups(transportOf(this));
   }
 
   /**

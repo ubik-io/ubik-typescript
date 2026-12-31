@@ -24,8 +24,9 @@ paths:
 
         In this answer, language is always empty, call_recording_enabled is
         always false and call_recording_updated_timestamp_milli is always 0,
-        whatever the user's: read them with Get a user or List users.
-      x-description-fr: "Cherchez les utilisateurs de votre organisation par du texte, comme\ndans une boîte de recherche. Vous recevez les 100 premiers résultats\net le nombre total de résultats. Pour parcourir tous les utilisateurs\npage par page, utilisez Lister les utilisateurs.\n\nDans cette réponse, language est toujours vide, call_recording_enabled\nest toujours false et call_recording_updated_timestamp_milli est\ntoujours 0, quels que soient ceux de l'utilisateur\_: lisez-les avec\nLire un utilisateur ou Lister les utilisateurs.\n"
+        whatever the user's: read them with Get a user or List users. The
+        owners are the user's own.
+      x-description-fr: "Cherchez les utilisateurs de votre organisation par du texte, comme\ndans une boîte de recherche. Vous recevez les 100 premiers résultats\net le nombre total de résultats. Pour parcourir tous les utilisateurs\npage par page, utilisez Lister les utilisateurs.\n\nDans cette réponse, language est toujours vide, call_recording_enabled\nest toujours false et call_recording_updated_timestamp_milli est\ntoujours 0, quels que soient ceux de l'utilisateur\_: lisez-les avec\nLire un utilisateur ou Lister les utilisateurs. Les propriétaires sont\nbien ceux de l'utilisateur.\n"
       parameters:
         - $ref: '#/components/parameters/OrgID'
         - name: q
@@ -73,6 +74,13 @@ paths:
                       org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                       name: Garage Tremblay
                       creation_timestamp_milli: 1793628840000
+                    owner_list:
+                      - email: sophie.roy@example.com
+                        fullname: Sophie Roy
+                        picture_url: ''
+                    owner_auth_group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
                 total: 1
         '400':
           description: |
@@ -165,6 +173,13 @@ paths:
                       org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                       name: Garage Tremblay
                       creation_timestamp_milli: 1793628840000
+                    owner_list:
+                      - email: sophie.roy@example.com
+                        fullname: Sophie Roy
+                        picture_url: ''
+                    owner_auth_group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
                   - id: 3c9e1b7a-5d2f-4a8e-b6c1-9f4d2e7a1b35
                     org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                     fullname: Marc Tremblay
@@ -175,6 +190,8 @@ paths:
                     call_recording_enabled: true
                     call_recording_updated_timestamp_milli: 1793000000000
                     billing_identity: null
+                    owner_list: []
+                    owner_auth_group_list: []
                 total: 2
         '400':
           description: >
@@ -220,8 +237,8 @@ paths:
       x-summary-fr: Lire un utilisateur
       description: |
         Read one user: its name, its language, its login account, its call
-        recording add-on and its billing identity.
-      x-description-fr: "Lisez un utilisateur\_: son nom, sa langue, son compte d'accès, son\nmodule complémentaire Enregistrement des appels et son identité de\nfacturation.\n"
+        recording add-on, its billing identity and its owners.
+      x-description-fr: "Lisez un utilisateur\_: son nom, sa langue, son compte d'accès, son\nmodule complémentaire Enregistrement des appels, son identité de\nfacturation et ses propriétaires.\n"
       parameters:
         - $ref: '#/components/parameters/UserID'
         - $ref: '#/components/parameters/OrgID'
@@ -259,6 +276,13 @@ paths:
                   org_id: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
                   name: Garage Tremblay
                   creation_timestamp_milli: 1793628840000
+                owner_list:
+                  - email: sophie.roy@example.com
+                    fullname: Sophie Roy
+                    picture_url: ''
+                owner_auth_group_list:
+                  - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                    name: Clinique Rosemont
         '400':
           description: |
             Request refused:
@@ -325,9 +349,11 @@ components:
         true: auth_user holds only the login account's email and
         billing_identity only the billing identity's id, read from the user
         itself, without looking them up (faster); their other fields are empty
-        and scope_list is null. Any other value, or absent: the login account
-        and the billing identity are looked up and described.
-      x-description-fr: "true\_: auth_user contient seulement le courriel du compte d'accès, et\nbilling_identity seulement l'id de l'identité de facturation, lus dans\nl'utilisateur lui-même, sans les chercher (plus rapide) ; leurs\nautres champs sont vides et scope_list est null. Toute autre valeur, ou\nabsent\_: le compte d'accès et l'identité de facturation sont cherchés\net décrits.\n"
+        and scope_list is null. The owners hold only their email, and the
+        groups the last name known. Any other value, or absent: the login
+        account, the billing identity and the owners are looked up and
+        described.
+      x-description-fr: "true\_: auth_user contient seulement le courriel du compte d'accès, et\nbilling_identity seulement l'id de l'identité de facturation, lus dans\nl'utilisateur lui-même, sans les chercher (plus rapide) ; leurs\nautres champs sont vides et scope_list est null. Les propriétaires\nn'ont que leur courriel, et les groupes leur dernier nom connu. Toute\nautre valeur, ou absent\_: le compte d'accès, l'identité de facturation\net les propriétaires sont cherchés et décrits.\n"
       schema:
         type: string
   responses:
@@ -433,6 +459,8 @@ components:
         - call_recording_enabled
         - call_recording_updated_timestamp_milli
         - billing_identity
+        - owner_list
+        - owner_auth_group_list
       properties:
         id:
           type: string
@@ -493,6 +521,67 @@ components:
           x-description-fr: >-
             L'identité de facturation à laquelle vont les coûts de l'utilisateur. null quand ils ne
             sont pas catégorisés.
+        owner_list:
+          type: array
+          description: >-
+            The people who own the user, and can edit it without being an Administrator. Empty when
+            none.
+          x-description-fr: >-
+            Les personnes propriétaires de l'utilisateur, qui peuvent le modifier sans être
+            administrateur. Vide s'il n'y en a aucune.
+          items:
+            $ref: '#/components/schemas/Owner'
+        owner_auth_group_list:
+          type: array
+          description: >-
+            The groups that own the user; their members can edit it without being an Administrator.
+            Empty when none.
+          x-description-fr: >-
+            Les groupes propriétaires de l'utilisateur ; leurs membres peuvent le modifier sans être
+            administrateur. Vide s'il n'y en a aucun.
+          items:
+            $ref: '#/components/schemas/OwnerAuthGroup'
+    Owner:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - picture_url
+      description: A person who owns the user. With X-Flatten-Response true, only email is filled.
+      x-description-fr: >-
+        Une personne propriétaire de l'utilisateur. Avec X-Flatten-Response à true, seul email est
+        rempli.
+      properties:
+        email:
+          type: string
+          description: The person's email.
+          x-description-fr: Le courriel de la personne.
+        fullname:
+          type: string
+          description: The person's name.
+          x-description-fr: Le nom de la personne.
+        picture_url:
+          type: string
+          description: The address of the person's picture; empty without one.
+          x-description-fr: L'adresse de la photo de la personne ; vide sans photo.
+    OwnerAuthGroup:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      description: A group that owns the user.
+      x-description-fr: Un groupe propriétaire de l'utilisateur.
+      properties:
+        id:
+          type: string
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+        name:
+          type: string
+          description: The group's name.
+          x-description-fr: Le nom du groupe.
     GetUserResponseBillingIdentity:
       type: object
       additionalProperties: false

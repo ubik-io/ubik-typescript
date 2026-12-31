@@ -154,6 +154,46 @@ export interface PublicGetPhoneResponse {
    * What the person called hears when the recording of one of the phone's outgoing calls starts.
    */
   announcement_settings: AnnouncementSettings;
+  /**
+   * The people who own the phone. They may update it without phone:{org_id}:rw. Empty when none.
+   */
+  owner_list: Owner[];
+  /**
+   * The groups that own the phone. Their members may update it without phone:{org_id}:rw. Empty when none.
+   */
+  owner_auth_group_list: OwnerAuthGroup[];
+}
+
+/**
+ * A person who owns the phone. With X-Flatten-Response true, only email is filled.
+ */
+export interface Owner {
+  /**
+   * The person's email.
+   */
+  email: string;
+  /**
+   * The person's name.
+   */
+  fullname: string;
+  /**
+   * The address of the person's picture; empty without one.
+   */
+  picture_url: string;
+}
+
+/**
+ * A group that owns the phone.
+ */
+export interface OwnerAuthGroup {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * The group's name.
+   */
+  name: string;
 }
 
 export interface GetMohClassResponse {
@@ -223,7 +263,7 @@ export interface GetUserResponse {
    */
   creation_timestamp_milli: number;
   /**
-   * The user's sign-in account; null when the user has none, and in a flattened answer.
+   * The user's login account; null when the user has none, and in a flattened answer.
    */
   auth_user: GetUserResponseAuthUser | null;
   /**

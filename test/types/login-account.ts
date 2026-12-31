@@ -36,6 +36,22 @@ export async function app(ubik: UBIK): Promise<number> {
   // @ts-expect-error: get takes the email as is, a string
   await accounts.get({ email: "julie.gagnon@example.com" });
 
-  void [first, badFilter, known, uploaded];
+  const groupQuery: LoginAccounts.ListGroupQuery = {
+    sort: { field_name: "name", is_ascending: true },
+  };
+  const badGroupQuery: LoginAccounts.ListGroupQuery = {
+    // @ts-expect-error: the list sorts on the API's fields only
+    sort: { field_name: "member_count", is_ascending: true },
+  };
+  for await (const listed of ubik.groups().list(groupQuery)) {
+    const group: LoginAccounts.GetGroupResponse = await ubik.groups().get(listed.id);
+    const members: LoginAccounts.GroupMember[] = group.member_list;
+    count += members.length + listed.member_count;
+  }
+  const mine: LoginAccounts.UserGroup[] = account.group_list;
+  // @ts-expect-error: only an administrator adds one, in UBIK
+  await ubik.groups().add("Reception");
+
+  void [first, badFilter, known, uploaded, badGroupQuery, mine];
   return count;
 }

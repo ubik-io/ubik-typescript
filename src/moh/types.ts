@@ -65,6 +65,24 @@ export interface DescriptorUpdate {
      */
     value: OrderedFileUpdate[];
   } | null;
+  /**
+   * The emails of the people who own the music on hold, each a login account of your organization. They replace the ones it has; an empty list removes them all. An owner may update the music on hold without moh:{org_id}:rw, but not change its owners. Refused for the default one.
+   */
+  owner_email_list?: {
+    /**
+     * The emails, at most 1024.
+     */
+    value: string[];
+  } | null;
+  /**
+   * The ids of the groups that own the music on hold, each a group of your organization. They replace the ones it has; an empty list removes them all. Their members may update the music on hold without moh:{org_id}:rw, but not change its owners. Refused for the default one.
+   */
+  owner_auth_group_id_list?: {
+    /**
+     * The ids, at most 100.
+     */
+    value: string[];
+  } | null;
 }
 
 /**
@@ -119,6 +137,46 @@ export interface GetMohResponse {
    * When the music on hold was added, in Unix milliseconds.
    */
   creation_timestamp_milli: number;
+  /**
+   * The people who own the music on hold. They may update it without moh:{org_id}:rw. Empty when none.
+   */
+  owner_list: Owner[];
+  /**
+   * The groups that own the music on hold. Their members may update it without moh:{org_id}:rw. Empty when none.
+   */
+  owner_auth_group_list: OwnerAuthGroup[];
+}
+
+/**
+ * A person who owns the music on hold. With X-Flatten-Response true, only email is filled.
+ */
+export interface Owner {
+  /**
+   * The person's email.
+   */
+  email: string;
+  /**
+   * The person's name.
+   */
+  fullname: string;
+  /**
+   * The address of the person's picture; empty without one.
+   */
+  picture_url: string;
+}
+
+/**
+ * A group that owns the music on hold.
+ */
+export interface OwnerAuthGroup {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * The group's name.
+   */
+  name: string;
 }
 
 /**

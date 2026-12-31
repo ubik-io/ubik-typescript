@@ -209,10 +209,18 @@ export interface GeneralSettingsUpdate {
    */
   internal_extension_only?: BoolValue | null;
   /**
-   * The owners' emails, at most 1024, each a user of your organization.
-   * An owner may update the extension without extension:{org_id}:rw.
+   * The owners' emails, at most 1024, each a login account of your
+   * organization. An owner may update the extension without
+   * extension:{org_id}:rw, but not change its owners.
    */
   owner_email_list?: ArrStringValue | null;
+  /**
+   * The ids of the groups that own the extension, at most 100, each a
+   * group of your organization. An empty list removes them all; a null
+   * value is refused. Their members may update the extension
+   * without extension:{org_id}:rw, but not change its owners.
+   */
+  owner_auth_group_id_list?: ArrStringValue | null;
   /**
    * The time zone of the business hours and holidays, as a time zone name (America/Montreal).
    */
@@ -528,10 +536,15 @@ export interface GeneralSettings {
   internal_extension_only: boolean;
   /**
    * The extension's owners: they may update it without
-   * extension:{org_id}:rw. An owner who is no longer a user is left out
-   * (with X-Flatten-Response: true, every owner is kept, by email).
+   * extension:{org_id}:rw. An owner who no longer has a login
+   * account in your organization is left out (with X-Flatten-Response: true, every owner is kept, by email).
    */
   owner_list: Owner[];
+  /**
+   * The groups that own the extension: their members may update it
+   * without extension:{org_id}:rw. Empty when none.
+   */
+  owner_auth_group_list: OwnerAuthGroup[];
   /**
    * The time zone of the business hours and holidays, as a time zone name (America/Montreal).
    */
@@ -539,31 +552,45 @@ export interface GeneralSettings {
 }
 
 /**
- * An owner of the extension, a user of your organization.
+ * A group that owns the extension.
+ */
+export interface OwnerAuthGroup {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * The group's name.
+   */
+  name: string;
+}
+
+/**
+ * An owner of the extension, a login account of your organization.
  */
 export interface Owner {
   /**
-   * The user's email.
+   * The login account's email.
    */
   email: string;
   /**
-   * The user's full name; empty with X-Flatten-Response: true.
+   * The login account's full name; empty with X-Flatten-Response: true.
    */
   fullname: string;
   /**
-   * The user's language; empty with X-Flatten-Response: true.
+   * The login account's language; empty with X-Flatten-Response: true.
    */
   language: string;
   /**
-   * The user's rights, as scopes; null with X-Flatten-Response: true.
+   * The login account's rights, as scopes; null with X-Flatten-Response: true.
    */
   scope_list: string[] | null;
   /**
-   * The link to the user's picture; empty when none or with X-Flatten-Response: true.
+   * The link to the login account's picture; empty when none or with X-Flatten-Response: true.
    */
   picture_url: string;
   /**
-   * The user's last activity, in Unix milliseconds; 0 with X-Flatten-Response: true.
+   * The login account's last activity, in Unix milliseconds; 0 with X-Flatten-Response: true.
    */
   last_activity_timestamp_milli: number;
 }
@@ -727,7 +754,7 @@ export interface GetUserResponse {
    */
   creation_timestamp_milli: number;
   /**
-   * The user's sign-in account; null when the user has none.
+   * The user's login account; null when the user has none.
    */
   auth_user: GetUserResponseAuthUser | null;
   /**
@@ -737,7 +764,7 @@ export interface GetUserResponse {
 }
 
 /**
- * A user's sign-in account.
+ * A user's login account.
  */
 export interface GetUserResponseAuthUser {
   /**

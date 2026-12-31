@@ -77,6 +77,46 @@ export interface GetUserResponse {
    * The billing identity the user's costs go to. null when they aren't categorized.
    */
   billing_identity: GetUserResponseBillingIdentity | null;
+  /**
+   * The people who own the user, and can edit it without being an Administrator. Empty when none.
+   */
+  owner_list: Owner[];
+  /**
+   * The groups that own the user; their members can edit it without being an Administrator. Empty when none.
+   */
+  owner_auth_group_list: OwnerAuthGroup[];
+}
+
+/**
+ * A person who owns the user. With X-Flatten-Response true, only email is filled.
+ */
+export interface Owner {
+  /**
+   * The person's email.
+   */
+  email: string;
+  /**
+   * The person's name.
+   */
+  fullname: string;
+  /**
+   * The address of the person's picture; empty without one.
+   */
+  picture_url: string;
+}
+
+/**
+ * A group that owns the user.
+ */
+export interface OwnerAuthGroup {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * The group's name.
+   */
+  name: string;
 }
 
 /**

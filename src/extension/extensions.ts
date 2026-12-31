@@ -40,6 +40,11 @@ interface AddExtensionRequest {
    * (America/Montreal).
    */
   timezone: string;
+  /**
+   * The id of the group that will own the extension (ubik.groups()). Absent or
+   * empty, no group owns it.
+   */
+  auth_group_id?: string;
 }
 
 /**
@@ -176,7 +181,7 @@ export class Extensions {
       method: "DELETE",
       path: `/api/v1/extension/${segment(id, "id")}`,
       query: { org_id: transport.orgId },
-      scopes: [`extension:${transport.orgId}:rw`],
+      scopes: extensionWriteScopes(transport.orgId),
     });
   }
 }
@@ -222,6 +227,7 @@ export declare namespace Extensions {
   export type VoicemailSettings = Types.VoicemailSettings;
   export type VoicemailNotification = Types.VoicemailNotification;
   export type GeneralSettings = Types.GeneralSettings;
+  export type OwnerAuthGroup = Types.OwnerAuthGroup;
   export type Owner = Types.Owner;
   export type GetPhoneResponse = Types.GetPhoneResponse;
   export type GetMohClassResponse = Types.GetMohClassResponse;

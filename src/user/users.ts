@@ -39,8 +39,7 @@ function userReadScopes(orgId: string): string[] {
  * extensions belong to. Get it with ubik.users(). They aren't the
  * login accounts people sign in to UBIK with, which are ubik.loginAccounts(): a
  * user may be linked to one (auth_user), or have none. Reading needs no right:
- * every API key can. Only an administrator adds, changes or removes one, in
- * UBIK.
+ * every API key can. They are added, changed and removed in UBIK.
  */
 export class Users {
   readonly #transport: Transport;
@@ -129,6 +128,8 @@ export declare namespace Users {
   export type UserFieldName = Types.UserFieldName;
   export type ListUserResponse = Types.ListUserResponse;
   export type GetUserResponse = Types.GetUserResponse;
+  export type Owner = Types.Owner;
+  export type OwnerAuthGroup = Types.OwnerAuthGroup;
   export type GetUserResponseBillingIdentity = Types.GetUserResponseBillingIdentity;
   export type GetUserResponseAuthUser = Types.GetUserResponseAuthUser;
 }

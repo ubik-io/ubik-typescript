@@ -84,7 +84,7 @@ export interface DescriptorUpdate {
    */
   holidays?: HolidaysUpdate | null;
   /**
-   * The time zone and the language.
+   * The time zone, the language and the owners.
    */
   general_settings?: GeneralSettingsUpdate | null;
   /**
@@ -197,7 +197,7 @@ export interface ArrHolidayValue {
 }
 
 /**
- * The time zone and the language. Each part left out or null stays as it is.
+ * The time zone, the language and the owners. Each part left out or null stays as it is.
  */
 export interface GeneralSettingsUpdate {
   /**
@@ -208,6 +208,24 @@ export interface GeneralSettingsUpdate {
    * The number's language, en or fr.
    */
   language?: StringValue | null;
+  /**
+   * The emails of the people who own the phone number, each a login account of your organization. They replace the ones it has; an empty list removes them all. An owner may update the phone number without phone-number:{org_id}:rw, but not change its owners.
+   */
+  owner_email_list?: {
+    /**
+     * The emails, at most 1024.
+     */
+    value: string[];
+  } | null;
+  /**
+   * The ids of the groups that own the phone number, each a group of your organization. They replace the ones it has; an empty list removes them all. Their members may update the phone number without phone-number:{org_id}:rw, but not change its owners.
+   */
+  owner_auth_group_id_list?: {
+    /**
+     * The ids, at most 100.
+     */
+    value: string[];
+  } | null;
 }
 
 /**
@@ -286,7 +304,7 @@ export interface GetPhoneNumberResponse {
    */
   holidays: PublicHolidays;
   /**
-   * The time zone and the language.
+   * The time zone, the language and the owners.
    */
   general_settings: GeneralSettings;
   /**
@@ -649,7 +667,7 @@ export interface FixedHoliday {
 }
 
 /**
- * The time zone and the language.
+ * The time zone, the language and the owners.
  */
 export interface GeneralSettings {
   /**
@@ -660,6 +678,46 @@ export interface GeneralSettings {
    * The number's language, en or fr.
    */
   language: string;
+  /**
+   * The people who own the phone number. They may update it without phone-number:{org_id}:rw. Empty when none.
+   */
+  owner_list: Owner[];
+  /**
+   * The groups that own the phone number. Their members may update it without phone-number:{org_id}:rw. Empty when none.
+   */
+  owner_auth_group_list: OwnerAuthGroup[];
+}
+
+/**
+ * A person who owns the phone number. With X-Flatten-Response true, only email is filled.
+ */
+export interface Owner {
+  /**
+   * The person's email.
+   */
+  email: string;
+  /**
+   * The person's name.
+   */
+  fullname: string;
+  /**
+   * The address of the person's picture; empty without one.
+   */
+  picture_url: string;
+}
+
+/**
+ * A group that owns the phone number.
+ */
+export interface OwnerAuthGroup {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * The group's name.
+   */
+  name: string;
 }
 
 /**

@@ -27,6 +27,7 @@
     "contact.ts",
     "contact-copy.ts",
     "voicemail.ts",
-    "call-conversation.ts"
+    "call-conversation.ts",
+    "owners.ts"
   ]
 }

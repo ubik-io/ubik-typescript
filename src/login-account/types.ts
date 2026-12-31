@@ -24,6 +24,9 @@ export type PictureSource = "" | "UPLOAD" | "OAUTH2_GOOGLE" | "OAUTH2_MICROSOFT"
 export type MFAMethod = "EMAIL" | "TOTP" | "PASSKEY" | (string & {});
 
 /** The values the API accepts. */
+export type GroupFieldName = "id" | "name" | "billing_identity_id" | "creation_timestamp_milli";
+
+/** The values the API accepts. */
 export type UserFieldName = "email" | "fullname" | "last_activity_timestamp_milli";
 
 export interface ListUserResponse {
@@ -74,6 +77,33 @@ export interface GetUserResponse {
    * The login account's second sign-in factors.
    */
   mfa_config_list: MFAConfig[];
+  /**
+   * The groups of this organization the login account is a member of, by name. Empty when none.
+   */
+  group_list: UserGroup[];
+  /**
+   * The ids of the groups of this organization that own the login account. Empty when none.
+   */
+  owner_auth_group_id_list: string[];
+}
+
+export interface UserGroup {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * The group's name.
+   */
+  name: string;
+  /**
+   * true when the group's members can create for it (a user, a phone, an extension and so on). What they create belongs to the group.
+   */
+  can_create: boolean;
+  /**
+   * The id of the group's billing identity; empty when none.
+   */
+  billing_identity_id: string;
 }
 
 export interface MFAConfig {
@@ -97,4 +127,92 @@ export interface MFAConfig {
    * For a passkey, when it was last used (when it was added, if never used), in Unix milliseconds; 0 for EMAIL and TOTP.
    */
   last_activity_timestamp_milli: number;
+}
+
+export interface ListGroupResponse {
+  /**
+   * The groups of this page.
+   */
+  data: GroupInList[];
+  /**
+   * How many groups match, all pages together.
+   */
+  total: number;
+}
+
+export interface GroupInList {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * The group's name. Two groups of an organization never have the same name, whatever the capitals.
+   */
+  name: string;
+  /**
+   * true when the group's members can create for it (a user, a phone, an extension and so on). What they create belongs to the group.
+   */
+  can_create: boolean;
+  /**
+   * The id of the group's billing identity; empty when none.
+   */
+  billing_identity_id: string;
+  /**
+   * When the group was created, in Unix milliseconds.
+   */
+  creation_timestamp_milli: number;
+  /**
+   * How many members the group has.
+   */
+  member_count: number;
+}
+
+export interface GetGroupResponse {
+  /**
+   * The group's id.
+   */
+  id: string;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * The group's name. Two groups of an organization never have the same name, whatever the capitals.
+   */
+  name: string;
+  /**
+   * true when the group's members can create for it (a user, a phone, an extension and so on). What they create belongs to the group.
+   */
+  can_create: boolean;
+  /**
+   * The id of the group's billing identity; empty when none.
+   */
+  billing_identity_id: string;
+  /**
+   * When the group was created, in Unix milliseconds.
+   */
+  creation_timestamp_milli: number;
+  /**
+   * The group's members, by email. Empty when none.
+   */
+  member_list: GroupMember[];
+}
+
+export interface GroupMember {
+  /**
+   * The member's email, which identifies them.
+   */
+  email: string;
+  /**
+   * The member's name.
+   */
+  fullname: string;
+  /**
+   * The address of the member's picture; empty when none.
+   */
+  picture_url: string;
 }

@@ -63,6 +63,13 @@ paths:
                           filename: Hold music.wav
                         order: 1
                     creation_timestamp_milli: 1790806460000
+                    owner_list:
+                      - email: julie.gagnon@example.com
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                    owner_auth_group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
                 total: 1
         '400':
           description: |
@@ -157,6 +164,13 @@ paths:
                           filename: Hold music.wav
                         order: 1
                     creation_timestamp_milli: 1790806460000
+                    owner_list:
+                      - email: julie.gagnon@example.com
+                        fullname: Julie Gagnon
+                        picture_url: ''
+                    owner_auth_group_list:
+                      - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                        name: Clinique Rosemont
                 total: 1
         '400':
           description: >
@@ -233,6 +247,13 @@ paths:
                       filename: Hold music.wav
                     order: 1
                 creation_timestamp_milli: 1790806460000
+                owner_list:
+                  - email: julie.gagnon@example.com
+                    fullname: Julie Gagnon
+                    picture_url: ''
+                owner_auth_group_list:
+                  - id: c4b1f0a7-3d58-4e92-8a6f-2b7d9e1c5a34
+                    name: Clinique Rosemont
         '400':
           $ref: '#/components/responses/BadRequestOrgID'
         '401':
@@ -269,8 +290,8 @@ paths:
       summary: Update a music on hold
       x-summary-fr: Modifier une musique en attente
       description: |
-        Change a music on hold's description, its audio files, or both. Send only
-        the parts to change: a part left out or null stays as it is.
+        Change a music on hold's description, its audio files or its owners. Send
+        only the parts to change: a part left out or null stays as it is.
         audio_file_list replaces the whole list: send every file to keep, not only
         the new ones. An empty list takes them all out. The audio files themselves
         are not removed. The default one, default, can't be renamed; its audio
@@ -281,7 +302,13 @@ paths:
         file, and wait until its conversion is DONE) or one from List the system
         music (SYSTEM). The example does it for the one added in Add a music on
         hold's example.
-      x-description-fr: "Changez la description d'une musique en attente, ses fichiers audio, ou\nles deux. Envoyez seulement les parties à changer\_: une partie absente ou\nnull reste telle quelle. audio_file_list remplace toute la liste\_: envoyez\nchaque fichier à garder, pas seulement les nouveaux. Une liste vide les\nretire tous. Les fichiers audio eux-mêmes ne sont pas supprimés.\nCelle par défaut, default, ne peut pas être renommée ; ses fichiers audio\npeuvent changer.\n\nPour donner ses fichiers à une musique en attente que vous venez\nd'ajouter, envoyez-les ici. Un fichier est soit l'un des vôtres (CUSTOM\_:\nconvertissez-le d'abord avec Convertir un fichier audio, et attendez que\nsa conversion soit terminée, DONE), soit une musique du système,\ndonnée par Lister les musiques du système (SYSTEM). L'exemple le fait pour\ncelle qui est ajoutée dans l'exemple d'Ajouter une musique en attente.\n"
+
+        A login account that is one of the music on hold's owners (owner_list), or a member
+        of a group that owns it (owner_auth_group_list), may update it with
+        login:{org_id}:rw alone, except its owners. An API key is never an owner:
+        it needs moh:{org_id}:rw. The default one has no owner: every phone
+        without its own music on hold plays it.
+      x-description-fr: "Changez la description d'une musique en attente, ses fichiers audio ou\nses propriétaires. Envoyez seulement les parties à changer\_: une partie\nabsente ou null reste telle quelle. audio_file_list remplace toute la liste\_: envoyez\nchaque fichier à garder, pas seulement les nouveaux. Une liste vide les\nretire tous. Les fichiers audio eux-mêmes ne sont pas supprimés.\nCelle par défaut, default, ne peut pas être renommée ; ses fichiers audio\npeuvent changer.\n\nPour donner ses fichiers à une musique en attente que vous venez\nd'ajouter, envoyez-les ici. Un fichier est soit l'un des vôtres (CUSTOM\_:\nconvertissez-le d'abord avec Convertir un fichier audio, et attendez que\nsa conversion soit terminée, DONE), soit une musique du système,\ndonnée par Lister les musiques du système (SYSTEM). L'exemple le fait pour\ncelle qui est ajoutée dans l'exemple d'Ajouter une musique en attente.\n\nUn compte d'accès qui est un des propriétaires de la musique en attente\n(owner_list), ou un membre d'un groupe qui en est propriétaire\n(owner_auth_group_list), peut la modifier avec login:{org_id}:rw\nseulement, sauf ses propriétaires. Une clé d'API n'est jamais\npropriétaire\_: il lui faut moh:{org_id}:rw. Celle par défaut n'a pas de\npropriétaire\_: tous les téléphones sans leur propre musique en attente la\njouent.\n"
       parameters:
         - $ref: '#/components/parameters/MohID'
         - $ref: '#/components/parameters/FlattenResponse'
@@ -332,6 +359,8 @@ paths:
                       filename: JAZZ
                     order: 2
                 creation_timestamp_milli: 1793629800000
+                owner_list: []
+                owner_auth_group_list: []
         '400':
           description: >
             Request refused, nothing changed:
@@ -357,8 +386,17 @@ paths:
 
             - A SYSTEM file's id isn't one of the system music's.
 
+            - owner_email_list has no value, more than 1024 emails, or an email that isn't valid or
+            isn't a login account of your organization.
+
+            - owner_auth_group_id_list has no value, more than 100 groups, or one that doesn't exist
+            in your organization.
+
+            - owner_email_list or owner_auth_group_id_list is sent for the default music on hold,
+            default.
+
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- description change celle de la musique en attente par défaut, default.\n- audio_file_list a plus de 16 fichiers.\n- Les ordres ne sont pas 1, 2, 3... sans trou ni répétition.\n- Le même fichier est deux fois dans la liste.\n- Un file_type n'est pas CUSTOM ou SYSTEM.\n- Un fichier CUSTOM n'est pas un fichier audio converti de votre organisation, sa conversion n'est pas terminée (DONE), ou il a été supprimé depuis.\n- L'id d'un fichier SYSTEM n'est pas celui d'une musique du système.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée, rien n'est changé\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est envoyée vide.\n- description change celle de la musique en attente par défaut, default.\n- audio_file_list a plus de 16 fichiers.\n- Les ordres ne sont pas 1, 2, 3... sans trou ni répétition.\n- Le même fichier est deux fois dans la liste.\n- Un file_type n'est pas CUSTOM ou SYSTEM.\n- Un fichier CUSTOM n'est pas un fichier audio converti de votre organisation, sa conversion n'est pas terminée (DONE), ou il a été supprimé depuis.\n- L'id d'un fichier SYSTEM n'est pas celui d'une musique du système.\n- owner_email_list n'a pas de value, a plus de 1024 courriels, ou un courriel invalide ou qui n'est pas celui d'un compte d'accès de votre organisation.\n- owner_auth_group_id_list n'a pas de value, a plus de 100 groupes, ou un groupe qui n'existe pas dans votre organisation.\n- owner_email_list ou owner_auth_group_id_list est envoyé pour la musique en attente par défaut, default.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -366,12 +404,18 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: |
+          description: >
             Refused:
+
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
-            - The token can't write music on hold (moh:{org_id}:rw).
+
+            - The token can't write music on hold (moh:{org_id}:rw), and its login account isn't one
+            of the music on hold's owners, nor in a group that owns it.
+
+            - The token can't write music on hold, and the request changes the owners.
+
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw).\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw), et son compte d'accès n'est pas un des propriétaires de la musique en attente, ni dans un groupe qui en est propriétaire.\n- Le jeton ne permet pas de modifier les musiques en attente, et la requête change les propriétaires.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -381,6 +425,10 @@ paths:
                   value: Your access_token does not give you access to this org
                 cannot_write_music_on_hold:
                   value: Your access_token does not give you access to write music on hold
+                cannot_change_owners:
+                  value: >-
+                    Your access_token does not give you access to change the owners of this music on
+                    hold
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -404,13 +452,11 @@ paths:
         to your organization's default music on hold shortly after. That default
         one has no audio file until you give it some. The default one, default,
         can't be removed. The removed one's audio files are kept.
-      x-description-fr: |
-        Supprimez une musique en attente. C'est irréversible. Les téléphones qui
-        l'utilisent passent peu après à la musique en attente par défaut de votre
-        organisation. Cette musique par défaut n'a aucun fichier audio tant que
-        vous ne lui en donnez pas. Celle par défaut, default, ne peut pas être
-        supprimée. Les fichiers audio de la musique en attente supprimée sont
-        conservés.
+
+        A member of a group that can create may remove a music on hold with
+        login:{org_id}:rw alone, when it belongs only to groups of theirs that can
+        create. An API key is in no group: it needs moh:{org_id}:rw.
+      x-description-fr: "Supprimez une musique en attente. C'est irréversible. Les téléphones qui\nl'utilisent passent peu après à la musique en attente par défaut de votre\norganisation. Cette musique par défaut n'a aucun fichier audio tant que\nvous ne lui en donnez pas. Celle par défaut, default, ne peut pas être\nsupprimée. Les fichiers audio de la musique en attente supprimée sont\nconservés.\n\nUn membre d'un groupe qui peut créer peut supprimer une musique en attente\navec login:{org_id}:rw seulement, quand elle appartient seulement à des\ngroupes dont le membre fait partie et qui peuvent créer. Une clé d'API\nn'est dans aucun groupe\_: il lui faut moh:{org_id}:rw.\n"
       parameters:
         - $ref: '#/components/parameters/MohID'
         - $ref: '#/components/parameters/OrgID'
@@ -441,12 +487,16 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: |
+          description: >
             Refused:
+
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
-            - The token can't write music on hold (moh:{org_id}:rw).
+
+            - The token can't write music on hold (moh:{org_id}:rw), and the music on hold doesn't
+            belong only to groups of its login account that can create.
+
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw).\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw), et la musique en attente n'appartient pas seulement à des groupes du membre qui peuvent créer.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -479,7 +529,12 @@ paths:
         Add a music on hold to your organization. It takes two calls: this one
         creates it with no audio file, then Update a music on hold, with the id
         of this answer, sets its files.
-      x-description-fr: "Ajoutez une musique en attente à votre organisation. Il faut deux appels\_:\ncelui-ci la crée sans fichier audio, puis Modifier une musique en attente,\navec l'id de cette réponse, lui donne ses fichiers.\n"
+
+        A member of a group that can create may add a music on hold with
+        login:{org_id}:rw alone: auth_group_id must then name that group, which
+        owns the new music on hold. An API key is in no group: it needs
+        moh:{org_id}:rw.
+      x-description-fr: "Ajoutez une musique en attente à votre organisation. Il faut deux appels\_:\ncelui-ci la crée sans fichier audio, puis Modifier une musique en attente,\navec l'id de cette réponse, lui donne ses fichiers.\n\nUn membre d'un groupe qui peut créer peut ajouter une musique en attente\navec login:{org_id}:rw seulement\_: auth_group_id doit alors nommer ce\ngroupe, qui devient propriétaire de la nouvelle musique en attente. Une\nclé d'API n'est dans aucun groupe\_: il lui faut moh:{org_id}:rw.\n"
       parameters:
         - $ref: '#/components/parameters/FlattenResponse'
       requestBody:
@@ -509,14 +564,17 @@ paths:
                 description: Support line
                 audio_file_list: []
                 creation_timestamp_milli: 1793629800000
+                owner_list: []
+                owner_auth_group_list: []
         '400':
           description: |
             Request refused:
             - The body isn't JSON, or a field has the wrong type.
             - org_id is empty.
             - description is empty.
+            - auth_group_id names a group that doesn't exist in your organization.
             Body: plain text, naming the problem.
-          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide.\nCorps\_: texte brut, qui nomme le problème.\n"
+          x-description-fr: "Requête refusée\_:\n- Le corps n'est pas du JSON, ou un champ a le mauvais type.\n- org_id est vide.\n- description est vide.\n- auth_group_id nomme un groupe qui n'existe pas dans votre organisation.\nCorps\_: texte brut, qui nomme le problème.\n"
           content:
             text/plain:
               schema:
@@ -524,12 +582,19 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: |
+          description: >
             Refused:
+
             - The token isn't from a member of this organization (it lacks login:{org_id}:rw).
-            - The token can't write music on hold (moh:{org_id}:rw).
+
+            - The token can't write music on hold (moh:{org_id}:rw), and auth_group_id is empty or
+            the token is an API key's.
+
+            - The token can't write music on hold, and its login account isn't in the group of
+            auth_group_id, or the group's members can't create.
+
             Body: plain text.
-          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw).\nCorps\_: texte brut.\n"
+          x-description-fr: "Refusé\_:\n- Le jeton n'est pas celui d'un membre de cette organisation (il n'a pas login:{org_id}:rw).\n- Le jeton ne permet pas de modifier les musiques en attente (moh:{org_id}:rw), et auth_group_id est vide ou le jeton est celui d'une clé d'API.\n- Le jeton ne permet pas de modifier les musiques en attente, et son compte d'accès n'est pas dans le groupe de auth_group_id, ou les membres du groupe ne peuvent pas créer.\nCorps\_: texte brut.\n"
           content:
             text/plain:
               schema:
@@ -539,6 +604,8 @@ paths:
                   value: Your access_token does not give you access to this org
                 cannot_write_music_on_hold:
                   value: Your access_token does not give you access to write music on hold
+                not_for_this_group:
+                  value: You cannot create for this group
         '500':
           $ref: '#/components/responses/ServerError'
   /api/v1/moh/system-audio:
@@ -729,9 +796,10 @@ components:
       required: false
       description: |
         true: the answer names your audio files (CUSTOM) by their id only,
-        with an empty filename, without looking them up (faster). Any other
-        value, or absent: their names are looked up.
-      x-description-fr: "true\_: la réponse nomme vos fichiers audio (CUSTOM) par leur id\nseulement, avec un filename vide, sans les chercher (plus rapide). Toute\nautre valeur, ou absent\_: leurs noms sont cherchés.\n"
+        with an empty filename, without looking them up (faster); its owners
+        have only their email, and the groups that own it the last name known.
+        Any other value, or absent: they are looked up.
+      x-description-fr: "true\_: la réponse nomme vos fichiers audio (CUSTOM) par leur id\nseulement, avec un filename vide, sans les chercher (plus rapide) ; ses\npropriétaires ont seulement leur courriel, et les groupes propriétaires\nleur dernier nom connu. Toute autre valeur, ou absent\_: ils sont cherchés.\n"
       schema:
         type: string
   responses:
@@ -961,6 +1029,14 @@ components:
           x-description-fr: >-
             La description de la musique en attente, affichée comme son nom. Les espaces aux deux
             bouts et les caractères de contrôle sont retirés.
+        auth_group_id:
+          type: string
+          description: >-
+            The id of the group that will own the music on hold. Absent or empty, no group owns it;
+            only a token with moh:{org_id}:rw can leave it out.
+          x-description-fr: >-
+            L'id du groupe qui sera propriétaire de la musique en attente. Absent ou vide, aucun
+            groupe n'en est propriétaire ; seul un jeton avec moh:{org_id}:rw peut l'omettre.
     UpdateMohRequest:
       type: object
       additionalProperties: false
@@ -1022,6 +1098,54 @@ components:
               x-description-fr: Chaque fichier audio à jouer, 16 au plus, chacun une fois. Vide, aucun.
               items:
                 $ref: '#/components/schemas/OrderedFileUpdate'
+        owner_email_list:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: >-
+            The emails of the people who own the music on hold, each a login account of your
+            organization. They replace the ones it has; an empty list removes them all. An owner may
+            update the music on hold without moh:{org_id}:rw, but not change its owners. Refused for
+            the default one.
+          x-description-fr: >-
+            Les courriels des personnes propriétaires de la musique en attente, chacun celui d'un
+            compte d'accès de votre organisation. Ils remplacent ceux en place ; une liste vide les
+            retire tous. Un propriétaire peut modifier la musique en attente sans moh:{org_id}:rw,
+            mais pas changer ses propriétaires. Refusé pour celle par défaut.
+          properties:
+            value:
+              type: array
+              maxItems: 1024
+              description: The emails, at most 1024.
+              x-description-fr: Les courriels, au plus 1024.
+              items:
+                type: string
+        owner_auth_group_id_list:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+            - value
+          description: >-
+            The ids of the groups that own the music on hold, each a group of your organization.
+            They replace the ones it has; an empty list removes them all. Their members may update
+            the music on hold without moh:{org_id}:rw, but not change its owners. Refused for the
+            default one.
+          x-description-fr: >-
+            Les id des groupes propriétaires de la musique en attente, chacun un groupe de votre
+            organisation. Ils remplacent ceux en place ; une liste vide les retire tous. Leurs
+            membres peuvent modifier la musique en attente sans moh:{org_id}:rw, mais pas changer
+            ses propriétaires. Refusé pour celle par défaut.
+          properties:
+            value:
+              type: array
+              maxItems: 100
+              description: The ids, at most 100.
+              x-description-fr: Les id, au plus 100.
+              items:
+                type: string
     OrderedFileUpdate:
       type: object
       additionalProperties: false
@@ -1079,6 +1203,8 @@ components:
         - description
         - audio_file_list
         - creation_timestamp_milli
+        - owner_list
+        - owner_auth_group_list
       properties:
         id:
           type: string
@@ -1107,6 +1233,67 @@ components:
           format: int64
           description: When the music on hold was added, in Unix milliseconds.
           x-description-fr: Quand la musique en attente a été ajoutée, en millisecondes Unix.
+        owner_list:
+          type: array
+          description: >-
+            The people who own the music on hold. They may update it without moh:{org_id}:rw. Empty
+            when none.
+          x-description-fr: >-
+            Les personnes propriétaires de la musique en attente. Elles peuvent la modifier sans
+            moh:{org_id}:rw. Vide s'il n'y en a aucune.
+          items:
+            $ref: '#/components/schemas/Owner'
+        owner_auth_group_list:
+          type: array
+          description: >-
+            The groups that own the music on hold. Their members may update it without
+            moh:{org_id}:rw. Empty when none.
+          x-description-fr: >-
+            Les groupes propriétaires de la musique en attente. Leurs membres peuvent la modifier
+            sans moh:{org_id}:rw. Vide s'il n'y en a aucun.
+          items:
+            $ref: '#/components/schemas/OwnerAuthGroup'
+    Owner:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - fullname
+        - picture_url
+      description: A person who owns the music on hold. With X-Flatten-Response true, only email is filled.
+      x-description-fr: >-
+        Une personne propriétaire de la musique en attente. Avec X-Flatten-Response à true, seul
+        email est rempli.
+      properties:
+        email:
+          type: string
+          description: The person's email.
+          x-description-fr: Le courriel de la personne.
+        fullname:
+          type: string
+          description: The person's name.
+          x-description-fr: Le nom de la personne.
+        picture_url:
+          type: string
+          description: The address of the person's picture; empty without one.
+          x-description-fr: L'adresse de la photo de la personne ; vide sans photo.
+    OwnerAuthGroup:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      description: A group that owns the music on hold.
+      x-description-fr: Un groupe propriétaire de la musique en attente.
+      properties:
+        id:
+          type: string
+          description: The group's id.
+          x-description-fr: L'id du groupe.
+        name:
+          type: string
+          description: The group's name.
+          x-description-fr: Le nom du groupe.
     OrderedFile:
       type: object
       additionalProperties: false
