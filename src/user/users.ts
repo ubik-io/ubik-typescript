@@ -14,18 +14,18 @@
  * limitations under the License.
  */
 
-import { base64Encode } from "../internal/base64.js";
-import { trimSpace } from "../internal/normalize-text.js";
+import { normalizeText } from "../internal/normalize-text.js";
 import { listPages } from "../internal/pages.js";
+import { segment } from "../internal/segment.js";
 import type { Transport } from "../internal/transport.js";
 import type { ListQuery, PagePromise } from "../list.js";
 import type * as Types from "./types.js";
 import type { GetUserResponse, ListUserResponse, UserFieldName } from "./types.js";
 
 /**
- * What ubik.users().list() takes: the filters, the order and the page.
- * Every part is optional: every user, by email ascending, 100 per page (the
- * most), page 1.
+ * What ubik.users().list() takes: the filters, the order and the
+ * page. Every part is optional: every user, by name, 100 per page (the most),
+ * page 1.
  */
 type ListUserQuery = ListQuery<UserFieldName>;
 
@@ -35,24 +35,12 @@ function userReadScopes(orgId: string): string[] {
 }
 
 /**
- * The email as the path wants it: the standard base64 of its UTF-8 bytes,
- * as is (the API decodes no percent-encoding). A base64 holding a / would
- * split the path: refused before sending.
- */
-function emailSegment(email: string): string {
-  if (typeof email !== "string" || email === "") {
-    throw new Error("email is required");
-  }
-  const encoded = base64Encode(new TextEncoder().encode(email));
-  if (encoded.includes("/")) {
-    throw new Error(`The API can't read the email ${JSON.stringify(email)}: its base64 holds a /`);
-  }
-  return encoded;
-}
-
-/**
- * The organization's users. Get it with ubik.users(). Reading needs no
- * right: every API key can.
+ * The phone system's users: the people of the organization its phones and
+ * extensions belong to. Get it with ubik.users(). They aren't the
+ * login accounts people sign in to UBIK with, which are ubik.loginAccounts(): a
+ * user may be linked to one (auth_user), or have none. Reading needs no right:
+ * every API key can. Only an administrator adds, changes or removes one, in
+ * UBIK.
  */
 export class Users {
   readonly #transport: Transport;
@@ -63,58 +51,63 @@ export class Users {
   }
 
   /**
-   * Searches the users by text, as typed in a search box: the first 100
-   * matches, best first, and how many match in all. To go through every
-   * user, use list().
+   * Searches the users by text, as typed in a search box: the
+   * first 100 matches, and how many match in all. To go through every user,
+   * use list().
    *
-   * @param q the text to search for; spaces at both ends are ignored (the
-   *   API removes them; a q of only spaces is refused before sending)
+   * In this answer, language is always empty, call_recording_enabled always
+   * false and call_recording_updated_timestamp_milli always 0, whatever the
+   * user's: read them with get() or list().
+   *
+   * @param q the text to search for; spaces at both ends are ignored
    */
   async search(q: string): Promise<ListUserResponse> {
-    if (typeof q !== "string" || trimSpace(q) === "") {
+    if (typeof q !== "string" || normalizeText(q) === "") {
       throw new Error("q is required");
     }
     const transport = this.#transport;
     return transport.request<ListUserResponse>({
-      method: "POST",
-      path: "/api/v1/auth/user/search",
-      body: { org_id: transport.orgId, q },
+      method: "GET",
+      path: "/api/v1/user/search",
+      query: { org_id: transport.orgId, q },
       scopes: userReadScopes(transport.orgId),
     });
   }
 
   /**
-   * The organization's users, by email ascending unless query.sort says
-   * otherwise: every user with a right in the organization, invited users
-   * who haven't signed in yet included. Returns
-   * the first page; `for await` walks every page.
+   * The users, by name unless query.sort says otherwise. Returns
+   * the first page; `for await` walks every page. Filter on
+   * billing_identity_id for the users of one billing identity
+   * (ubik.billingIdentities()); an empty value finds the users without one.
    */
   list(query: ListUserQuery = {}): PagePromise<GetUserResponse> {
     const transport = this.#transport;
+    const sorted: ListUserQuery = {
+      ...query,
+      sort: query.sort ?? { field_name: "fullname", is_ascending: true },
+    };
     return listPages<GetUserResponse>(async (list_query) => {
       const answer = await transport.request<ListUserResponse>({
         method: "POST",
-        path: "/api/v1/auth/user/list",
+        path: "/api/v1/user/list",
         body: { org_id: transport.orgId, list_query },
         scopes: userReadScopes(transport.orgId),
       });
       return { data: answer.data, total: answer.total };
-    }, query);
+    }, sorted);
   }
 
   /**
-   * One user, by email.
+   * One user: its name, its language, its login account, its call
+   * recording add-on and its billing identity.
    *
-   * @param email the user's email, as is: the library encodes it
-   * @throws NotFoundError when no user of the organization has this email
-   * @throws Error before sending, when the email's base64 holds a /, which
-   *   the API can't read (only with a ? or a non-ASCII character)
+   * @throws NotFoundError when the user doesn't exist in the organization
    */
-  async get(email: string): Promise<GetUserResponse> {
+  async get(id: string): Promise<GetUserResponse> {
     const transport = this.#transport;
     return transport.request<GetUserResponse>({
       method: "GET",
-      path: `/api/v1/auth/user/${emailSegment(email)}`,
+      path: `/api/v1/user/${segment(id, "id")}`,
       query: { org_id: transport.orgId },
       scopes: userReadScopes(transport.orgId),
     });
@@ -122,22 +115,21 @@ export class Users {
 }
 
 /**
- * The user types, as Users.<type>: what the methods take and give, as the
- * API names them.
+ * The user types, as Users.<type>: what the methods
+ * take and give, as the API names them.
  */
 export declare namespace Users {
   export type { ListUserQuery };
 }
 
 // generate-types:namespace:start
-// Generated by scripts/generate-types.js from test/openapi/authentication.yaml: its types,
+// Generated by scripts/generate-types.js from test/openapi/users.yaml: its types,
 // as Users.<type>. Do not edit: run `npm run generate`.
 export declare namespace Users {
-  export type PictureSource = Types.PictureSource;
-  export type MFAMethod = Types.MFAMethod;
   export type UserFieldName = Types.UserFieldName;
   export type ListUserResponse = Types.ListUserResponse;
   export type GetUserResponse = Types.GetUserResponse;
-  export type MFAConfig = Types.MFAConfig;
+  export type GetUserResponseBillingIdentity = Types.GetUserResponseBillingIdentity;
+  export type GetUserResponseAuthUser = Types.GetUserResponseAuthUser;
 }
 // generate-types:namespace:end

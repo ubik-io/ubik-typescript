@@ -21,6 +21,20 @@ export async function app(ubik: UBIK): Promise<string> {
     country_code: "CA",
   };
 
-  void [later, ready, noLine2];
+  const query: Org.ListBillingIdentityQuery = {
+    sort: { field_name: "name", is_ascending: true },
+  };
+  const badQuery: Org.ListBillingIdentityQuery = {
+    // @ts-expect-error: the list sorts on the API's fields only
+    sort: { field_name: "org_id", is_ascending: true },
+  };
+  for await (const listed of ubik.billingIdentities().list(query)) {
+    const identity: Org.BillingIdentity = await ubik.billingIdentities().get(listed.id);
+    void identity.name;
+  }
+  // @ts-expect-error: only an administrator adds one, in UBIK
+  await ubik.billingIdentities().add("Garage Tremblay");
+
+  void [later, ready, noLine2, badQuery];
   return `${org.name} ${address.city} ${org.fax_enabled}`;
 }

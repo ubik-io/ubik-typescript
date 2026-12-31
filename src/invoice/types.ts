@@ -84,7 +84,7 @@ export type InvoiceLineKind = "CHARGE" | "REDUCTION" | "REGULATORY_FEE" | (strin
 /**
  * How the tax is computed:
  * - PERCENTAGE: rate_per_100k of base_cents.
- * - PER_UNIT: unit_amount_cents times quantity (a 9-1-1 fee per phone number).
+ * - PER_UNIT: unit_amount_cents per unit of quantity (a 9-1-1 fee per phone number). In a billing identity's part, amount_cents is its share: less than unit_amount_cents times quantity when a phone number changed billing identity during the period.
  *
  * The values known to this library; new values can come, as they are.
  */
@@ -241,6 +241,44 @@ export interface InvoiceResponse {
    * The invoice's lines. Empty on an equipment order's invoice, whose items are on its PDF.
    */
   line_items: CustomerLineItemResponse[];
+  /**
+   * The invoice split by billing identity, by name, the costs under none last. Their amounts add up to the invoice's, line by line and tax by tax. Empty when the invoice isn't split. That is the case when, as it was made, your organization had no billing identity and the invoice had no cost of a removed one. An equipment order's invoice and an invoice from UBIK's previous platform are never split.
+   */
+  billing_identities: InvoiceBillingIdentityResponse[];
+}
+
+/**
+ * One billing identity's part of an invoice. As on the invoice, subtotal_cents minus discount_total_cents plus every tax's amount_cents is total_cents.
+ */
+export interface InvoiceBillingIdentityResponse {
+  /**
+   * The billing identity's id; empty for the costs under none.
+   */
+  id: string;
+  /**
+   * The billing identity's name when the invoice was made, even if it was renamed or removed since; empty for the costs under none.
+   */
+  name: string;
+  /**
+   * Its charges before promotions and taxes, in cents of the currency.
+   */
+  subtotal_cents: number;
+  /**
+   * What the promotions take off its charges, as a positive amount, in cents of the currency.
+   */
+  discount_total_cents: number;
+  /**
+   * Its share of each of the invoice's taxes, 9-1-1 fees included. A share is rounded so that the shares add up to the tax, and can be a cent away from the rate times base_cents. For a 9-1-1 fee, quantity counts the phone numbers it had during the period.
+   */
+  taxes: CustomerTaxResponse[];
+  /**
+   * Its total, taxes included, in cents of the currency.
+   */
+  total_cents: number;
+  /**
+   * Its share of the invoice's lines, each with the id of the invoice's line. quantity is its own time, minutes or pages; for what every billing identity shares (BASE_FEE, the fax add-on, a promotion), it is the invoice line's.
+   */
+  line_items: CustomerLineItemResponse[];
 }
 
 /**
@@ -331,7 +369,7 @@ export interface CustomerTaxResponse {
   /**
    * How the tax is computed:
    * - PERCENTAGE: rate_per_100k of base_cents.
-   * - PER_UNIT: unit_amount_cents times quantity (a 9-1-1 fee per phone number).
+   * - PER_UNIT: unit_amount_cents per unit of quantity (a 9-1-1 fee per phone number). In a billing identity's part, amount_cents is its share: less than unit_amount_cents times quantity when a phone number changed billing identity during the period.
    */
   basis: InvoiceTaxBasis;
   /**

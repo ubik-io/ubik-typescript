@@ -1,8 +1,7 @@
-// The users module against the pinned OpenAPI file (test/openapi/authentication.yaml):
-// every user route is called with the file's method, path, query, scopes and
-// body schema; the file's examples come back as they are; what the README and
-// JSDoc say is still what the file says. The file's token route is the API key
-// credentials' (test/api-key-credentials.test.mjs).
+// The users module against the pinned OpenAPI file
+// (test/openapi/users.yaml): every route is called with the
+// file's method, path, query, scopes and body schema; the file's examples come
+// back as they are; what the README and JSDoc say is still what the file says.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -11,10 +10,10 @@ import Ajv from "ajv";
 import { parse } from "yaml";
 import { FakeAuthClient, FakeHttpClient, jsonResponse } from "./helpers.mjs";
 
-const FILE = new URL("openapi/authentication.yaml", import.meta.url);
+const FILE = new URL("openapi/users.yaml", import.meta.url);
 const openapi = parse(readFileSync(FILE, "utf8"));
 const ajv = new Ajv({ strict: false, validateFormats: false, allErrors: true });
-ajv.addSchema(withNullables(structuredClone(openapi)), "authentication");
+ajv.addSchema(withNullables(structuredClone(openapi)), "users");
 
 /**
  * OpenAPI 3.0's `nullable` next to allOf/$ref (no type), which Ajv refuses,
@@ -36,13 +35,12 @@ function withNullables(node) {
 }
 
 function validate(schemaName, value) {
-  const check = ajv.getSchema(`authentication#/components/schemas/${schemaName}`);
+  const check = ajv.getSchema(`users#/components/schemas/${schemaName}`);
   assert.ok(check(value), `${schemaName}: ${ajv.errorsText(check.errors)}`);
 }
 
 const ORG = "7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d";
-const EMAIL = "julie.gagnon@example.com";
-const TOKEN_ROUTE = "POST /api/v1/auth/oauth/token";
+const USER = "e8f6a65d-7b33-55ee-ad17-5b11f8a459b2";
 
 /** The file's operations: "METHOD /path/{param}" → operation. */
 const operations = new Map();
@@ -90,19 +88,16 @@ function operationOf(request) {
 
 /** Each SDK call, with the answer it gets (the file's example). */
 const calls = [
-  ["POST /api/v1/auth/user/search", (ubik) => ubik.users().search("julie")],
+  ["GET /api/v1/user/search", (ubik) => ubik.users().search("Julie")],
   [
-    "POST /api/v1/auth/user/list",
-    (ubik) => ubik.users().list(requestExample("POST /api/v1/auth/user/list").list_query),
+    "POST /api/v1/user/list",
+    (ubik) => ubik.users().list(requestExample("POST /api/v1/user/list").list_query),
   ],
-  ["GET /api/v1/auth/user/{b64Email}", (ubik) => ubik.users().get(EMAIL)],
+  ["GET /api/v1/user/{user_id}", (ubik) => ubik.users().get(USER)],
 ];
 
-test("the SDK calls every user route of the file; the only other route is the token's", () => {
-  assert.deepEqual(
-    [...calls.map(([key]) => key), TOKEN_ROUTE].sort(),
-    [...operations.keys()].sort(),
-  );
+test("the SDK calls every route of the file", () => {
+  assert.deepEqual(calls.map(([key]) => key).sort(), [...operations.keys()].sort());
 });
 
 for (const [key, call] of calls) {
@@ -142,7 +137,7 @@ for (const [key, call] of calls) {
     }
 
     validate(content.schema.$ref.split("/").pop(), answer);
-    if (key === "POST /api/v1/auth/user/list") {
+    if (key === "POST /api/v1/user/list") {
       assert.deepEqual(result.data, answer.data);
       assert.equal(result.total, answer.total);
     } else {
@@ -151,23 +146,6 @@ for (const [key, call] of calls) {
   });
 }
 
-test("get sends the answer's email as the file's b64Email: standard base64, as is", async () => {
-  const { operation } = operations.get("GET /api/v1/auth/user/{b64Email}");
-  const example = success(operation).content.example;
-  const httpClient = new FakeHttpClient(jsonResponse(200, example));
-  const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
-  await ubik.users().get(example.email);
-  const url = new URL(httpClient.requests[0].url);
-  assert.equal(url.pathname, `/api/v1/auth/user/${Buffer.from(example.email).toString("base64")}`);
-  const param = parameters(operation).find((p) => p.name === "b64Email");
-  assert.equal(param.in, "path");
-  assert.match(
-    param.description,
-    /standard alphabet, with =\s+padding\), as is: not percent-encoded/,
-  );
-  assert.match(param.description, /An encoding with a \/ in it\s+can't be sent/);
-});
-
 test("the list body without arguments matches ListUserRequest", async () => {
   const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
   const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
@@ -175,24 +153,49 @@ test("the list body without arguments matches ListUserRequest", async () => {
   validate("ListUserRequest", JSON.parse(httpClient.requests[0].body));
 });
 
-test("the file still says what the README and JSDoc say: list_query parts, empty sort by email, at most 100 per page, search's 100", () => {
+test("the list body takes every filter field, sort field and operator of the file", async () => {
+  const { Operation, Sort } = openapi.components.schemas;
+  const fields = Operation.properties.field_name.enum;
+  assert.deepEqual(Sort.properties.field_name.enum, ["", ...fields]);
+  for (const field_name of fields) {
+    for (const operator of Operation.properties.operator.enum) {
+      const httpClient = new FakeHttpClient(jsonResponse(200, { data: [], total: 0 }));
+      const ubik = new UBIK({ orgId: ORG, authClient: new FakeAuthClient(), httpClient });
+      await ubik.users().list({
+        filter: { operation_list: [{ field_name, operator, values: ["1"] }] },
+        sort: { field_name, is_ascending: false },
+      });
+      validate("ListUserRequest", JSON.parse(httpClient.requests[0].body));
+    }
+  }
+});
+
+test("the file still says what the README and JSDoc say: search's 100 and its empty fields, no billing identity, at most 100 per page", () => {
   const { schemas } = openapi.components;
   assert.deepEqual(Object.keys(schemas.ListUserRequest.properties), ["org_id", "list_query"]);
-  assert.deepEqual(Object.keys(schemas.SearchUserRequest.properties), ["org_id", "q"]);
   assert.deepEqual(Object.keys(schemas.ListQuery.properties), ["filter", "sort", "limit"]);
-  // The SDK sends sort "" ascending when none is given: by email, ascending.
-  assert.equal(
-    schemas.Sort.properties.field_name.description,
-    "The field to sort by. Empty sorts by email.",
-  );
-  assert.equal(
-    schemas.Sort.properties.is_ascending.description,
-    "true sorts ascending; false (or left out) sorts descending.",
-  );
-  // The SDK's default page is 100, the most this route takes.
   assert.equal(schemas.Limit.properties.nb_per_page.maximum, 100);
+  // Left out, the API sorts by fullname descending: the SDK sends its own default.
+  assert.equal(
+    schemas.ListQuery.properties.sort.description,
+    "The order. Left out, by fullname, descending.",
+  );
   assert.match(
-    operations.get("POST /api/v1/auth/user/search").operation.description,
-    /You get the first 100 matches, best first/,
+    schemas.Operation.properties.field_name.description,
+    /an\s+empty\s+value\s+with\s+=\s+finds\s+the\s+users\s+without\s+one/,
+  );
+  const search = operations.get("GET /api/v1/user/search").operation.description;
+  assert.match(search, /You get the first 100 matches and how many match in all/);
+  assert.match(
+    search,
+    /language is always empty, call_recording_enabled is\s+always false and call_recording_updated_timestamp_milli is always 0/,
+  );
+  assert.match(
+    schemas.GetUserResponse.properties.auth_user.description,
+    /null when the user has none/,
+  );
+  assert.match(
+    schemas.GetUserResponse.properties.billing_identity.description,
+    /null when they aren't categorized/,
   );
 });

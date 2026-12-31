@@ -34,7 +34,9 @@ import { nodeProcess } from "./internal/runtime.js";
 import { Transport } from "./internal/transport.js";
 import { Invoices } from "./invoice/invoices.js";
 import { IVR } from "./ivr/ivr.js";
+import { LoginAccounts } from "./login-account/login-accounts.js";
 import { Moh } from "./moh/moh.js";
+import { BillingIdentities } from "./org/billing-identities.js";
 import { Org } from "./org/org.js";
 import { Payments } from "./payment/payments.js";
 import { Phones } from "./phone/phones.js";
@@ -207,6 +209,14 @@ export class UBIK {
     return new Phones(transportOf(this));
   }
 
+  /**
+   * The organization's users: the people its phones belong to.
+   * The login accounts people sign in to UBIK with are loginAccounts().
+   */
+  users(): Users {
+    return new Users(transportOf(this));
+  }
+
   /** The organization's faxes, sent and received: read only. */
   faxes(): Faxes {
     return new Faxes(transportOf(this));
@@ -233,6 +243,11 @@ export class UBIK {
   /** The emails that receive the organization's billing emails. */
   billingContacts(): BillingContacts {
     return new BillingContacts(transportOf(this));
+  }
+
+  /** The organization's billing identities, which its invoices are split between. */
+  billingIdentities(): BillingIdentities {
+    return new BillingIdentities(transportOf(this));
   }
 
   /** The organization's contacts, which every member sees. */
@@ -285,9 +300,12 @@ export class UBIK {
     return new Org(transportOf(this));
   }
 
-  /** The organization's users. */
-  users(): Users {
-    return new Users(transportOf(this));
+  /**
+   * The organization's login accounts: what people sign in to UBIK with. The
+   * people its phones belong to are users().
+   */
+  loginAccounts(): LoginAccounts {
+    return new LoginAccounts(transportOf(this));
   }
 
   /**

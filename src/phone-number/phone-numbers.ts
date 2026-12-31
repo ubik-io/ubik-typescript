@@ -137,7 +137,9 @@ export class PhoneNumbers {
    * Changes some of a phone number's settings. Send only the parts to change:
    * a part left out or null stays as it is. An emergency address sent is first
    * checked with the emergency service provider, even when unchanged; a
-   * changed one is then registered for 9-1-1 calls.
+   * changed one is then registered for 9-1-1 calls. An API key can't change
+   * the billing identity: billing_identity_id is refused with a
+   * PermissionDeniedError.
    *
    * @returns the phone number, as updated
    * @throws NotFoundError when the phone number, or a destination, doesn't
@@ -225,6 +227,7 @@ export declare namespace PhoneNumbers {
   export type FaxSettingsUpdate = Types.FaxSettingsUpdate;
   export type StringValue = Types.StringValue;
   export type GetPhoneNumberResponse = Types.GetPhoneNumberResponse;
+  export type GetPhoneNumberResponseBillingIdentity = Types.GetPhoneNumberResponseBillingIdentity;
   export type PublicIncomingCalls = Types.PublicIncomingCalls;
   export type IncomingCallsExtension = Types.IncomingCallsExtension;
   export type IncomingCallsPhoneNumber = Types.IncomingCallsPhoneNumber;

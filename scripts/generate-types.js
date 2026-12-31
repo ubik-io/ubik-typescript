@@ -501,8 +501,25 @@ const MODULES = [
     openapi: "test/openapi/organization.yaml",
     types: "src/org/types.ts",
     namespace: { file: "src/org/org.ts", name: "Org" },
-    skip: [],
-    enums: { Activation: { name: "Activation" } },
+    // The billing identities' list query is src/list.ts's.
+    skip: [
+      "ListBillingIdentityRequest",
+      "BillingIdentityListQuery",
+      "BillingIdentityOperation",
+      "Operator",
+      "Values",
+      "Limit",
+    ],
+    enums: {
+      Activation: { name: "Activation" },
+      "BillingIdentityOperation.field_name": { name: "BillingIdentityFieldName", request: true },
+      "BillingIdentityListQuery.sort.field_name": {
+        name: "BillingIdentityFieldName",
+        request: true,
+        allow: [""],
+      },
+      Operator: { core: "Operator" },
+    },
   },
   {
     openapi: "test/openapi/phones.yaml",
@@ -530,9 +547,21 @@ const MODULES = [
     },
   },
   {
-    openapi: "test/openapi/authentication.yaml",
+    openapi: "test/openapi/users.yaml",
     types: "src/user/types.ts",
     namespace: { file: "src/user/users.ts", name: "Users" },
+    // The list query is src/list.ts's.
+    skip: ["ListUserRequest", "ListQuery", "Filter", "Operation", "Sort", "Limit"],
+    enums: {
+      "Operation.field_name": { name: "UserFieldName", request: true },
+      "Operation.operator": { core: "Operator" },
+      "Sort.field_name": { name: "UserFieldName", request: true, allow: [""] },
+    },
+  },
+  {
+    openapi: "test/openapi/authentication.yaml",
+    types: "src/login-account/types.ts",
+    namespace: { file: "src/login-account/login-accounts.ts", name: "LoginAccounts" },
     // The token schemas are the AuthClient's (src/auth-client.ts), written by hand.
     skip: [
       "GetTokenRequest",
