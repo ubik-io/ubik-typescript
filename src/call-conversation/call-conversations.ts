@@ -41,9 +41,10 @@ interface MessageListPromise extends Promise<MessageList>, AsyncIterable<Message
 
 /**
  * The scopes of the routes that read. An API key opens a conversation only
- * with the call history right. A person opens the ones they were on, were
- * invited to or have the voicemail of without it, and asking a scope they
- * don't have refuses the whole token: the app adds it when they have it.
+ * with the call history right. A person opens the ones they were on, that
+ * called their phone, they were invited to or have the voicemail of without
+ * it, and asking a scope they don't have refuses the whole token: the app adds
+ * it when they have it.
  */
 function readScopes(transport: Transport): string[] {
   const login = `login:${transport.orgId}:rw`;
@@ -65,10 +66,12 @@ function writeScopes(transport: Transport): string[] {
  * Reading (get, listMessages, subscribe): an API key needs the right "Call
  * history: Read". With your own authClient, they ask for login:{org_id}:rw
  * only, which opens the conversations of the calls the signed-in person was
- * on, was invited to or has the voicemail of; any other is a NotFoundError.
- * When the person has the call history right, have your authClient add
- * cdr:{org_id}:r to the scopes it asks for: every conversation then opens.
- * Don't add it for a person without the right: the token is refused.
+ * on, was invited to or has the voicemail of, and of the calls that called
+ * their phone (when it was offline, once the call is in their call
+ * history); any other is a NotFoundError. When the person has the call
+ * history right, have your authClient add cdr:{org_id}:r to the scopes it
+ * asks for: every conversation then opens. Don't add it for a person without
+ * the right: the token is refused.
  *
  * Writing (addMessage, markRead, react, addInvitation) takes the token of a
  * person signed in to a UBIK app. For now, only UBIK's apps can get one;

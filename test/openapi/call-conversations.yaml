@@ -37,12 +37,14 @@ paths:
         creation_timestamp_milli is 0 and invitation_list is empty: ask
         again.
 
-        Who opens it: a member of your organization who was on the call, was
-        invited to it, or has its voicemail in one of their mailboxes, and
-        anyone who can read your organization's call history (cdr:{org_id}:r,
-        or the organization's administrator). An API key opens it only with
-        the call history right.
-      x-description-fr: "Lisez la conversation d'un appel et les personnes qui y sont invitées.\nLes personnes qui étaient dans l'appel sont dans ses messages\nCALL_EVENT. Avant que la première étape de l'appel soit enregistrée,\ncall_id est vide, creation_timestamp_milli vaut 0 et invitation_list\nest vide\_: redemandez plus tard.\n\nQui l'ouvre\_: un membre de votre organisation qui était dans l'appel,\ny a été invité, ou a sa messagerie vocale dans une de ses boîtes\nvocales, et quiconque peut lire l'historique d'appel de votre\norganisation (cdr:{org_id}:r, ou l'administrateur de\nl'organisation). Une clé d'API ne l'ouvre qu'avec le droit sur\nl'historique d'appel.\n"
+        Who opens it: a member of your organization who was on the call or
+        whose phone was called, was invited to it, or has its voicemail in one
+        of their mailboxes, and anyone who can read your organization's call
+        history (cdr:{org_id}:r, or the organization's administrator). Someone
+        whose phone was offline when it was called opens it once the call is
+        in their call history. An API key opens it only with the call history
+        right.
+      x-description-fr: "Lisez la conversation d'un appel et les personnes qui y sont invitées.\nLes personnes qui étaient dans l'appel sont dans ses messages\nCALL_EVENT. Avant que la première étape de l'appel soit enregistrée,\ncall_id est vide, creation_timestamp_milli vaut 0 et invitation_list\nest vide\_: redemandez plus tard.\n\nQui l'ouvre\_: un membre de votre organisation qui était dans l'appel\nou dont le téléphone a été appelé, y a été invité, ou a sa messagerie\nvocale dans une de ses boîtes vocales, et quiconque peut lire\nl'historique d'appel de votre organisation (cdr:{org_id}:r, ou\nl'administrateur de l'organisation). Quelqu'un dont le téléphone était\nhors ligne au moment de l'appel l'ouvre une fois l'appel dans son\nhistorique d'appel. Une clé d'API ne l'ouvre qu'avec le droit sur\nl'historique d'appel.\n"
       parameters:
         - $ref: '#/components/parameters/CallConversationID'
         - $ref: '#/components/parameters/OrgIDQuery'
@@ -1269,11 +1271,11 @@ components:
         resource_list:
           type: array
           description: >-
-            For CALL_EVENT, the users, phones and extensions the step names, with their names and
-            pictures as they are now; empty for other messages.
+            For CALL_EVENT, the users, phones, extensions and IVRs the step names, with their names
+            and pictures as they are now; empty for other messages.
           x-description-fr: >-
-            Pour CALL_EVENT, les utilisateurs, téléphones et postes que nomme l'étape, avec leur nom
-            et leur photo actuels ; vide pour les autres messages.
+            Pour CALL_EVENT, les utilisateurs, téléphones, postes et réceptionnistes virtuels que
+            nomme l'étape, avec leur nom et leur photo actuels ; vide pour les autres messages.
           items:
             $ref: '#/components/schemas/ResourceRef'
     Reaction:
@@ -1363,14 +1365,15 @@ components:
         - extension
         - phone
         - user
+        - ivr
       description: >-
-        A user, phone or extension a call's step names. The view of its own type is filled; the
-        other two are null, and so is its own when it can't be read with your rights (deleted, no
+        A user, phone, extension or IVR a call's step names. The view of its own type is filled; the
+        others are null, and so is its own when it can't be read with your rights (deleted, no
         access).
       x-description-fr: >-
-        Un utilisateur, un téléphone ou un poste que nomme une étape de l'appel. La vue de son type
-        est remplie ; les deux autres sont null, et la sienne aussi quand elle ne peut pas être lue
-        avec vos droits (supprimé, pas d'accès).
+        Un utilisateur, un téléphone, un poste ou un réceptionniste virtuel que nomme une étape de
+        l'appel. La vue de son type est remplie ; les autres sont null, et la sienne aussi quand
+        elle ne peut pas être lue avec vos droits (supprimé, pas d'accès).
       properties:
         resource_type:
           type: string
@@ -1378,6 +1381,7 @@ components:
             - USER
             - PHONE
             - EXTENSION
+            - IVR
           description: What it is.
           x-description-fr: Ce que c'est.
         resource_id:
@@ -1438,6 +1442,24 @@ components:
           nullable: true
           description: The user.
           x-description-fr: L'utilisateur.
+        ivr:
+          type: object
+          additionalProperties: false
+          nullable: true
+          required:
+            - id
+            - description
+          description: The IVR (virtual receptionist).
+          x-description-fr: Le réceptionniste virtuel.
+          properties:
+            id:
+              type: string
+              description: The IVR's id.
+              x-description-fr: L'id du réceptionniste virtuel.
+            description:
+              type: string
+              description: The IVR's name.
+              x-description-fr: Le nom du réceptionniste virtuel.
     UserView:
       type: object
       additionalProperties: false

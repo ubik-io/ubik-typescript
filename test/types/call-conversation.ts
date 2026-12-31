@@ -17,6 +17,13 @@ export async function callConversations(ubik: UBIK, call: Cdrs.CDRDetail): Promi
     // @ts-expect-error: the payload's fields depend on message_type: unknown until checked
     const text: string = each.payload.markdown;
     void text;
+    for (const resource of each.resource_list) {
+      const type: CallConversations.ResourceType = resource.resource_type;
+      const name: string | undefined = resource.ivr?.description;
+      // @ts-expect-error: the view is null for another type, or when it can't be read
+      const id: string = resource.ivr.id;
+      void [type, name, id];
+    }
   }
 
   const request: CallConversations.AddMessageRequest = {

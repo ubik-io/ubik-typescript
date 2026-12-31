@@ -18,7 +18,7 @@
 // change the OpenAPI file, then run `npm run generate`.
 
 /** The values known to this library; new values can come, as they are. */
-export type ResourceType = "USER" | "PHONE" | "EXTENSION" | (string & {});
+export type ResourceType = "USER" | "PHONE" | "EXTENSION" | "IVR" | (string & {});
 
 /** The values known to this library; new values can come, as they are. */
 export type ChangeNoticeResourceType = "call-conversation" | (string & {});
@@ -241,7 +241,7 @@ export interface Message {
    */
   cdr_id: string | null;
   /**
-   * For CALL_EVENT, the users, phones and extensions the step names, with their names and pictures as they are now; empty for other messages.
+   * For CALL_EVENT, the users, phones, extensions and IVRs the step names, with their names and pictures as they are now; empty for other messages.
    */
   resource_list: ResourceRef[];
 }
@@ -307,7 +307,7 @@ export interface MessageReply {
 }
 
 /**
- * A user, phone or extension a call's step names. The view of its own type is filled; the other two are null, and so is its own when it can't be read with your rights (deleted, no access).
+ * A user, phone, extension or IVR a call's step names. The view of its own type is filled; the others are null, and so is its own when it can't be read with your rights (deleted, no access).
  */
 export interface ResourceRef {
   /**
@@ -356,6 +356,19 @@ export interface ResourceRef {
    * The user.
    */
   user: UserView | null;
+  /**
+   * The IVR (virtual receptionist).
+   */
+  ivr: {
+    /**
+     * The IVR's id.
+     */
+    id: string;
+    /**
+     * The IVR's name.
+     */
+    description: string;
+  } | null;
 }
 
 /**
