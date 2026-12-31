@@ -357,6 +357,12 @@ if (page.next_cursor !== "") {
 for await (const message of conversations.listMessages(conversation.id)) {
   message.message_type; // MARKDOWN (written by a person), CALL_EVENT, VOICEMAIL, CALL_RECORDING...
   message.payload.markdown; // the text of a MARKDOWN message
+  // The users, phones, extensions and IVRs a CALL_EVENT names.
+  for (const resource of message.resource_list) {
+    if (resource.resource_type === "IVR") {
+      resource.ivr?.description; // null when it was deleted or you can't read it
+    }
+  }
 }
 
 // A notice when a message is added, or a reaction added or removed: list the messages again,
@@ -371,11 +377,12 @@ subscription.close();
 Who can read a conversation:
 
 - An API key, with the right "Call history: Read".
-- With your own `authClient`, a signed-in person who was on the call, was invited to its
-  conversation, or has its voicemail. Any other conversation is a `NotFoundError`. The library asks
-  for `login:{org_id}:rw` only. When the person has the call history right, have your `authClient`
-  add `cdr:{org_id}:r` to those scopes: they can then read every conversation. Don't add it for a
-  person without the right: the token would be refused.
+- With your own `authClient`, a signed-in person who was on the call or whose phone was called, was
+  invited to its conversation, or has its voicemail. When their phone was offline as it was called,
+  it opens once the call is in their call history. Any other conversation is a `NotFoundError`. The
+  library asks for `login:{org_id}:rw` only. When the person has the call history right, have your
+  `authClient` add `cdr:{org_id}:r` to those scopes: they can then read every conversation. Don't
+  add it for a person without the right: the token would be refused.
 
 Writing takes the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
 your apps will be able to soon. An API key or a client gets a `PermissionDeniedError` (HTTP 403).
