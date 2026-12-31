@@ -180,7 +180,7 @@ const calls = [
   ["GET /api/v1/billing/invoice/{invoice_id}", (ubik) => ubik.invoices().get(ID)],
   [
     "GET /api/v1/billing/invoice/{invoice_id}/document",
-    (ubik) => ubik.invoices().getDocument(ID, "fr"),
+    (ubik) => ubik.invoices().getDocument(ID, "fr", ID2),
   ],
   ["GET /api/v1/billing/invoice/{invoice_id}/pdf", (ubik) => ubik.invoices().getPdfLink(ID, "en")],
   [

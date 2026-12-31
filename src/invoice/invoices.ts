@@ -125,17 +125,28 @@ export class Invoices {
    * issued.
    *
    * @param lang fr or en; any other value is refused before sending
+   * @param billingIdentityId the id of one of the invoice's
+   *   billing_identities, for its part alone; "" for the costs under no
+   *   billing identity; left out, the whole invoice
    * @throws NotFoundError when the organization has no invoice with this id,
-   *   or it isn't issued yet
+   *   it isn't issued yet, or it has no part under billingIdentityId
    */
-  async getDocument(id: string, lang: Language): Promise<DocumentResponse> {
+  async getDocument(
+    id: string,
+    lang: Language,
+    billingIdentityId?: string,
+  ): Promise<DocumentResponse> {
     const transport = this.#transport;
     const path = `/api/v1/billing/invoice/${segment(id, "id")}/document`;
     checkBillingLanguage(lang, "lang");
     return transport.request<DocumentResponse>({
       method: "GET",
       path,
-      query: { org_id: transport.orgId, lang },
+      query: {
+        org_id: transport.orgId,
+        lang,
+        ...(billingIdentityId === undefined ? {} : { billing_identity_id: billingIdentityId }),
+      },
       scopes: billingReadScopes(transport.orgId),
     });
   }
@@ -312,6 +323,7 @@ export declare namespace Invoices {
   export type CustomerListInvoiceResponse = Types.CustomerListInvoiceResponse;
   export type InvoiceSummary = Types.InvoiceSummary;
   export type InvoiceResponse = Types.InvoiceResponse;
+  export type InvoiceBillingIdentityResponse = Types.InvoiceBillingIdentityResponse;
   export type CustomerLineItemResponse = Types.CustomerLineItemResponse;
   export type CustomerTaxResponse = Types.CustomerTaxResponse;
   export type DocumentResponse = Types.DocumentResponse;

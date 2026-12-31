@@ -3,8 +3,8 @@
 TypeScript library for the UBIK API, for Node and browsers.
 
 It covers the call history and recordings, phone numbers, phones, extensions, virtual receptionists,
-music on hold, audio files, users, contacts, faxes and billing, and verifies the webhooks UBIK sends
-you.
+music on hold, audio files, users, login accounts, contacts, faxes and billing, and verifies the
+webhooks UBIK sends you.
 
 ## Install
 
@@ -26,10 +26,10 @@ the install to a first call and a verified webhook.
 
 ## Contents
 
-- Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types)
+- Use the library: [Requirements](#requirements), [Create a client](#create-a-client), [Errors](#errors), [Lists](#lists), [Types](#types), [Upgrading to 5.0.0](#upgrading-to-500)
 - Calls: [Call history](#call-history), [Call conversations](#call-conversations)
-- Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones)
-- Organization: [Organization](#organization), [Users](#users), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
+- Phone system: [Extensions](#extensions), [Virtual receptionists](#virtual-receptionists), [Music on hold](#music-on-hold), [Audio files](#audio-files), [Files](#files), [Phone numbers](#phone-numbers), [Phones](#phones), [Users](#users)
+- Organization: [Organization](#organization), [Login accounts](#login-accounts), [Contacts](#contacts), [Personal contacts and views](#personal-contacts-and-views), [Personal CDRs](#personal-cdrs), [Personal voicemail](#personal-voicemail)
 - Faxes and billing: [Faxes](#faxes), [Billing](#billing)
 - Events: [Webhooks](#webhooks)
 
@@ -181,7 +181,24 @@ Two modules never share a type, even when the shapes are the same today (`Extens
 `PhoneNumbers.Holiday`): a change to one API never changes the other's types. The call history
 types are under `Cdrs`, the webhook types under `Webhooks`, the billing types under
 `BillingAccount`, `Invoices`, `Payments` and `BillingContacts`, the contact types (personal
-contacts and contact views included) under `Contacts`.
+contacts and contact views included) under `Contacts`, the billing identity types under `Org`.
+
+## Upgrading to 5.0.0
+
+`ubik.users()` was the login accounts people sign in to UBIK with: it is now `ubik.loginAccounts()`,
+and its types moved with it (`Users.GetUserResponse` is `LoginAccounts.GetUserResponse`).
+`ubik.users()` is now the [users](#users): the people your phones belong to, by id.
+
+TypeScript reports old code that reads what only a login account has (`email`, `scope_list`), or that
+filters or sorts on it. It can't report every case, so search your code for `users()`:
+
+- `users().get(email)`: an email isn't a user's id, so it is a `NotFoundError`, even when the login
+  account exists. Code that removes someone on that error would remove them by mistake.
+- `users().search(q)` and `users().list()`: they give the people of the organization, not its login
+  accounts. Code that counts the rows, copies them whole, or reads only `fullname` or `language`
+  still compiles.
+- JavaScript has no compiler to report anything: `user.email` is `undefined`, and a filter on `email`
+  is refused (400).
 
 ## Call history
 
@@ -687,6 +704,37 @@ with `update` is checked with the emergency call centre first; when it can't be 
 `UBIKError` with `statusCode` 503 and nothing changes. A phone that doesn't exist is a
 `NotFoundError`.
 
+## Users
+
+The people of your organization, whose phones these are. They aren't the
+[login accounts](#login-accounts) people sign in to UBIK with: a user may be linked to one, or have none.
+Reading them needs no right: every API key can. Only an administrator adds, changes or removes one, in
+UBIK.
+
+```ts
+const users = ubik.users();
+
+const found = await users.search("Julie"); // the first 100 matches, and found.total
+
+// The users of one billing identity; "" finds those without one.
+for await (const user of users.list({
+  filter: {
+    operation_list: [{ field_name: "billing_identity_id", operator: "=", values: [identityId] }],
+  },
+})) {
+  user.fullname;
+  user.billing_identity?.name; // null when the user's costs aren't categorized
+}
+
+const user = await users.get(userId);
+user.auth_user?.email; // the login account linked to the user; null without one
+```
+
+`list` gives the users by name unless `sort` says otherwise, up to 100 per page. In a `search` answer,
+`language` is always empty, `call_recording_enabled` always `false` and
+`call_recording_updated_timestamp_milli` always 0: read them with `get` or `list`. A user that doesn't
+exist is a `NotFoundError`.
+
 ## Organization
 
 Reading it needs no right: every API key can.
@@ -703,36 +751,51 @@ if (org.activation === "ACTIVE" && !org.suspended) {
 org.fax_enabled; // whether the organization has the fax add-on
 ```
 
+An organization made of several businesses has one billing identity per business. Reading them needs
+no right either; only an administrator adds, renames or removes one, in UBIK.
+
+```ts
+for await (const identity of ubik.billingIdentities().list()) {
+  identity.name; // by name, unless sort says otherwise
+}
+
+// The phone numbers whose costs go to one of them; "" for those under none.
+const numbers = ubik.phoneNumbers().list({
+  filter: { operation_list: [{ field_name: "billing_identity_id", operator: "=", values: [id] }] },
+});
+```
+
 `activation` only moves forward: `ONBOARDING`, `PENDING`, `MIGRATION_IN_PROGRESS`, `VETTED`,
 `ACTIVE`, `DELETED`, possibly skipping steps; other values can come. A suspended organization's
 phones can still call 9-1-1.
 
-## Users
+## Login accounts
 
-Reading needs no right: every API key can. A user is found by email, the email as is: the library
-encodes it for the path.
+What people sign in to UBIK with; the people your phones belong to are the
+[users](#users). Reading needs no right: every API key can. A login account is found by email, the
+email as is: the library encodes it for the path.
 
 ```ts
-const users = ubik.users();
+const loginAccounts = ubik.loginAccounts();
 
-const found = await users.search("julie"); // the first 100 matches, best first, and found.total
-for await (const user of users.list({
+const found = await loginAccounts.search("julie"); // the first 100 matches, best first, and found.total
+for await (const account of loginAccounts.list({
   filter: {
     operation_list: [
       { field_name: "last_activity_timestamp_milli", operator: ">=", values: ["1790000000000"] },
     ],
   },
 })) {
-  user.scope_list; // the user's rights in the organization, e.g. "admin:<org_id>:rw"
+  account.scope_list; // the person's rights in the organization, e.g. "admin:<org_id>:rw"
 }
 
-const user = await users.get("julie.gagnon@example.com");
-user.mfa_config_list; // the second sign-in factors
+const account = await loginAccounts.get("julie.gagnon@example.com");
+account.mfa_config_list; // the second sign-in factors
 ```
 
-`list` gives the users by email, ascending, unless `sort` says otherwise, up to 100 per page:
-every user with a right in the organization, invited users who haven't signed in yet included. An
-email no user of the organization has is a `NotFoundError`. An email the API can't take in its
+`list` gives the login accounts by email, ascending, unless `sort` says otherwise, up to 100 per page:
+every one with a right in the organization, invited people who haven't signed in yet included. An
+email no login account of the organization has is a `NotFoundError`. An email the API can't take in its
 path (its base64 holds a `/`, only with a `?` or a non-ASCII character) is an `Error` before
 anything is sent.
 
@@ -1123,6 +1186,13 @@ for await (const invoice of invoices.list({
 
 const link = await invoices.getPdfLink(id, "fr"); // link.download_url, short-lived
 const pdf = await invoices.downloadPdf(id, "fr"); // the PDF, from a new link
+
+// The invoice split by billing identity; empty when it isn't split.
+for (const part of (await invoices.get(id)).billing_identities) {
+  part.name; // empty for the costs under no billing identity
+  part.total_cents; // its share, taxes included
+  await invoices.getDocument(id, "fr", part.id); // its part alone, as a web page
+}
 
 // Replaces the WHOLE list: a contact you don't send is removed.
 const saved = await ubik.billingContacts().replace({

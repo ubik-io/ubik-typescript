@@ -42,6 +42,9 @@ export type Activation =
   | "DELETED"
   | (string & {});
 
+/** The values the API accepts. */
+export type BillingIdentityFieldName = "id" | "name" | "creation_timestamp_milli";
+
 /**
  * A billing address.
  */
@@ -123,4 +126,40 @@ export interface GetOrgResponse {
    * When the fax add-on last changed, in milliseconds since 1970-01-01 UTC; 0 when it never did.
    */
   fax_updated_timestamp_milli: number;
+}
+
+/**
+ * A billing identity, one of the businesses of an organization.
+ */
+export interface BillingIdentity {
+  /**
+   * The billing identity's id.
+   */
+  id: string;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * Its name, unique in your organization.
+   */
+  name: string;
+  /**
+   * When the billing identity was created, in milliseconds since 1970-01-01 UTC.
+   */
+  creation_timestamp_milli: number;
+}
+
+/**
+ * A page of billing identities.
+ */
+export interface ListBillingIdentityResponse {
+  /**
+   * The billing identities of this page.
+   */
+  data: BillingIdentity[];
+  /**
+   * How many billing identities match, on every page.
+   */
+  total: number;
 }

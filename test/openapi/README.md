@@ -22,12 +22,17 @@ this library sends, and every webhook it reads, against them.
 | organization.yaml          | UBIK API organization          | <https://ubik.io/developers/openapi/organization.yaml>          |
 | phone-numbers.yaml         | UBIK API phone numbers         | <https://ubik.io/developers/openapi/phone-numbers.yaml>         |
 | phones.yaml                | UBIK API phones                | <https://ubik.io/developers/openapi/phones.yaml>                |
+| users.yaml                 | UBIK API users                 | <https://ubik.io/developers/openapi/users.yaml>                 |
 | virtual-receptionists.yaml | UBIK API virtual receptionists | <https://ubik.io/developers/openapi/virtual-receptionists.yaml> |
 | voicemail.yaml             | UBIK API voicemail             | <https://ubik.io/developers/openapi/voicemail.yaml>             |
 | webhooks.yaml              | UBIK webhooks                  | <https://ubik.io/developers/openapi/webhooks.yaml>              |
 
 The API drift workflow runs `npm run check` against the published files every day. When a file
 changes, copy the new version here, run `npm run generate`, review the diff, then `npm run check`.
+
+`users.yaml` has the people the phones and extensions belong to (`ubik.users()`); the login accounts
+(`ubik.loginAccounts()`) are in `authentication.yaml`. Both files have a `GetUserResponse` and a
+`ListUserResponse`: here they are under `Users` and under `LoginAccounts`.
 
 `files.yaml` and `audio-files.yaml` are the live site's files byte for byte (ubik-www 1.26.0,
 built from ringo-storage 62e222d and ringo-audio-file-converter 36ef588).

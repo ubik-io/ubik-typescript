@@ -25,7 +25,8 @@ export type PhoneNumberFieldName =
   | "description"
   | "creation_timestamp_milli"
   | "status"
-  | "type";
+  | "type"
+  | "billing_identity_id";
 
 /** The values known to this library; new values can come, as they are. */
 export type PhoneNumberType = "VOICE" | "FAX" | (string & {});
@@ -100,6 +101,13 @@ export interface DescriptorUpdate {
    * Who gets an email when a fax arrives. A non-empty list only on a FAX number.
    */
   fax_settings?: FaxSettingsUpdate | null;
+  /**
+   * The id of the billing identity the phone number's next costs go
+   * to. It must be a billing identity of your organization. An empty
+   * value leaves them not categorized. Past costs don't change. Only
+   * an Administrator can send it.
+   */
+  billing_identity_id?: StringValue | null;
 }
 
 /**
@@ -297,6 +305,32 @@ export interface GetPhoneNumberResponse {
    * Who gets an email when a fax arrives; an empty list on a VOICE number.
    */
   fax_settings: FaxSettings;
+  /**
+   * The billing identity the phone number's costs go to. null when they aren't categorized, and in the answer to UBIK sales staff.
+   */
+  billing_identity: GetPhoneNumberResponseBillingIdentity | null;
+}
+
+/**
+ * One of the businesses your organization splits its costs between. With X-Flatten-Response true, only id is filled.
+ */
+export interface GetPhoneNumberResponseBillingIdentity {
+  /**
+   * The billing identity's id.
+   */
+  id: string;
+  /**
+   * Your organization's id.
+   */
+  org_id: string;
+  /**
+   * The billing identity's name.
+   */
+  name: string;
+  /**
+   * When the billing identity was added, in Unix milliseconds.
+   */
+  creation_timestamp_milli: number;
 }
 
 /**

@@ -153,9 +153,9 @@ paths:
       x-summary-fr: Lire une facture
       description: |
         Get one of your organization's invoices in full: its amounts, its
-        taxes, each of its lines, its payment status and what has been
-        settled on it.
-      x-description-fr: "Obtenez une des factures de votre organisation au complet\_: ses\nmontants, ses taxes, chacune de ses lignes, son statut de paiement et\nce qui a été réglé.\n"
+        taxes, each of its lines, its split by billing identity, its payment
+        status and what has been settled on it.
+      x-description-fr: "Obtenez une des factures de votre organisation au complet\_: ses\nmontants, ses taxes, chacune de ses lignes, sa répartition par\nidentité de facturation, son statut de paiement et ce qui a été\nréglé.\n"
       parameters:
         - $ref: '#/components/parameters/InvoiceID'
         - $ref: '#/components/parameters/OrgID'
@@ -287,6 +287,180 @@ paths:
                     amount_cents: -1000
                     source_ref: e1c3a5b7-9d1f-4e3a-b5c7-d9f1b3d5e7a2
                     tax_jurisdiction: QC
+                billing_identities:
+                  - id: c8e41b7d-5a2f-4d93-b6e0-9f3a7c1d2e58
+                    name: Garage Tremblay
+                    subtotal_cents: 5200
+                    discount_total_cents: 526
+                    taxes:
+                      - code: CA_E911_QC
+                        jurisdiction: QC
+                        type: E911_MUNICIPAL_TAX
+                        basis: PER_UNIT
+                        registration_number: ''
+                        rate_per_100k: 0
+                        base_cents: 0
+                        unit_amount_cents: 55
+                        quantity: 1
+                        amount_cents: 55
+                      - code: CA_GST
+                        jurisdiction: QC
+                        type: GST
+                        basis: PERCENTAGE
+                        registration_number: '851192807'
+                        rate_per_100k: 5000
+                        base_cents: 4729
+                        unit_amount_cents: 0
+                        quantity: 0
+                        amount_cents: 237
+                      - code: CA_QST_QC
+                        jurisdiction: QC
+                        type: QST
+                        basis: PERCENTAGE
+                        registration_number: '1216709728'
+                        rate_per_100k: 9975
+                        base_cents: 4729
+                        unit_amount_cents: 0
+                        quantity: 0
+                        amount_cents: 472
+                    total_cents: 5438
+                    line_items:
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e410
+                        kind: CHARGE
+                        line_type: BASE_FEE
+                        description: ''
+                        quantity: 2592000000
+                        unit: millisecond
+                        amount_cents: 3000
+                        source_ref: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e411
+                        kind: CHARGE
+                        line_type: USER
+                        description: Julie Gagnon
+                        quantity: 2592000000
+                        unit: millisecond
+                        amount_cents: 1000
+                        source_ref: 4b6d8f0a-2c4e-4a6c-8e0a-1b3d5f7a9c11
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e413
+                        kind: CHARGE
+                        line_type: PHONE_NUMBER
+                        description: '+15145550142'
+                        quantity: 2592000000
+                        unit: millisecond
+                        amount_cents: 500
+                        source_ref: 9c1e3a5b-7d9f-4b1d-a3c5-e7f9b1d3f521
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e415
+                        kind: CHARGE
+                        line_type: CALL_RECORDING
+                        description: Julie Gagnon
+                        quantity: 2592000000
+                        unit: millisecond
+                        amount_cents: 500
+                        source_ref: 4b6d8f0a-2c4e-4a6c-8e0a-1b3d5f7a9c11
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e416
+                        kind: CHARGE
+                        line_type: CALL_OUTGOING
+                        description: CA LANDLINE
+                        quantity: 200
+                        unit: minute
+                        amount_cents: 200
+                        source_ref: CA:LANDLINE
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e417
+                        kind: REDUCTION
+                        line_type: DISCOUNT
+                        description: ''
+                        quantity: 1
+                        unit: promotion
+                        amount_cents: -526
+                        source_ref: e1c3a5b7-9d1f-4e3a-b5c7-d9f1b3d5e7a2
+                        tax_jurisdiction: QC
+                  - id: 3b9d6f20-7e4c-4a18-8d5b-1c2e9a7f4063
+                    name: Location Tremblay
+                    subtotal_cents: 4605
+                    discount_total_cents: 474
+                    taxes:
+                      - code: CA_E911_QC
+                        jurisdiction: QC
+                        type: E911_MUNICIPAL_TAX
+                        basis: PER_UNIT
+                        registration_number: ''
+                        rate_per_100k: 0
+                        base_cents: 0
+                        unit_amount_cents: 55
+                        quantity: 1
+                        amount_cents: 55
+                      - code: CA_GST
+                        jurisdiction: QC
+                        type: GST
+                        basis: PERCENTAGE
+                        registration_number: '851192807'
+                        rate_per_100k: 5000
+                        base_cents: 4186
+                        unit_amount_cents: 0
+                        quantity: 0
+                        amount_cents: 209
+                      - code: CA_QST_QC
+                        jurisdiction: QC
+                        type: QST
+                        basis: PERCENTAGE
+                        registration_number: '1216709728'
+                        rate_per_100k: 9975
+                        base_cents: 4186
+                        unit_amount_cents: 0
+                        quantity: 0
+                        amount_cents: 417
+                    total_cents: 4812
+                    line_items:
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e410
+                        kind: CHARGE
+                        line_type: BASE_FEE
+                        description: ''
+                        quantity: 2592000000
+                        unit: millisecond
+                        amount_cents: 3000
+                        source_ref: 7d1f3a5c-2b4e-4f6a-8c9d-0e1f2a3b4c5d
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e412
+                        kind: CHARGE
+                        line_type: USER
+                        description: Marc Tremblay
+                        quantity: 2592000000
+                        unit: millisecond
+                        amount_cents: 1000
+                        source_ref: 4b6d8f0a-2c4e-4a6c-8e0a-1b3d5f7a9c12
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e414
+                        kind: CHARGE
+                        line_type: PHONE_NUMBER
+                        description: '+15145550177'
+                        quantity: 2592000000
+                        unit: millisecond
+                        amount_cents: 500
+                        source_ref: 9c1e3a5b-7d9f-4b1d-a3c5-e7f9b1d3f522
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e416
+                        kind: CHARGE
+                        line_type: CALL_OUTGOING
+                        description: CA LANDLINE
+                        quantity: 105
+                        unit: minute
+                        amount_cents: 105
+                        source_ref: CA:LANDLINE
+                        tax_jurisdiction: QC
+                      - id: 8f0b2d4c-6e8a-4c0e-a2b4-d6f8a0c2e417
+                        kind: REDUCTION
+                        line_type: DISCOUNT
+                        description: ''
+                        quantity: 1
+                        unit: promotion
+                        amount_cents: -474
+                        source_ref: e1c3a5b7-9d1f-4e3a-b5c7-d9f1b3d5e7a2
+                        tax_jurisdiction: QC
         '400':
           $ref: '#/components/responses/BadRequestInvoiceOrgID'
         '401':
@@ -316,21 +490,18 @@ paths:
         Get one of your organization's invoices as a web page, in French or
         English, made when you ask from the invoice as issued. A monthly
         invoice's page is the invoice, then the detail of its charges (each
-        user, phone number and add-on, with the days it was active). An
+        user, phone number and add-on, with the days it was active). When the
+        invoice is split by billing identity, billing_identity_id asks for
+        one billing identity's part: its charges and taxes, then their
+        detail. An
         equipment order's invoice's page is the invoice with its order, and
         one section per delivery (its address and items).
-      x-description-fr: |
-        Obtenez une des factures de votre organisation en page web, en
-        français ou en anglais, produite à la demande à partir de la facture
-        telle qu'émise. La page d'une facture mensuelle est la facture, puis
-        le détail de ses frais (chaque utilisateur, numéro de téléphone et
-        option, avec ses jours d'activité). La page de la facture d'une
-        commande d'équipement est la facture avec sa commande, et une
-        section par livraison (son adresse et ses articles).
+      x-description-fr: "Obtenez une des factures de votre organisation en page web, en\nfrançais ou en anglais, produite à la demande à partir de la facture\ntelle qu'émise. La page d'une facture mensuelle est la facture, puis\nle détail de ses frais (chaque utilisateur, numéro de téléphone et\noption, avec ses jours d'activité). Quand la facture est répartie par\nidentité de facturation, billing_identity_id demande la part d'une\nseule identité\_: ses frais et ses taxes, puis leur détail. La page de la facture d'une\ncommande d'équipement est la facture avec sa commande, et une\nsection par livraison (son adresse et ses articles).\n"
       parameters:
         - $ref: '#/components/parameters/InvoiceID'
         - $ref: '#/components/parameters/OrgID'
         - $ref: '#/components/parameters/DocumentLang'
+        - $ref: '#/components/parameters/DocumentBillingIdentityID'
       responses:
         '200':
           description: |
@@ -362,7 +533,7 @@ paths:
         '403':
           $ref: '#/components/responses/ForbiddenBilling'
         '404':
-          $ref: '#/components/responses/InvoiceNotFound'
+          $ref: '#/components/responses/InvoiceDocumentNotFound'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/v1/billing/invoice/{invoice_id}/pdf:
@@ -1292,6 +1463,21 @@ components:
       x-description-fr: La langue de la page.
       schema:
         $ref: '#/components/schemas/Language'
+    DocumentBillingIdentityID:
+      name: billing_identity_id
+      in: query
+      required: false
+      allowEmptyValue: true
+      description: >-
+        The id of one of the invoice's billing_identities, for its part of the invoice alone. Empty
+        (billing_identity_id=) for the costs under no billing identity. Leave it out for the whole
+        invoice.
+      x-description-fr: >-
+        L'id d'une des billing_identities de la facture, pour obtenir seulement sa part. Vide
+        (billing_identity_id=) pour les coûts sans identité de facturation. Ne l'envoyez pas pour
+        obtenir la facture entière.
+      schema:
+        type: string
     Timezone:
       name: timezone
       in: query
@@ -1395,6 +1581,17 @@ components:
           schema:
             type: string
           example: Your access_token does not grant this org's billing or admin access
+    InvoiceDocumentNotFound:
+      description: |
+        Not found:
+        - Your organization has no invoice with this id, or it isn't issued yet.
+        - The invoice has no part under this billing_identity_id.
+        Body: empty.
+      x-description-fr: "Introuvable\_:\n- Votre organisation n'a pas de facture avec cet id, ou elle n'est pas encore émise.\n- La facture n'a aucune part sous ce billing_identity_id.\nCorps\_: vide.\n"
+      content:
+        text/plain:
+          schema:
+            type: string
     InvoiceNotFound:
       description: |
         Not found:
@@ -1742,6 +1939,7 @@ components:
         - amount_paid_cents
         - taxes
         - line_items
+        - billing_identities
       properties:
         id:
           type: string
@@ -1831,6 +2029,95 @@ components:
           x-description-fr: >-
             Les lignes de la facture. Vide sur la facture d'une commande d'équipement, dont les
             articles sont sur son PDF.
+          items:
+            $ref: '#/components/schemas/CustomerLineItemResponse'
+        billing_identities:
+          type: array
+          description: >-
+            The invoice split by billing identity, by name, the costs under none last. Their amounts
+            add up to the invoice's, line by line and tax by tax. Empty when the invoice isn't
+            split. That is the case when, as it was made, your organization had no billing identity
+            and the invoice had no cost of a removed one. An equipment order's invoice and an
+            invoice from UBIK's previous platform are never split.
+          x-description-fr: >-
+            La facture répartie par identité de facturation, par nom, les coûts sans identité en
+            dernier. Leurs montants donnent ceux de la facture, ligne par ligne et taxe par taxe.
+            Vide quand la facture n'est pas répartie. C'est le cas quand, au moment où elle a été
+            produite, votre organisation n'avait aucune identité de facturation et la facture
+            n'avait aucun coût d'une identité supprimée. La facture d'une commande d'équipement et
+            une facture de l'ancienne plateforme d'UBIK ne sont jamais réparties.
+          items:
+            $ref: '#/components/schemas/InvoiceBillingIdentityResponse'
+    InvoiceBillingIdentityResponse:
+      type: object
+      description: >-
+        One billing identity's part of an invoice. As on the invoice, subtotal_cents minus
+        discount_total_cents plus every tax's amount_cents is total_cents.
+      x-description-fr: >-
+        La part d'une identité de facturation dans une facture. Comme sur la facture, subtotal_cents
+        moins discount_total_cents plus le amount_cents de chaque taxe donne total_cents.
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - subtotal_cents
+        - discount_total_cents
+        - taxes
+        - total_cents
+        - line_items
+      properties:
+        id:
+          type: string
+          description: The billing identity's id; empty for the costs under none.
+          x-description-fr: L'id de l'identité de facturation ; vide pour les coûts sans identité.
+        name:
+          type: string
+          description: >-
+            The billing identity's name when the invoice was made, even if it was renamed or removed
+            since; empty for the costs under none.
+          x-description-fr: >-
+            Le nom de l'identité de facturation quand la facture a été produite, même si elle a été
+            renommée ou supprimée depuis ; vide pour les coûts sans identité.
+        subtotal_cents:
+          type: integer
+          format: int64
+          description: Its charges before promotions and taxes, in cents of the currency.
+          x-description-fr: Ses frais avant promotions et taxes, en cents de la devise.
+        discount_total_cents:
+          type: integer
+          format: int64
+          description: >-
+            What the promotions take off its charges, as a positive amount, in cents of the
+            currency.
+          x-description-fr: Ce que les promotions retirent de ses frais, en montant positif, en cents de la devise.
+        taxes:
+          type: array
+          description: >-
+            Its share of each of the invoice's taxes, 9-1-1 fees included. A share is rounded so
+            that the shares add up to the tax, and can be a cent away from the rate times
+            base_cents. For a 9-1-1 fee, quantity counts the phone numbers it had during the period.
+          x-description-fr: >-
+            Sa part de chaque taxe de la facture, frais 9-1-1 compris. Une part est arrondie pour
+            que les parts donnent la taxe, et peut différer d'un cent du taux fois base_cents. Pour
+            des frais 9-1-1, quantity compte les numéros de téléphone qu'elle a eus pendant la
+            période.
+          items:
+            $ref: '#/components/schemas/CustomerTaxResponse'
+        total_cents:
+          type: integer
+          format: int64
+          description: Its total, taxes included, in cents of the currency.
+          x-description-fr: Son total, taxes comprises, en cents de la devise.
+        line_items:
+          type: array
+          description: >-
+            Its share of the invoice's lines, each with the id of the invoice's line. quantity is
+            its own time, minutes or pages; for what every billing identity shares (BASE_FEE, the
+            fax add-on, a promotion), it is the invoice line's.
+          x-description-fr: >-
+            Sa part des lignes de la facture, chacune avec l'id de la ligne de la facture. quantity
+            est son propre temps, ses minutes ou ses pages ; pour ce que les identités se partagent
+            (BASE_FEE, l'option fax, une promotion), c'est celle de la ligne de la facture.
           items:
             $ref: '#/components/schemas/CustomerLineItemResponse'
     InvoiceLineKind:
@@ -1966,11 +2253,15 @@ components:
             vide sur les lignes d'une des premières factures.
     InvoiceTaxBasis:
       type: string
-      description: |
+      description: >
         How the tax is computed:
+
         - PERCENTAGE: rate_per_100k of base_cents.
-        - PER_UNIT: unit_amount_cents times quantity (a 9-1-1 fee per phone number).
-      x-description-fr: "Le calcul de la taxe\_:\n- PERCENTAGE\_: rate_per_100k de base_cents.\n- PER_UNIT\_: unit_amount_cents fois quantity (des frais 9-1-1 par numéro de téléphone).\n"
+
+        - PER_UNIT: unit_amount_cents per unit of quantity (a 9-1-1 fee per phone number). In a
+        billing identity's part, amount_cents is its share: less than unit_amount_cents times
+        quantity when a phone number changed billing identity during the period.
+      x-description-fr: "Le calcul de la taxe\_:\n- PERCENTAGE\_: rate_per_100k de base_cents.\n- PER_UNIT\_: unit_amount_cents par unité de quantity (des frais 9-1-1 par numéro de téléphone). Dans la part d'une identité de facturation, amount_cents est sa part\_: moins que unit_amount_cents fois quantity quand un numéro a changé d'identité pendant la période.\n"
       enum:
         - PERCENTAGE
         - PER_UNIT

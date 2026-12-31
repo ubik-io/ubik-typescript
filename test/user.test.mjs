@@ -1,5 +1,5 @@
-// ubik.users(): routes, scopes, the email in get's path, list defaults and
-// paging, errors. The API sends its JSON as Content-Type: text/plain.
+// ubik.users(): routes, scopes, list defaults and paging, errors.
+// The API sends its JSON as Content-Type: text/plain.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NotFoundError, PermissionDeniedError, UBIK, UBIKError } from "@ubik-io/ubik";
@@ -8,7 +8,7 @@ import { FakeAuthClient, FakeHttpClient, response } from "./helpers.mjs";
 const ORG = "org-1";
 const READ = [`login:${ORG}:rw`];
 
-/** A JSON answer, as the users routes send it: Content-Type text/plain. */
+/** A JSON answer, as the user routes send it: Content-Type text/plain. */
 function plainJSON(status, value) {
   return response(status, JSON.stringify(value), { "content-type": "text/plain; charset=utf-8" });
 }
@@ -24,51 +24,41 @@ function bodyOf(request) {
   return JSON.parse(request.body);
 }
 
-test("search sends POST /api/v1/auth/user/search with { org_id, q } and returns the answer as is", async () => {
-  const answer = {
-    data: [{ email: "julie.gagnon@example.com", fullname: "Julie Gagnon" }],
-    total: 4,
-  };
+test("search sends GET /api/v1/user/search?org_id=&q= and returns the answer as is", async () => {
+  const answer = { data: [{ id: "u1", fullname: "Julie Gagnon" }], total: 4 };
   const { ubik, httpClient, authClient } = client(plainJSON(200, answer));
-  assert.deepEqual(await ubik.users().search("julie"), answer);
+  assert.deepEqual(await ubik.users().search("Julie Gagnon"), answer);
   const [request] = httpClient.requests;
-  assert.equal(request.method, "POST");
-  assert.equal(request.url, "https://api.test/api/v1/auth/user/search");
-  assert.deepEqual(bodyOf(request), { org_id: ORG, q: "julie" });
+  assert.equal(request.method, "GET");
+  assert.equal(request.url, "https://api.test/api/v1/user/search?org_id=org-1&q=Julie%20Gagnon");
+  assert.equal(request.body, null);
   assert.deepEqual(authClient.calls, [READ]);
 });
 
-test("search: an empty q, or one of only spaces, is refused before any call", async () => {
+test("search: an empty q, or one of only spaces and control characters, is refused before any call", async () => {
   const { ubik, httpClient } = client();
-  for (const q of ["", "   ", "\t\n", "\u0085 \u3000", undefined]) {
+  for (const q of ["", "   ", "\u0001\t", "\u0085 ", undefined]) {
     await assert.rejects(ubik.users().search(q), /q is required/);
   }
   assert.equal(httpClient.requests.length, 0);
 });
 
-test("search sends a q of control characters: the API only trims spaces, it doesn't remove them", async () => {
-  const answer = { data: [], total: 0 };
-  const { ubik, httpClient } = client(plainJSON(200, answer));
-  assert.deepEqual(await ubik.users().search(" \u0001 "), answer);
-  assert.equal(bodyOf(httpClient.requests[0]).q, " \u0001 ");
-});
-
-test("list without arguments: by email ascending, 100 per page, org_id in the body", async () => {
+test("list without arguments: by name, 100 per page, org_id in the body", async () => {
   const { ubik, httpClient, authClient } = client(
-    plainJSON(200, { data: [{ email: "a@example.com" }], total: 1 }),
+    plainJSON(200, { data: [{ id: "a" }], total: 1 }),
   );
   const page = await ubik.users().list();
-  assert.deepEqual(page.data, [{ email: "a@example.com" }]);
+  assert.deepEqual(page.data, [{ id: "a" }]);
   assert.equal(page.total, 1);
   assert.equal(page.hasNextPage(), false);
   const [request] = httpClient.requests;
   assert.equal(request.method, "POST");
-  assert.equal(request.url, "https://api.test/api/v1/auth/user/list");
+  assert.equal(request.url, "https://api.test/api/v1/user/list");
   assert.deepEqual(bodyOf(request), {
     org_id: ORG,
     list_query: {
       filter: { operation_list: [] },
-      sort: { field_name: "", is_ascending: true },
+      sort: { field_name: "fullname", is_ascending: true },
       limit: { nb_per_page: 100, page: 1 },
     },
   });
@@ -77,89 +67,71 @@ test("list without arguments: by email ascending, 100 per page, org_id in the bo
 
 test("list: for await walks every page with the same filter and sort", async () => {
   const { ubik, httpClient } = client(
-    plainJSON(200, { data: [{ email: "c@example.com" }, { email: "b@example.com" }], total: 3 }),
-    plainJSON(200, { data: [{ email: "a@example.com" }], total: 3 }),
+    plainJSON(200, { data: [{ id: "a" }, { id: "b" }], total: 3 }),
+    plainJSON(200, { data: [{ id: "c" }], total: 3 }),
   );
   const filter = {
-    operation_list: [
-      { field_name: "last_activity_timestamp_milli", operator: ">=", values: ["1"] },
-    ],
+    operation_list: [{ field_name: "billing_identity_id", operator: "=", values: ["b1", ""] }],
   };
-  const sort = { field_name: "fullname", is_ascending: false };
-  const emails = [];
+  const sort = { field_name: "creation_timestamp_milli", is_ascending: false };
+  const ids = [];
   for await (const user of ubik
     .users()
     .list({ filter, sort, limit: { nb_per_page: 2, page: 1 } })) {
-    emails.push(user.email);
+    ids.push(user.id);
   }
-  assert.deepEqual(emails, ["c@example.com", "b@example.com", "a@example.com"]);
+  assert.deepEqual(ids, ["a", "b", "c"]);
   assert.deepEqual(
     httpClient.requests.map((r) => bodyOf(r).list_query),
     [1, 2].map((page) => ({ filter, sort, limit: { nb_per_page: 2, page } })),
   );
 });
 
-test("list: a page past the end is empty and stops", async () => {
-  const { ubik } = client(plainJSON(200, { data: [], total: 12 }));
-  const page = await ubik.users().list({ limit: { nb_per_page: 100, page: 2 } });
-  assert.deepEqual(page.data, []);
-  assert.equal(page.total, 12);
-  assert.equal(page.hasNextPage(), false);
+test("get sends GET /api/v1/user/{user_id}?org_id=, the id as one encoded segment", async () => {
+  const user = { id: "u/1", fullname: "Julie Gagnon", auth_user: null, billing_identity: null };
+  const { ubik, httpClient, authClient } = client(plainJSON(200, user));
+  assert.deepEqual(await ubik.users().get("u/1"), user);
+  const [request] = httpClient.requests;
+  assert.equal(request.method, "GET");
+  assert.equal(request.url, "https://api.test/api/v1/user/u%2F1?org_id=org-1");
+  assert.deepEqual(authClient.calls, [READ]);
 });
 
-test("get sends GET /api/v1/auth/user/{standard base64 of the UTF-8 email, as is}?org_id=", async () => {
-  const cases = [
-    ["julie.gagnon@example.com", "anVsaWUuZ2Fnbm9uQGV4YW1wbGUuY29t"],
-    // = padding and + stay as they are: the API decodes no percent-encoding.
-    ["jo~e@example.com", "am9+ZUBleGFtcGxlLmNvbQ=="],
-    ["x?@example.com", "eD9AZXhhbXBsZS5jb20="],
-    // UTF-8 bytes, not UTF-16 code units.
-    ["élise@example.com", "w6lsaXNlQGV4YW1wbGUuY29t"],
-  ];
-  const { ubik, httpClient, authClient } = client(
-    ...cases.map(([email]) => plainJSON(200, { email })),
-  );
-  for (const [email, encoded] of cases) {
-    assert.deepEqual(await ubik.users().get(email), { email });
-    assert.equal(Buffer.from(encoded, "base64").toString("utf8"), email);
-  }
-  assert.deepEqual(
-    httpClient.requests.map((r) => [r.method, r.url]),
-    cases.map(([, encoded]) => [
-      "GET",
-      `https://api.test/api/v1/auth/user/${encoded}?org_id=org-1`,
-    ]),
-  );
-  assert.deepEqual(
-    authClient.calls,
-    cases.map(() => READ),
-  );
-});
-
-test("get: an email whose base64 holds a /, or an empty email, is refused before any call", async () => {
+test("get: an empty, . or .. id is refused before any call", async () => {
   const { ubik, httpClient } = client();
-  for (const email of ["ab?c@example.com", "zoë@example.com"]) {
-    await assert.rejects(ubik.users().get(email), /its base64 holds a \//);
-  }
-  for (const email of ["", undefined]) {
-    await assert.rejects(ubik.users().get(email), /email is required/);
+  for (const id of ["", ".", "..", undefined]) {
+    await assert.rejects(ubik.users().get(id), /id/);
   }
   assert.equal(httpClient.requests.length, 0);
 });
 
 test("errors: 404 is a NotFoundError, 403 a PermissionDeniedError, 400 a UBIKError with the API's message", async () => {
+  const text = { "content-type": "text/plain; charset=utf-8" };
   const { ubik } = client(
     response(404, ""),
-    response(403, "You need scope 'login:org-1:rw' to perform this request", {
-      "content-type": "text/plain; charset=utf-8",
-    }),
-    response(400, "invalid email", { "content-type": "text/plain; charset=utf-8" }),
+    response(403, "Your access_token does not give you access to this resource", text),
+    response(400, "field q cannot be empty", text),
   );
-  await assert.rejects(ubik.users().get("nobody@example.com"), NotFoundError);
+  await assert.rejects(ubik.users().get("gone"), NotFoundError);
   await assert.rejects(ubik.users().list(), PermissionDeniedError);
   await assert.rejects(
-    ubik.users().get("not-an-email"),
+    ubik.users().search("a"),
     (error) =>
-      error instanceof UBIKError && error.statusCode === 400 && error.message === "invalid email",
+      error instanceof UBIKError &&
+      error.statusCode === 400 &&
+      error.message === "field q cannot be empty",
+  );
+});
+
+test("users() and loginAccounts() are two modules: the phone system's people, and the login accounts", async () => {
+  const { ubik, httpClient } = client(
+    plainJSON(200, { data: [], total: 0 }),
+    plainJSON(200, { data: [], total: 0 }),
+  );
+  await ubik.users().list();
+  await ubik.loginAccounts().list();
+  assert.deepEqual(
+    httpClient.requests.map((r) => new URL(r.url).pathname),
+    ["/api/v1/user/list", "/api/v1/auth/user/list"],
   );
 });

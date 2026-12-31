@@ -55,7 +55,9 @@ export type {
   PagePromise,
   Sort,
 } from "./list.js";
+export { LoginAccounts } from "./login-account/login-accounts.js";
 export { Moh } from "./moh/moh.js";
+export { BillingIdentities } from "./org/billing-identities.js";
 export { Org } from "./org/org.js";
 export { Payments } from "./payment/payments.js";
 export { Phones } from "./phone/phones.js";
