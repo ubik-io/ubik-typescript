@@ -41,10 +41,10 @@ paths:
         whose phone was called, was invited to it, or has its voicemail in one
         of their mailboxes, and anyone who can read your organization's call
         history (cdr:{org_id}:r, or the organization's administrator). Someone
-        whose phone was called but was not connected opens it once the call is
+        whose phone was offline when it was called opens it once the call is
         in their call history. An API key opens it only with the call history
         right.
-      x-description-fr: "Lisez la conversation d'un appel et les personnes qui y sont invitées.\nLes personnes qui étaient dans l'appel sont dans ses messages\nCALL_EVENT. Avant que la première étape de l'appel soit enregistrée,\ncall_id est vide, creation_timestamp_milli vaut 0 et invitation_list\nest vide\_: redemandez plus tard.\n\nQui l'ouvre\_: un membre de votre organisation qui était dans l'appel\nou dont le téléphone a été appelé, y a été invité, ou a sa messagerie\nvocale dans une de ses boîtes vocales, et quiconque peut lire\nl'historique d'appel de votre organisation (cdr:{org_id}:r, ou\nl'administrateur de l'organisation). Quelqu'un dont le téléphone a été\nappelé sans être connecté l'ouvre une fois l'appel dans son historique\nd'appel. Une clé d'API ne l'ouvre qu'avec le droit sur l'historique\nd'appel.\n"
+      x-description-fr: "Lisez la conversation d'un appel et les personnes qui y sont invitées.\nLes personnes qui étaient dans l'appel sont dans ses messages\nCALL_EVENT. Avant que la première étape de l'appel soit enregistrée,\ncall_id est vide, creation_timestamp_milli vaut 0 et invitation_list\nest vide\_: redemandez plus tard.\n\nQui l'ouvre\_: un membre de votre organisation qui était dans l'appel\nou dont le téléphone a été appelé, y a été invité, ou a sa messagerie\nvocale dans une de ses boîtes vocales, et quiconque peut lire\nl'historique d'appel de votre organisation (cdr:{org_id}:r, ou\nl'administrateur de l'organisation). Quelqu'un dont le téléphone était\nhors ligne au moment de l'appel l'ouvre une fois l'appel dans son\nhistorique d'appel. Une clé d'API ne l'ouvre qu'avec le droit sur\nl'historique d'appel.\n"
       parameters:
         - $ref: '#/components/parameters/CallConversationID'
         - $ref: '#/components/parameters/OrgIDQuery'

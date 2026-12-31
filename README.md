@@ -377,11 +377,11 @@ Who can read a conversation:
 
 - An API key, with the right "Call history: Read".
 - With your own `authClient`, a signed-in person who was on the call or whose phone was called, was
-  invited to its conversation, or has its voicemail. When their phone was called but not connected,
+  invited to its conversation, or has its voicemail. When their phone was offline as it was called,
   it opens once the call is in their call history. Any other conversation is a `NotFoundError`. The
-  library asks for `login:{org_id}:rw` only. When the person has the call history right, have your `authClient`
-  add `cdr:{org_id}:r` to those scopes: they can then read every conversation. Don't add it for a
-  person without the right: the token would be refused.
+  library asks for `login:{org_id}:rw` only. When the person has the call history right, have your
+  `authClient` add `cdr:{org_id}:r` to those scopes: they can then read every conversation. Don't
+  add it for a person without the right: the token would be refused.
 
 Writing takes the token of a person signed in to a UBIK app. For now, only UBIK's apps can get one;
 your apps will be able to soon. An API key or a client gets a `PermissionDeniedError` (HTTP 403).
